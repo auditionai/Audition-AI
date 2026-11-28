@@ -127,7 +127,7 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
     return (
       <LandingComponent
         isAuthenticated={app.isAuthenticated}
-        onEnterStudio={() => app.handleNavigate('home')}
+        onEnterStudio={app.navigateToStudioHome}
         onLogin={app.navigateToLogin}
       />
     );

@@ -777,14 +777,14 @@ export default function App() {
   const [useMobileShell, setUseMobileShell] = useState(() => shouldUseMobileShell());
   const [previewMatch, setPreviewMatch] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
-    const m = window.location.pathname.match(/^\/(preview(?:10|[1-9]))(?:\/|$)/);
+    const m = window.location.pathname.match(/^\/((preview10))(?:\/|$)/);
     return m ? m[1] : null;
   });
 
   useEffect(() => {
     const refreshShellMode = () => {
       setUseMobileShell(shouldUseMobileShell());
-      const m = window.location.pathname.match(/^\/(preview(?:10|[1-9]))(?:\/|$)/);
+      const m = window.location.pathname.match(/^\/((preview10))(?:\/|$)/);
       setPreviewMatch(m ? m[1] : null);
     };
 

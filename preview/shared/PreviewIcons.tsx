@@ -106,16 +106,7 @@ interface PvIconProps {
 }
 
 const STROKE_BY_PREVIEW: Record<PreviewId, number> = {
-  preview1: 2.1,
-  preview2: 1.6,
-  preview3: 2.2,
-  preview4: 1.5,
-  preview5: 1.35,
-  preview6: 1.75,
-  preview7: 1.9,
-  preview8: 1.65,
-  preview9: 2.3,
-  preview10: 1.6,
+  preview10: 1.7,
 };
 
 export const PvIcon: React.FC<PvIconProps> = ({

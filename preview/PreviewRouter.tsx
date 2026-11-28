@@ -1,40 +1,24 @@
 import React, { lazy, Suspense } from 'react';
 import { NotificationProvider } from '../components/NotificationSystem';
-import { isPreviewId, PreviewId } from './shared/themes';
+import { PreviewId } from './shared/themes';
 
-const PREVIEW_COMPONENTS: Record<PreviewId, React.LazyExoticComponent<React.ComponentType>> = {
-  preview1: lazy(() => import('./preview1')),
-  preview2: lazy(() => import('./preview2')),
-  preview3: lazy(() => import('./preview3')),
-  preview4: lazy(() => import('./preview4')),
-  preview5: lazy(() => import('./preview5')),
-  preview6: lazy(() => import('./preview6')),
-  preview7: lazy(() => import('./preview7')),
-  preview8: lazy(() => import('./preview8')),
-  preview9: lazy(() => import('./preview9')),
-  preview10: lazy(() => import('./preview10')),
-};
+const Preview10App = lazy(() => import('./preview10'));
 
 export function matchPreviewId(pathname: string): PreviewId | null {
-  const match = pathname.match(/^\/(preview(?:10|[1-9]))(?:\/|$)/);
-  if (match && isPreviewId(match[1])) {
-    return match[1];
-  }
-  return null;
+  return /^\/preview10(?:\/|$)/.test(pathname) ? 'preview10' : null;
 }
 
-export const PreviewRouter: React.FC<{ previewId: PreviewId }> = ({ previewId }) => {
-  const PreviewComponent = PREVIEW_COMPONENTS[previewId];
+export const PreviewRouter: React.FC<{ previewId: PreviewId }> = () => {
   return (
     <NotificationProvider>
       <Suspense
         fallback={
-          <div className="flex min-h-screen items-center justify-center bg-[#090B10] text-white">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+          <div className="flex min-h-screen items-center justify-center bg-[#F4F6FB] text-[#0F172A]">
+            <div className="h-9 w-9 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-600" />
           </div>
         }
       >
-        <PreviewComponent />
+        <Preview10App />
       </Suspense>
     </NotificationProvider>
   );

@@ -419,6 +419,11 @@ export function usePreviewApp(previewId: PreviewId) {
     window.dispatchEvent(new PopStateEvent('popstate'));
   }, [previewId]);
 
+  const navigateToStudioHome = useCallback(() => {
+    window.history.pushState({}, '', `/${previewId}/home`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, [previewId]);
+
   const navigateToLogin = useCallback(
     (mode: 'login' | 'register' = 'login') => {
       const currentFull = `${window.location.pathname}${window.location.search}`;
@@ -475,6 +480,7 @@ export function usePreviewApp(previewId: PreviewId) {
     handleSelectFeature,
     handleNavigateToFeature,
     navigateToLanding,
+    navigateToStudioHome,
     navigateToLogin,
     completeAuthentication,
     handleLogout,

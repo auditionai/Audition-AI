@@ -127,12 +127,12 @@ export function useLandingData() {
     packages.length > 0
       ? packages.slice(0, 8)
       : [
-          { id: '10', name: '10 Vcoin', credits: 10, price_vnd: 10000, is_popular: false },
-          { id: '20', name: '20 Vcoin', credits: 20, price_vnd: 20000, is_popular: false },
-          { id: '50', name: '50 Vcoin', credits: 50, price_vnd: 50000, is_popular: true },
-          { id: '100', name: '100 Vcoin', credits: 100, price_vnd: 100000, is_popular: true },
-          { id: '200', name: '200 Vcoin', credits: 200, price_vnd: 200000, is_popular: false },
-          { id: '500', name: '500 Vcoin', credits: 500, price_vnd: 500000, is_popular: false },
+          { id: '10', name: '10 Vcoin', vcoin: 10, price: 10000, isPopular: false },
+          { id: '20', name: '20 Vcoin', vcoin: 20, price: 20000, isPopular: false },
+          { id: '50', name: '50 Vcoin', vcoin: 50, price: 50000, isPopular: true },
+          { id: '100', name: '100 Vcoin', vcoin: 100, price: 100000, isPopular: true },
+          { id: '200', name: '200 Vcoin', vcoin: 200, price: 200000, isPopular: false },
+          { id: '500', name: '500 Vcoin', vcoin: 500, price: 500000, isPopular: false },
         ];
 
   return { packages: displayPackages, activePromo, showcase, features: APP_CONFIG.main_features };

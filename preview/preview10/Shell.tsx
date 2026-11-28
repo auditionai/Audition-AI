@@ -14,6 +14,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
   showCheckin,
   setShowCheckin,
   onNavigate,
+  onNavigateToFeature,
   onLogin,
   onLogout,
   onBackToLanding,
@@ -81,31 +82,40 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
             )}
           </button>
 
-          {/* Primary Nav */}
+          {/* Primary Nav (matching tramsangtao.com rail: Ảnh, Video, Motion, Đặt Video, Prompt, Thư viện, Bảng giá, Trang chủ, Admin) */}
           <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-1">
-            {navItems.map((item) => {
-              const active = isPreviewNavActive(item.id, currentView, selectedFeature);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onNavigate(item.id)}
-                  title={item.label}
-                  className={`w-full rounded-xl transition-all flex ${
-                    railExpanded
-                      ? 'flex-row items-center gap-3 px-3 py-2.5 text-xs font-semibold'
-                      : 'flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] font-medium'
-                  } ${
-                    active
-                      ? 'bg-[#22d3ee]/12 text-[#22d3ee] border border-[#22d3ee]/45 shadow-[0_0_16px_rgba(34,211,238,0.16)]'
-                      : 'text-[#8a98a9] border border-transparent hover:text-white hover:bg-white/[0.04]'
-                  }`}
-                >
-                  <PvIcon name={item.icon} previewId="preview10" size={18} />
-                  <span className="truncate max-w-full">{railExpanded ? item.label : item.shortLabel}</span>
-                </button>
-              );
-            })}
+            {[
+              { key: 'tools', label: 'Tạo ảnh', shortLabel: 'Ảnh', icon: 'image' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType !== 'video', onClick: () => onNavigate('tools') },
+              { key: 'video', label: 'Tạo video', shortLabel: 'Video', icon: 'video' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType === 'video' && selectedFeature?.id !== 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('video_ai_gen') : onNavigate('video')) },
+              { key: 'motion', label: 'Motion Control', shortLabel: 'Motion', icon: 'film' as const, active: currentView === 'tool_workspace' && selectedFeature?.id === 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('motion_control_gen') : onNavigate('video')) },
+              { key: 'dance', label: 'Đặt làm Video', shortLabel: 'Đặt Video', icon: 'sparkles' as const, active: currentView === 'dance_video_orders', onClick: () => onNavigate('dance_video_orders') },
+              { key: 'prompt', label: 'Thư viện Prompt', shortLabel: 'Prompt', icon: 'book' as const, active: currentView === 'prompt_library', onClick: () => onNavigate('prompt_library') },
+              { key: 'gallery', label: 'Kho media', shortLabel: 'Thư viện', icon: 'layers' as const, active: currentView === 'gallery', onClick: () => onNavigate('gallery') },
+              { key: 'topup', label: 'Bảng giá & Nạp', shortLabel: 'Bảng giá', icon: 'coins' as const, active: currentView === 'topup', onClick: () => onNavigate('topup') },
+              { key: 'home', label: 'Trang chủ', shortLabel: 'Trang chủ', icon: 'home' as const, active: currentView === 'home', onClick: () => onNavigate('home') },
+              ...(userRole === 'admin'
+                ? [{ key: 'admin', label: 'Quản trị Admin', shortLabel: 'Admin', icon: 'shield' as const, active: currentView === 'admin', onClick: () => onNavigate('admin') }]
+                : []),
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={item.onClick}
+                title={item.label}
+                className={`w-full rounded-xl transition-all flex ${
+                  railExpanded
+                    ? 'flex-row items-center gap-3 px-3 py-2.5 text-xs font-semibold'
+                    : 'flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] font-medium'
+                } ${
+                  item.active
+                    ? 'bg-[#22d3ee]/12 text-[#22d3ee] border border-[#22d3ee]/45 shadow-[0_0_16px_rgba(34,211,238,0.16)]'
+                    : 'text-[#8a98a9] border border-transparent hover:text-white hover:bg-white/[0.04]'
+                }`}
+              >
+                <PvIcon name={item.icon} previewId="preview10" size={18} />
+                <span className="truncate max-w-full">{railExpanded ? item.label : item.shortLabel}</span>
+              </button>
+            ))}
           </nav>
         </div>
 

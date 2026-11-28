@@ -337,23 +337,15 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
             {/* Mode Switcher + Reset */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
+                <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]">
+                  Một cảnh
+                </span>
                 <button
                   type="button"
-                  onClick={() => onNavigateToFeature?.('video_ai_gen')}
-                  className={`px-3.5 py-1 rounded-full text-xs font-bold transition-colors ${
-                    !isMotion ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'
-                  }`}
+                  onClick={() => onNavigateView?.('dance_video_orders')}
+                  className="px-3.5 py-1 rounded-full text-xs font-bold text-[var(--pv-muted)] hover:text-[var(--pv-text)]"
                 >
-                  Tạo Video AI
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigateToFeature?.('motion_control_gen')}
-                  className={`px-3.5 py-1 rounded-full text-xs font-bold transition-colors ${
-                    isMotion ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'
-                  }`}
-                >
-                  Motion Control
+                  Đặt làm Video ↗
                 </button>
               </div>
 

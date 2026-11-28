@@ -19,6 +19,18 @@ const Preview10ImageStudio = lazy(() =>
 const Preview10VideoStudio = lazy(() =>
   import('../preview10/studios/Preview10VideoStudio').then((m) => ({ default: m.Preview10VideoStudio }))
 );
+const Preview10MotionStudio = lazy(() =>
+  import('../preview10/studios/Preview10MotionStudio').then((m) => ({ default: m.Preview10MotionStudio }))
+);
+const Preview10TopUp = lazy(() =>
+  import('../preview10/views/Preview10TopUp').then((m) => ({ default: m.Preview10TopUp }))
+);
+const Preview10PromptLibrary = lazy(() =>
+  import('../preview10/views/Preview10PromptLibrary').then((m) => ({ default: m.Preview10PromptLibrary }))
+);
+const Preview10DanceOrders = lazy(() =>
+  import('../preview10/views/Preview10DanceOrders').then((m) => ({ default: m.Preview10DanceOrders }))
+);
 const Admin = lazy(() => import('../../views/Admin').then((m) => ({ default: m.Admin })));
 const Gallery = lazy(() => import('../../views/Gallery').then((m) => ({ default: m.Gallery })));
 const Settings = lazy(() => import('../../views/Settings').then((m) => ({ default: m.Settings })));
@@ -56,6 +68,7 @@ export interface PreviewShellComponentProps {
   showCheckin: boolean;
   setShowCheckin: (v: boolean) => void;
   onNavigate: (view: ViewId) => void;
+  onNavigateToFeature?: (featureId: string) => void;
   onLogin: (mode?: 'login' | 'register') => void;
   onLogout: () => void | Promise<void>;
   onBackToLanding: () => void;
@@ -65,6 +78,7 @@ export interface PreviewShellComponentProps {
 export interface PreviewHomeComponentProps {
   onSelectFeature: (feature: Feature) => void;
   onNavigate: (view: ViewId) => void;
+  onNavigateToFeature?: (featureId: string) => void;
   onOpenCheckin: () => void;
   isMaintenance?: boolean;
   maintenanceMessage?: string;
@@ -173,16 +187,16 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
         return <Gallery lang={app.lang} />;
       case 'prompt_library':
         return (
-          <PromptLibrary
+          <Preview10PromptLibrary
             onUsePrompt={(featureId) => {
               app.handleNavigateToFeature(featureId || APP_CONFIG.main_features[0].id);
             }}
           />
         );
       case 'dance_video_orders':
-        return <DanceVideoOrders />;
+        return <Preview10DanceOrders />;
       case 'topup':
-        return <TopUp lang={app.lang} onNavigate={app.handleNavigate} />;
+        return <Preview10TopUp onNavigate={app.handleNavigate} />;
       case 'payment_gateway':
         return app.pendingTransaction ? (
           <ManualPaymentGateway
@@ -210,6 +224,7 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
       showCheckin={app.showCheckin}
       setShowCheckin={app.setShowCheckin}
       onNavigate={app.handleNavigate}
+      onNavigateToFeature={app.handleNavigateToFeature}
       onLogin={app.navigateToLogin}
       onLogout={app.handleLogout}
       onBackToLanding={app.navigateToLanding}
@@ -262,6 +277,12 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
             {app.currentView === 'tool_workspace' && app.selectedFeature ? (
               app.selectedFeature.toolType === 'generation' && app.selectedFeature.id !== 'ai_image_tool' ? (
                 <Preview10ImageStudio
+                  feature={app.selectedFeature}
+                  onNavigateToFeature={app.handleNavigateToFeature}
+                  onNavigateView={app.handleNavigate}
+                />
+              ) : app.selectedFeature.id === 'motion_control_gen' ? (
+                <Preview10MotionStudio
                   feature={app.selectedFeature}
                   onNavigateToFeature={app.handleNavigateToFeature}
                   onNavigateView={app.handleNavigate}

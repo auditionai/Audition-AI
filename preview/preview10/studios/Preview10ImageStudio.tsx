@@ -355,9 +355,9 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
           «
         </button>
 
-        <div className="p-4 lg:p-6 space-y-4 overflow-y-auto flex-1 relative">
-          {/* Continuous Vertical Route Spine (x=12px) */}
-          <div className="hidden sm:block pointer-events-none absolute left-3 top-[74px] bottom-0 w-px bg-[#b8c6d2]" />
+        <div className="p-4 lg:p-5 space-y-3 overflow-y-auto flex-1 relative">
+          {/* Continuous Vertical Route Spine (x=10px) */}
+          <div className="hidden sm:block pointer-events-none absolute left-2.5 top-[66px] bottom-0 w-px bg-[#b8c6d2]" />
 
           {/* Mode Switcher (rounded-lg / rounded-md, 30.6px tall) + Đặt lại */}
           <div className="flex items-center justify-between gap-2">
@@ -406,15 +406,15 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
           </div>
 
           {/* Numbered Timeline Steps */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Step 1: Mô tả ảnh */}
-            <div className="relative space-y-2">
+            <div className="relative space-y-1.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
-                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-2.5 before:h-px before:bg-[#b8c6d2]">
                     1
                   </span>
-                  <span className="text-sm font-medium text-[#4e687b]">Mô tả ảnh</span>
+                  <span className="text-[13px] font-semibold text-[#4e687b]">Mô tả ảnh</span>
                 </div>
                 <div className="flex items-center gap-3 text-xs text-[#4e687b]">
                   <button
@@ -437,20 +437,20 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
               <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                rows={7}
+                rows={4}
                 placeholder="Mô tả ý tưởng hình ảnh của bạn chi tiết ở đây (bối cảnh, trang phục, ánh sáng sân khấu Audition)..."
-                className="w-full min-h-[180px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] focus:border-[#22d3ee] p-3 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
+                className="w-full min-h-[112px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] focus:border-[#22d3ee] p-2.5 text-[13px] text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
               />
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm text-[#8a98a9]">💡</span>
+                  <span className="text-xs text-[#8a98a9]">💡</span>
                   {['Chân dung', 'Couple', 'Sân khấu', 'Fam 8'].map((chip) => (
                     <button
                       key={chip}
                       type="button"
                       onClick={() => setPrompt((p) => (p ? `${p}, ${chip}` : chip))}
-                      className="px-2 py-1 rounded-full bg-[#dce4ec] hover:bg-[#d6f0f3] text-xs font-normal text-[#4e687b] hover:text-[#076f77] transition-colors"
+                      className="px-2 py-0.5 rounded-full bg-[#dce4ec] hover:bg-[#d6f0f3] text-[11px] font-normal text-[#4e687b] hover:text-[#076f77] transition-colors"
                     >
                       {chip}
                     </button>
@@ -467,36 +467,43 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
             </div>
 
             {/* Step 2: Nhân vật & Pose */}
-            <div className="relative space-y-2">
+            <div className="relative space-y-1.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
-                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-2.5 before:h-px before:bg-[#b8c6d2]">
                     2
                   </span>
-                  <span className="text-sm font-medium text-[#4e687b]">Ảnh nhân vật</span>
+                  <span className="text-[13px] font-semibold text-[#4e687b]">Ảnh nhân vật</span>
                 </div>
-                {sampleAssets.characterUrl ? (
+                <div className="flex items-center gap-2.5 text-xs">
                   <button
                     type="button"
-                    onClick={() => setCharacters((p) => p.map((c, i) => (i === 0 ? { ...c, image: sampleAssets.characterUrl! } : c)))}
-                    className="text-xs font-medium text-[#076f77] hover:underline"
+                    onClick={() => triggerFilePick({ kind: 'pose' })}
+                    className="text-[#076f77] font-medium hover:underline"
                   >
-                    + Ảnh mẫu
+                    {poseImage ? '✓ Đã chọn Pose' : '+ Pose mẫu'}
                   </button>
-                ) : (
-                  <span className="text-xs text-[#8a98a9]">Tùy chọn</span>
-                )}
+                  {sampleAssets.characterUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setCharacters((p) => p.map((c, i) => (i === 0 ? { ...c, image: sampleAssets.characterUrl! } : c)))}
+                      className="text-[#4e687b] hover:text-[#076f77]"
+                    >
+                      + Ảnh mẫu
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className={charCount === 1 ? 'space-y-2' : 'grid grid-cols-2 gap-2'}>
+              <div className={charCount === 1 ? '' : 'grid grid-cols-2 gap-2'}>
                 {characters.map((char, idx) => (
                   <div
                     key={idx}
-                    className="min-h-[88px] rounded-lg bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] px-4 py-3 flex items-center justify-between gap-3.5 transition-colors"
+                    className="min-h-[72px] rounded-lg bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors"
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       {char.image ? (
-                        <div className="relative w-10 h-10 rounded-full overflow-hidden shrink-0 border border-[#cfd9e2]">
+                        <div className="relative w-9 h-9 rounded-full overflow-hidden shrink-0 border border-[#cfd9e2]">
                           <img src={char.image} alt={`NV ${idx + 1}`} className="w-full h-full object-cover" />
                           <button
                             type="button"
@@ -510,13 +517,13 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                         <button
                           type="button"
                           onClick={() => triggerFilePick({ kind: 'char', index: idx })}
-                          className="w-10 h-10 rounded-full bg-[#dce4ec] flex items-center justify-center text-[#4e687b] hover:text-[#076f77] shrink-0"
+                          className="w-9 h-9 rounded-full bg-[#dce4ec] flex items-center justify-center text-[#4e687b] hover:text-[#076f77] shrink-0"
                         >
-                          <PvIcon name="image" previewId="preview10" size={20} />
+                          <PvIcon name="image" previewId="preview10" size={18} />
                         </button>
                       )}
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-[#263043]">
+                        <div className="text-[13px] font-medium text-[#263043]">
                           {charCount === 1 ? 'Tải ảnh lên' : `Nhân vật ${idx + 1}`}
                         </div>
                         <button
@@ -526,7 +533,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                               p.map((c, i) => (i === idx ? { ...c, gender: c.gender === 'female' ? 'male' : 'female' } : c))
                             )
                           }
-                          className="text-xs text-[#4e687b] hover:text-[#076f77]"
+                          className="text-[11px] text-[#4e687b] hover:text-[#076f77]"
                         >
                           Giới tính: <strong className="text-[#076f77]">{char.gender === 'female' ? 'Nữ ↻' : 'Nam ↻'}</strong>
                         </button>
@@ -544,35 +551,23 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                   </div>
                 ))}
               </div>
-
-              <button
-                type="button"
-                onClick={() => triggerFilePick({ kind: 'pose' })}
-                className="w-full py-2 px-3 rounded-lg bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between text-xs font-medium text-[#4e687b]"
-              >
-                <span className="flex items-center gap-2">
-                  <PvIcon name="image" previewId="preview10" size={15} className="text-[#076f77]" />
-                  {poseImage ? '✓ Đã chọn ảnh Pose mẫu' : 'Thêm ảnh Pose tham chiếu (Tùy chọn)'}
-                </span>
-                <span>+</span>
-              </button>
             </div>
 
             {/* Step 3: Model AI */}
-            <div className="relative space-y-2">
+            <div className="relative space-y-1.5">
               <div className="flex items-center gap-2">
-                <span className="relative w-5 h-5 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                <span className="relative w-5 h-5 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-2.5 before:h-px before:bg-[#b8c6d2]">
                   3
                 </span>
-                <span className="text-sm font-medium text-[#4e687b]">Model AI</span>
-                <span className="h-7 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#a54b08] text-xs font-bold inline-flex items-center">
+                <span className="text-[13px] font-semibold text-[#4e687b]">Model AI</span>
+                <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#a54b08] text-[11px] font-bold inline-flex items-center">
                   ✓ Chuẩn 4K
                 </span>
               </div>
               <select
                 value={aiModel}
                 onChange={(e) => setAiModel(e.target.value as TstGenerationTier)}
-                className="w-full h-[42px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-3.5 text-base font-semibold text-[#263043] outline-none"
+                className="w-full h-[40px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-3 text-sm font-semibold text-[#263043] outline-none"
               >
                 {MODEL_CARDS.map((m) => (
                   <option key={m.tier} value={m.tier}>
@@ -583,12 +578,12 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
             </div>
 
             {/* Step 4: Tỷ lệ khung hình */}
-            <div className="relative space-y-2">
+            <div className="relative space-y-1.5">
               <div className="flex items-center">
-                <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-2.5 before:h-px before:bg-[#b8c6d2]">
                   4
                 </span>
-                <span className="text-sm font-medium text-[#4e687b]">Tỷ lệ khung hình</span>
+                <span className="text-[13px] font-semibold text-[#4e687b]">Tỷ lệ khung hình</span>
               </div>
               <div className="grid grid-cols-6 p-1 gap-1 rounded-lg bg-[#dce4ec]">
                 {['9:16', '2:3', '3:4', '1:1', '4:3', '16:9']
@@ -614,7 +609,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                         key={r}
                         type="button"
                         onClick={() => setAspectRatio(r)}
-                        className={`h-[42px] rounded-md text-[11px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                        className={`h-[40px] rounded-md text-[11px] font-semibold flex flex-col items-center justify-center gap-0.5 transition-colors ${
                           active
                             ? 'bg-[#d6f0f3] text-[#263043]'
                             : 'text-[#4e687b] hover:text-[#263043]'
@@ -629,24 +624,24 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
             </div>
 
             {/* Tùy chỉnh thêm */}
-            <div className="border-t border-[#cfd9e2] pt-3.5 pb-0.5">
+            <div className="border-t border-[#cfd9e2] pt-2.5">
               <button
                 type="button"
                 onClick={() => setSettingsOpen((p) => !p)}
-                className="w-full flex items-center justify-between text-sm font-medium text-[#263043]"
+                className="w-full flex items-center justify-between text-[13px] font-medium text-[#263043]"
               >
                 <span className="flex items-center gap-2">
-                  <PvIcon name="settings" previewId="preview10" size={16} className="text-[#4e687b]" />
+                  <PvIcon name="settings" previewId="preview10" size={15} className="text-[#4e687b]" />
                   <span>Tùy chỉnh thêm</span>
                 </span>
-                <PvIcon name="chevronDown" previewId="preview10" size={16} className={settingsOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
+                <PvIcon name="chevronDown" previewId="preview10" size={15} className={settingsOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
               </button>
               {settingsOpen && (
-                <div className="grid grid-cols-3 gap-2 pt-2.5">
+                <div className="grid grid-cols-3 gap-2 pt-2">
                   <select
                     value={resolution}
                     onChange={(e) => setResolution(e.target.value)}
-                    className="rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-2.5 py-2 text-xs font-semibold text-[#263043]"
+                    className="rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-2.5 py-1.5 text-xs font-semibold text-[#263043]"
                   >
                     {availableResolutions.map((res) => (
                       <option key={res} value={res}>{res}</option>
@@ -655,7 +650,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                   <select
                     value={serverUi}
                     onChange={(e) => setServerUi(e.target.value)}
-                    className="rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-2.5 py-2 text-xs font-semibold text-[#263043]"
+                    className="rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-2.5 py-1.5 text-xs font-semibold text-[#263043]"
                   >
                     {availableServers.map((sv) => (
                       <option key={sv} value={sv}>{sv}</option>
@@ -664,7 +659,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                   <select
                     value={speedUi}
                     onChange={(e) => setSpeedUi(e.target.value as any)}
-                    className="rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-2.5 py-2 text-xs font-semibold text-[#263043]"
+                    className="rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-2.5 py-1.5 text-xs font-semibold text-[#263043]"
                   >
                     <option value="Nhanh">Nhanh</option>
                     <option value="Tiết kiệm">Tiết kiệm</option>
@@ -676,14 +671,14 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
         </div>
 
         {/* Sticky Bottom CTA matching tramsangtao.com */}
-        <div className="sticky bottom-[61px] lg:static z-20 p-4 lg:p-6 lg:pt-3 border-t border-[#cfd9e2] bg-[#f3f6f9]">
+        <div className="sticky bottom-[61px] lg:static z-20 p-4 lg:px-5 lg:py-3 border-t border-[#cfd9e2] bg-[#f3f6f9]">
           <button
             type="button"
             disabled={isSubmitting}
             onClick={() => void handleRender()}
-            className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-base font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2"
+            className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2"
           >
-            <PvIcon name="image" previewId="preview10" size={20} />
+            <PvIcon name="image" previewId="preview10" size={18} />
             <span>{isSubmitting ? 'Đang gửi lệnh tạo ảnh...' : `Tạo ảnh · ${estimatedCost} Vcoin`}</span>
           </button>
         </div>

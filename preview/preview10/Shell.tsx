@@ -89,7 +89,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                 { key: 'motion', label: 'Motion Control', shortLabel: 'Motion', icon: 'film' as const, active: currentView === 'tool_workspace' && selectedFeature?.id === 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('motion_control_gen') : onNavigate('video')) },
               ],
               [
-                { key: 'dance', label: 'Đặt làm Video', shortLabel: 'Đặt Video', icon: 'sparkles' as const, active: currentView === 'dance_video_orders', onClick: () => onNavigate('dance_video_orders') },
+                { key: 'dance', label: 'Đặt làm Video', shortLabel: 'Đặt làm', icon: 'sparkles' as const, active: currentView === 'dance_video_orders', onClick: () => onNavigate('dance_video_orders') },
                 { key: 'prompt', label: 'Thư viện Prompt', shortLabel: 'Prompt', icon: 'book' as const, active: currentView === 'prompt_library', onClick: () => onNavigate('prompt_library') },
                 { key: 'gallery', label: 'Kho media', shortLabel: 'Thư viện', icon: 'layers' as const, active: currentView === 'gallery', onClick: () => onNavigate('gallery') },
               ],
@@ -111,7 +111,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                     className={`relative w-full rounded-xl transition-all flex ${
                       railExpanded
                         ? 'flex-row items-center gap-3 px-3 h-10 text-[13px]'
-                        : 'flex-col items-center justify-center gap-1 h-[49px] px-[3px] py-[6px] text-[11px] leading-none'
+                        : 'flex-col items-center justify-center gap-1 h-[49px] px-0.5 py-[6px] text-[10.5px] leading-none'
                     } ${
                       item.active
                         ? 'tst-rail-active font-semibold'

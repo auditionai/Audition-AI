@@ -635,8 +635,8 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
             </button>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {!isMotion ? (
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="inline-flex p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
                 {[
                   { id: 'templates' as const, label: 'Mẫu' },
@@ -647,7 +647,7 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setWorkspaceTab(tab.id)}
-                    className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                    className={`px-3.5 py-1 rounded-full text-xs font-bold transition-colors ${
                       workspaceTab === tab.id
                         ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]'
                         : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
@@ -657,32 +657,40 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
                   </button>
                 ))}
               </div>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]">
-                  Tất cả {latestVideoUrl ? 1 : 0}
-                </span>
-                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--pv-surface)] border border-[var(--pv-border)] text-[var(--pv-muted)]">
-                  Đang xử lý {queueStats.myVideoProcessing}
-                </span>
+
+              <div className="hidden sm:flex items-center p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] gap-0.5">
+                {[
+                  { label: 'Tất cả', count: latestVideoUrl ? 1 : 0, active: true },
+                  { label: 'Hoàn thành', count: latestVideoUrl ? 1 : 0, active: false },
+                  { label: 'Đang xử lý', count: queueStats.myVideoProcessing, active: false },
+                  { label: 'Lỗi', count: 0, active: false },
+                ].map((st) => (
+                  <span
+                    key={st.label}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                      st.active ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'
+                    }`}
+                  >
+                    {st.label} {st.count}
+                  </span>
+                ))}
               </div>
-            )}
+            </div>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => onNavigateView?.('dance_video_orders')}
-                className="px-3.5 py-1.5 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-xs font-bold"
+                onClick={() => onNavigateView?.('gallery')}
+                className="px-3 py-1.5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] text-xs font-bold text-[var(--pv-text)] hover:border-[var(--pv-accent)]"
               >
-                Đặt Làm Video ↗
+                ✦ Chọn / Lịch sử
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigateToFeature?.('single_photo_gen')}
-                className="px-3.5 py-1.5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] text-xs font-bold text-[var(--pv-text)]"
-              >
-                ← Tạo Ảnh 3D
-              </button>
+              <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
+                <PvIcon name="grid" previewId="preview10" size={13} className="text-[var(--pv-muted)]" />
+                <div className="w-16 h-1 rounded-full bg-[var(--pv-border-strong)] relative">
+                  <span className="absolute left-1/2 -top-1 w-3 h-3 rounded-full bg-[var(--pv-accent)]" />
+                </div>
+              </div>
             </div>
           </div>
 

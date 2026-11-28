@@ -420,24 +420,35 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] gap-0.5">
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]">
                 Tất cả {latestVideoUrl ? 1 : 0}
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--pv-surface)] border border-[var(--pv-border)] text-[var(--pv-muted)]">
+              <span className="px-3 py-1 rounded-full text-xs font-semibold text-[var(--pv-muted)]">
                 Hoàn thành {latestVideoUrl ? 1 : 0}
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--pv-surface)] border border-[var(--pv-border)] text-[var(--pv-muted)]">
+              <span className="px-3 py-1 rounded-full text-xs font-semibold text-[var(--pv-muted)]">
                 Đang xử lý {queueStats.myVideoProcessing}
               </span>
+              <span className="px-3 py-1 rounded-full text-xs font-semibold text-[var(--pv-muted)]">
+                Lỗi 0
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigateView?.('gallery')}
-              className="px-3 py-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] text-xs font-semibold text-[var(--pv-text)]"
-            >
-              Mở Lịch sử ↗
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigateView?.('gallery')}
+                className="px-3 py-1.5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] text-xs font-bold text-[var(--pv-text)] hover:border-[var(--pv-accent)]"
+              >
+                ✦ Chọn / Lịch sử
+              </button>
+              <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
+                <PvIcon name="grid" previewId="preview10" size={13} className="text-[var(--pv-muted)]" />
+                <div className="w-16 h-1 rounded-full bg-[var(--pv-border-strong)] relative">
+                  <span className="absolute left-1/2 -top-1 w-3 h-3 rounded-full bg-[var(--pv-accent)]" />
+                </div>
+              </div>
+            </div>
           </div>
 
           {latestVideoUrl ? (

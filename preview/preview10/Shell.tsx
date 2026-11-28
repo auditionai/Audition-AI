@@ -134,7 +134,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
 
       {/* 2. Right Main Shell (Top Header + Workspace) */}
       <div className="flex-1 min-w-0 flex flex-col bg-[var(--pv-canvas)]">
-        {/* Desktop Top Header (68px) */}
+        {/* Desktop Top Header (68px — matching tramsangtao.com) */}
         <header className="hidden lg:flex sticky top-0 z-30 h-[68px] bg-[var(--pv-panel)] border-b border-[var(--pv-border)] px-6 items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <h1 className="pv-display text-lg font-extrabold text-[var(--pv-text)] truncate">
@@ -148,28 +148,13 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
               <PvIcon name="play" previewId="preview10" size={12} />
               <span>Xem cách làm · 1:30</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setQuickJumpOpen(true)}
-              className="px-2.5 py-1 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] text-[11px] pv-mono text-[var(--pv-muted)] hover:text-[var(--pv-text)] whitespace-nowrap shrink-0"
-            >
-              ⌘ Tìm nhanh
-            </button>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            {/* Queue Status Pill */}
-            <div className="px-3 py-1.5 rounded-full border border-[var(--pv-border)] bg-[var(--pv-surface)] text-[11px] pv-mono text-[var(--pv-muted)] flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Ảnh {queueStats.myImageProcessing}/{Number.isFinite(limits.user.imageProcessing) ? limits.user.imageProcessing : '∞'}</span>
-              <span>·</span>
-              <span>Video {queueStats.myVideoProcessing}</span>
-            </div>
-
             <button
               type="button"
               onClick={() => onNavigate('topup')}
-              className="px-3.5 py-1.5 rounded-full bg-[#f5b833] hover:bg-[#e5a823] text-[#263043] text-xs font-extrabold shadow-sm"
+              className="px-4 py-1.5 rounded-full bg-[#f5b833] hover:bg-[#e5a823] text-[#263043] text-xs font-extrabold shadow-sm"
             >
               Bảng giá
             </button>
@@ -178,30 +163,37 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
               type="button"
               onClick={() => setShowCheckin(true)}
               title="Điểm danh nhận Vcoin miễn phí"
-              className="w-9 h-9 rounded-full border border-[var(--pv-border)] bg-[var(--pv-surface)] text-amber-500 flex items-center justify-center hover:border-[#f5b833]"
+              className="w-9 h-9 rounded-full border border-amber-300/70 bg-amber-50 text-amber-600 flex items-center justify-center hover:border-[#f5b833]"
             >
               <PvIcon name="sparkles" previewId="preview10" size={16} />
             </button>
+
+            <div className="px-3 py-1.5 rounded-full bg-[var(--pv-accent)] text-[#03151c] text-[11px] pv-mono font-bold flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />
+              <span>Ảnh {queueStats.myImageProcessing}/{Number.isFinite(limits.user.imageProcessing) ? limits.user.imageProcessing : '∞'} · Vid {queueStats.myVideoProcessing}</span>
+            </div>
 
             {/* Theme Mode Switcher (Sáng | Tối) */}
             <div className="flex items-center p-0.5 rounded-full border border-[var(--pv-border)] bg-[var(--pv-surface)]">
               <button
                 type="button"
                 onClick={() => toggleThemeMode('light')}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                title="Giao diện Sáng"
+                className={`p-1.5 rounded-full transition-colors ${
                   themeMode === 'light' ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'
                 }`}
               >
-                Sáng
+                <PvIcon name="sun" previewId="preview10" size={14} />
               </button>
               <button
                 type="button"
                 onClick={() => toggleThemeMode('dark')}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                title="Giao diện Tối"
+                className={`p-1.5 rounded-full transition-colors ${
                   themeMode === 'dark' ? 'bg-[#22d3ee]/20 text-[#22d3ee]' : 'text-[var(--pv-muted)]'
                 }`}
               >
-                Tối
+                <PvIcon name="moon" previewId="preview10" size={14} />
               </button>
             </div>
 
@@ -255,7 +247,11 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                 )}
               </div>
             ) : (
-              <button type="button" onClick={() => onLogin('login')} className="tst-btn-teal px-4 py-1.5 text-xs">
+              <button
+                type="button"
+                onClick={() => onLogin('login')}
+                className="px-4 py-1.5 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] hover:border-[var(--pv-accent)] text-xs font-bold text-[var(--pv-text)]"
+              >
                 Đăng nhập
               </button>
             )}

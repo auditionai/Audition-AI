@@ -59,9 +59,9 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
       data-pv-mode={themeMode}
       className="pv-root pv-theme-10 min-h-screen w-full flex relative overflow-x-hidden"
     >
-      {/* 1. Desktop Dark Left Navigation Rail (76px collapsed / 232px expanded — matching tramsangtao.com) */}
+      {/* 1. Desktop Dark Left Navigation Rail (76px collapsed / 232px expanded — exact tramsangtao.com) */}
       <aside
-        className={`hidden lg:flex flex-col justify-between shrink-0 bg-[#0f1318] border-r border-[#232b3b] text-[#b0b8c4] sticky top-0 h-screen z-40 transition-all duration-200 ${
+        className={`hidden lg:flex flex-col justify-between shrink-0 bg-[#141925] border-r border-[#2e3646] text-[#b0b8c4] sticky top-0 h-screen z-40 transition-all duration-200 ${
           railExpanded ? 'w-[232px]' : 'w-[76px]'
         }`}
       >
@@ -70,61 +70,75 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
           <button
             type="button"
             onClick={onBackToLanding}
-            className={`h-[68px] flex items-center border-b border-[#232b3b] px-4 shrink-0 ${
+            className={`h-[68px] flex items-center border-b border-[#2e3646] px-4 shrink-0 ${
               railExpanded ? 'gap-3 justify-start' : 'justify-center'
             }`}
           >
-            <span className="w-9 h-9 rounded-xl bg-[#19202c] border border-[#2e384b] flex items-center justify-center text-[#22d3ee] font-extrabold text-base pv-display shrink-0">
-              A
-            </span>
+            <img src="https://tramsangtao.com/logo.png" alt="Logo" className="w-9 h-9 rounded-xl object-cover shrink-0" />
             {railExpanded && (
-              <span className="pv-display font-extrabold text-sm text-white truncate">Audition AI</span>
+              <span className="pv-display font-extrabold text-sm text-white truncate">Trạm Sáng Tạo</span>
             )}
           </button>
 
-          {/* Primary Nav (matching tramsangtao.com rail: Ảnh, Video, Motion, Đặt Video, Prompt, Thư viện, Bảng giá, Trang chủ, Admin) */}
-          <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-1">
+          {/* Primary Nav */}
+          <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-3">
             {[
-              { key: 'tools', label: 'Tạo ảnh', shortLabel: 'Ảnh', icon: 'image' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType !== 'video', onClick: () => onNavigate('tools') },
-              { key: 'video', label: 'Tạo video', shortLabel: 'Video', icon: 'video' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType === 'video' && selectedFeature?.id !== 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('video_ai_gen') : onNavigate('video')) },
-              { key: 'motion', label: 'Motion Control', shortLabel: 'Motion', icon: 'film' as const, active: currentView === 'tool_workspace' && selectedFeature?.id === 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('motion_control_gen') : onNavigate('video')) },
-              { key: 'dance', label: 'Đặt làm Video', shortLabel: 'Đặt Video', icon: 'sparkles' as const, active: currentView === 'dance_video_orders', onClick: () => onNavigate('dance_video_orders') },
-              { key: 'prompt', label: 'Thư viện Prompt', shortLabel: 'Prompt', icon: 'book' as const, active: currentView === 'prompt_library', onClick: () => onNavigate('prompt_library') },
-              { key: 'gallery', label: 'Kho media', shortLabel: 'Thư viện', icon: 'layers' as const, active: currentView === 'gallery', onClick: () => onNavigate('gallery') },
-              { key: 'topup', label: 'Bảng giá & Nạp', shortLabel: 'Bảng giá', icon: 'coins' as const, active: currentView === 'topup', onClick: () => onNavigate('topup') },
-              { key: 'home', label: 'Trang chủ', shortLabel: 'Trang chủ', icon: 'home' as const, active: currentView === 'home', onClick: () => onNavigate('home') },
-              ...(userRole === 'admin'
-                ? [{ key: 'admin', label: 'Quản trị Admin', shortLabel: 'Admin', icon: 'shield' as const, active: currentView === 'admin', onClick: () => onNavigate('admin') }]
-                : []),
-            ].map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={item.onClick}
-                title={item.label}
-                className={`w-full rounded-xl transition-all flex ${
-                  railExpanded
-                    ? 'flex-row items-center gap-3 px-3 py-2.5 text-xs font-semibold'
-                    : 'flex-col items-center justify-center gap-1 py-2.5 px-1 text-[10px] font-medium'
-                } ${
-                  item.active
-                    ? 'bg-[#22d3ee]/12 text-[#22d3ee] border border-[#22d3ee]/45 shadow-[0_0_16px_rgba(34,211,238,0.16)]'
-                    : 'text-[#8a98a9] border border-transparent hover:text-white hover:bg-white/[0.04]'
-                }`}
-              >
-                <PvIcon name={item.icon} previewId="preview10" size={18} />
-                <span className="truncate max-w-full">{railExpanded ? item.label : item.shortLabel}</span>
-              </button>
+              [
+                { key: 'tools', label: 'Tạo ảnh', shortLabel: 'Ảnh', icon: 'image' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType !== 'video', onClick: () => onNavigate('tools') },
+                { key: 'video', label: 'Tạo video', shortLabel: 'Video', icon: 'video' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType === 'video' && selectedFeature?.id !== 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('video_ai_gen') : onNavigate('video')) },
+                { key: 'motion', label: 'Motion Control', shortLabel: 'Motion', icon: 'film' as const, active: currentView === 'tool_workspace' && selectedFeature?.id === 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('motion_control_gen') : onNavigate('video')) },
+              ],
+              [
+                { key: 'dance', label: 'Đặt làm Video', shortLabel: 'Đặt Video', icon: 'sparkles' as const, active: currentView === 'dance_video_orders', onClick: () => onNavigate('dance_video_orders') },
+                { key: 'prompt', label: 'Thư viện Prompt', shortLabel: 'Prompt', icon: 'book' as const, active: currentView === 'prompt_library', onClick: () => onNavigate('prompt_library') },
+                { key: 'gallery', label: 'Kho media', shortLabel: 'Thư viện', icon: 'layers' as const, active: currentView === 'gallery', onClick: () => onNavigate('gallery') },
+              ],
+              [
+                { key: 'topup', label: 'Bảng giá & Nạp', shortLabel: 'Bảng giá', icon: 'coins' as const, active: currentView === 'topup', onClick: () => onNavigate('topup') },
+                { key: 'home', label: 'Trang chủ', shortLabel: 'Trang chủ', icon: 'home' as const, active: currentView === 'home', onClick: () => onNavigate('home') },
+                ...(userRole === 'admin'
+                  ? [{ key: 'admin', label: 'Quản trị Admin', shortLabel: 'Admin', icon: 'shield' as const, active: currentView === 'admin', onClick: () => onNavigate('admin') }]
+                  : []),
+              ],
+            ].map((group, gIdx) => (
+              <div key={gIdx} className="space-y-0.5">
+                {group.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={item.onClick}
+                    title={item.label}
+                    className={`relative w-full rounded-xl transition-all flex ${
+                      railExpanded
+                        ? 'flex-row items-center gap-3 px-3 h-10 text-[13px]'
+                        : 'flex-col items-center justify-center gap-1 h-[49px] px-[3px] py-[6px] text-[11px] leading-none'
+                    } ${
+                      item.active
+                        ? 'tst-rail-active font-semibold'
+                        : 'text-[#b0b8c4] font-medium border border-transparent hover:text-white hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    {item.active && !railExpanded && (
+                      <>
+                        <span className="absolute -left-2 top-1/2 -translate-y-1/2 h-0.5 w-[7px] bg-[#22d3ee]" />
+                        <span className="absolute -left-1 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-[#22d3ee] ring-2 ring-[#141925]" />
+                      </>
+                    )}
+                    <PvIcon name={item.icon} previewId="preview10" size={20} className={item.active ? 'text-[#22d3ee]' : ''} />
+                    <span className="truncate max-w-full">{railExpanded ? item.label : item.shortLabel}</span>
+                  </button>
+                ))}
+              </div>
             ))}
           </nav>
         </div>
 
         {/* Expand / Collapse Rail Toggle */}
-        <div className="p-2 border-t border-[#232b3b]">
+        <div className="p-2">
           <button
             type="button"
             onClick={() => setRailExpanded((p) => !p)}
-            className="w-full py-2.5 px-3 rounded-xl text-xs font-semibold text-[#8a98a9] hover:text-white hover:bg-white/[0.05] flex items-center justify-center gap-2"
+            className="w-full h-8 px-3 rounded-lg border border-white/10 text-[13px] font-semibold text-[#b0b8c4] hover:text-white hover:bg-white/[0.05] flex items-center justify-center gap-2"
           >
             <span className="pv-mono">{railExpanded ? '«' : '»'}</span>
             {railExpanded && <span>Thu gọn menu</span>}
@@ -134,27 +148,28 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
 
       {/* 2. Right Main Shell (Top Header + Workspace) */}
       <div className="flex-1 min-w-0 flex flex-col bg-[var(--pv-canvas)]">
-        {/* Desktop Top Header (68px — matching tramsangtao.com) */}
-        <header className="hidden lg:flex sticky top-0 z-30 h-[68px] bg-[var(--pv-panel)] border-b border-[var(--pv-border)] px-6 items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <h1 className="pv-display text-lg font-extrabold text-[var(--pv-text)] truncate">
+        {/* Desktop Top Header (69px — exact tramsangtao.com) */}
+        <header className="hidden lg:flex sticky top-0 z-30 h-[69px] bg-[var(--pv-canvas)] border-b border-[var(--pv-border)] px-6 items-center justify-between gap-4">
+          <div className="flex items-center min-w-0">
+            <h1 className="pv-display text-lg font-bold tracking-[-0.01em] text-[var(--pv-text)] truncate">
               {activeNavTitle}
             </h1>
             <button
               type="button"
               onClick={() => onNavigate('guide')}
-              className="px-3 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[var(--pv-accent)]/35 text-[var(--pv-accent-deep)] text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 shrink-0"
+              className="ml-3 h-7 px-2.5 rounded-full border border-[#076f77]/45 bg-transparent text-[#076f77] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#d6f0f3]/50 shrink-0"
             >
               <PvIcon name="play" previewId="preview10" size={12} />
-              <span>Xem cách làm · 1:30</span>
+              <span>Xem cách làm</span>
+              <span className="font-normal opacity-80">· 1:30</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-3.5 shrink-0">
             <button
               type="button"
               onClick={() => onNavigate('topup')}
-              className="px-4 py-1.5 rounded-full bg-[#f5b833] hover:bg-[#e5a823] text-[#263043] text-xs font-extrabold shadow-sm"
+              className="px-[18px] py-2.5 rounded-[10px] bg-[#F5B833] hover:bg-[#e5a823] text-[#1A1206] text-[13.5px] leading-none font-bold"
             >
               Bảng giá
             </button>
@@ -163,37 +178,37 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
               type="button"
               onClick={() => setShowCheckin(true)}
               title="Điểm danh nhận Vcoin miễn phí"
-              className="w-9 h-9 rounded-full border border-amber-300/70 bg-amber-50 text-amber-600 flex items-center justify-center hover:border-[#f5b833]"
+              className="w-[34px] h-[34px] rounded-full border border-[#E8B649] bg-[#FFF4DC] text-[#9A6400] flex items-center justify-center hover:brightness-95"
             >
-              <PvIcon name="sparkles" previewId="preview10" size={16} />
+              <PvIcon name="sparkles" previewId="preview10" size={17} />
             </button>
 
-            <div className="px-3 py-1.5 rounded-full bg-[var(--pv-accent)] text-[#03151c] text-[11px] pv-mono font-bold flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-700" />
+            <div className="h-[34px] pl-2.5 pr-3.5 rounded-full bg-[#22d3ee] text-[#04212a] text-[13px] font-extrabold shadow-[0_0_18px_-4px_rgba(34,211,238,0.85)] flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#04212a]" />
               <span>Ảnh {queueStats.myImageProcessing}/{Number.isFinite(limits.user.imageProcessing) ? limits.user.imageProcessing : '∞'} · Vid {queueStats.myVideoProcessing}</span>
             </div>
 
-            {/* Theme Mode Switcher (Sáng | Tối) */}
-            <div className="flex items-center p-0.5 rounded-full border border-[var(--pv-border)] bg-[var(--pv-surface)]">
-              <button
-                type="button"
-                onClick={() => toggleThemeMode('light')}
-                title="Giao diện Sáng"
-                className={`p-1.5 rounded-full transition-colors ${
-                  themeMode === 'light' ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'
-                }`}
-              >
-                <PvIcon name="sun" previewId="preview10" size={14} />
-              </button>
+            {/* Theme Mode Switcher (3-way container matching tramsangtao.com) */}
+            <div className="h-[34px] p-0.5 rounded-full border border-[var(--pv-border)] bg-[#2630430a] flex items-center">
               <button
                 type="button"
                 onClick={() => toggleThemeMode('dark')}
                 title="Giao diện Tối"
-                className={`p-1.5 rounded-full transition-colors ${
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
                   themeMode === 'dark' ? 'bg-[#22d3ee]/20 text-[#22d3ee]' : 'text-[var(--pv-muted)]'
                 }`}
               >
-                <PvIcon name="moon" previewId="preview10" size={14} />
+                <PvIcon name="moon" previewId="preview10" size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleThemeMode('light')}
+                title="Giao diện Sáng"
+                className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+                  themeMode === 'light' ? 'tst-selected-soft text-[#076f77]' : 'text-[var(--pv-muted)]'
+                }`}
+              >
+                <PvIcon name="sun" previewId="preview10" size={15} />
               </button>
             </div>
 
@@ -202,16 +217,16 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('topup')}
-                  className="px-3 py-1.5 rounded-full bg-[var(--pv-accent-soft)] border border-[var(--pv-accent)]/40 text-[var(--pv-accent-deep)] text-xs pv-mono font-bold"
+                  className="h-9 px-3.5 rounded-xl tst-selected-soft text-xs pv-mono font-bold flex items-center"
                 >
                   {Number(profile?.vcoin_balance || 0).toLocaleString('vi-VN')} VC
                 </button>
                 <button
                   type="button"
                   onClick={() => setAccountMenuOpen((p) => !p)}
-                  className="px-3.5 py-1.5 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] text-xs font-bold text-[var(--pv-text)] flex items-center gap-1.5"
+                  className="h-9 px-4 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)] text-sm font-bold text-[var(--pv-text)] flex items-center gap-1.5"
                 >
-                  <span className="max-w-[100px] truncate">{profile?.username || 'Tài khoản'}</span>
+                  <span className="max-w-[110px] truncate">{profile?.username || 'Tài khoản'}</span>
                   <PvIcon name="chevronDown" previewId="preview10" size={12} />
                 </button>
 
@@ -250,7 +265,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
               <button
                 type="button"
                 onClick={() => onLogin('login')}
-                className="px-4 py-1.5 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] hover:border-[var(--pv-accent)] text-xs font-bold text-[var(--pv-text)]"
+                className="h-9 px-5 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)] hover:border-[var(--pv-accent)] text-sm font-bold text-[var(--pv-text)]"
               >
                 Đăng nhập
               </button>
@@ -293,7 +308,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
         </header>
 
         {/* Main Workspace Stage */}
-        <main ref={stageRef} className="flex-1 min-w-0 pb-20 lg:pb-6">
+        <main ref={stageRef} className="flex-1 min-w-0 pb-20 lg:pb-0">
           {children}
         </main>
       </div>

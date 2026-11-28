@@ -3,11 +3,12 @@
 .pv-theme-10 {
   --pv-bg: #eef2f6;
   --pv-bg-alt: #f6f8fa;
-  --pv-surface: #ffffff;
+  --pv-surface: #fcfdfe;
   --pv-panel: #f3f6f9;
   --pv-canvas: #e5ebf1;
-  --pv-border: #dce3ea;
-  --pv-border-strong: #cfd9e2;
+  --pv-sunken: #dce4ec;
+  --pv-border: #cfd9e2;
+  --pv-border-strong: #b8c6d2;
   --pv-text: #263043;
   --pv-muted: #4e687b;
   --pv-dim: #8a98a9;
@@ -15,8 +16,8 @@
   --pv-accent-hover: #1cc8e0;
   --pv-accent-deep: #076f77;
   --pv-accent-soft: #d6f0f3;
-  --pv-shell: #0f1318;
-  --pv-shell-line: #232b3b;
+  --pv-shell: #141925;
+  --pv-shell-line: #2e3646;
   --pv-shell-text: #b0b8c4;
   --pv-wire: #9fb0bf;
   --pv-shadow: 0 14px 34px -16px rgba(38, 48, 67, 0.22), 0 2px 6px rgba(38, 48, 67, 0.06);
@@ -26,6 +27,38 @@
   background-color: var(--pv-bg);
   color: var(--pv-text);
   font-family: var(--pv-font-body);
+}
+
+.pv-theme-10 .tst-selected-soft {
+  background-color: var(--pv-accent-soft);
+  border: 1px solid rgba(7, 111, 119, 0.3);
+  color: var(--pv-text);
+}
+
+.pv-theme-10 .tst-rail-active {
+  background-image: linear-gradient(to bottom, rgba(34, 211, 238, 0.2), rgba(34, 211, 238, 0.09));
+  border: 1px solid rgba(34, 211, 238, 0.5);
+  box-shadow: 0 8px 20px -10px rgba(34, 211, 238, 0.7);
+  color: #ffffff;
+}
+
+.pv-theme-10 .tst-cta-route {
+  position: relative;
+}
+
+@media (min-width: 640px) {
+  .pv-theme-10 .tst-cta-route::after {
+    content: '';
+    position: absolute;
+    bottom: calc(50% - 1px);
+    left: -13px;
+    height: 56px;
+    width: 13px;
+    border-bottom-left-radius: 10px;
+    border-bottom: 2px solid #22d3ee;
+    border-left: 2px solid #22d3ee;
+    pointer-events: none;
+  }
 }
 
 .pv-theme-10[data-pv-mode='dark'] {
@@ -104,6 +137,37 @@
 .pv-theme-10 .tst-btn-cyan-rect:hover:not(:disabled) {
   background-color: var(--pv-accent-hover);
   box-shadow: 0 0 26px rgba(34, 211, 238, 0.42);
+}
+
+/* Guaranteed 2-Column Studio Split on Desktop (matching tramsangtao.com 440px aside + flex-1 workspace) */
+.pv-theme-10 .tst-studio-layout {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.pv-theme-10 .tst-config-aside {
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .pv-theme-10 .tst-studio-layout {
+    flex-direction: row !important;
+    height: calc(100vh - 68px);
+    overflow: hidden;
+  }
+
+  .pv-theme-10 .tst-config-aside {
+    width: 440px !important;
+    flex-shrink: 0 !important;
+    height: 100%;
+  }
+
+  .pv-theme-10 .tst-config-aside.is-collapsed {
+    width: 0px !important;
+    overflow: hidden !important;
+    border-right-width: 0px !important;
+  }
 }
 
 .pv-theme-10 .tst-btn-cyan:hover:not(:disabled) {

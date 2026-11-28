@@ -248,7 +248,7 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
   };
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full">
       <input
         ref={keyframeInputRef}
         type="file"
@@ -315,13 +315,13 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
         </button>
       </div>
 
-      <div className="w-full min-h-[calc(100vh-68px)] flex flex-col lg:flex-row">
+      <div className="tst-studio-layout">
         {/* ==================== LEFT CONFIGURATION PANEL ==================== */}
         <aside
-          className={`${
+          className={`tst-config-aside ${
             mobileSubTab === 'config' ? 'flex' : 'hidden lg:flex'
           } flex-col justify-between relative bg-[var(--pv-panel)] border-r border-[var(--pv-border)] transition-all duration-200 ${
-            panelCollapsed ? 'lg:w-0 lg:overflow-hidden lg:border-r-0' : 'w-full lg:w-[430px] xl:w-[460px] shrink-0'
+            panelCollapsed ? 'is-collapsed' : ''
           }`}
         >
           <button

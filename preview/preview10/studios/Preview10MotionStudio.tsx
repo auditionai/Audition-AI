@@ -245,13 +245,13 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
         </button>
       </div>
 
-      <div className="w-full flex-1 flex flex-col lg:flex-row">
+      <div className="tst-studio-layout">
         {/* LEFT CONFIG PANEL */}
         <aside
-          className={`${
+          className={`tst-config-aside ${
             mobileSubTab === 'config' ? 'flex' : 'hidden lg:flex'
           } flex-col justify-between relative bg-[var(--pv-panel)] border-r border-[var(--pv-border)] transition-all duration-200 ${
-            panelCollapsed ? 'lg:w-0 lg:overflow-hidden lg:border-r-0' : 'w-full lg:w-[430px] xl:w-[460px] shrink-0'
+            panelCollapsed ? 'is-collapsed' : ''
           }`}
         >
           <button

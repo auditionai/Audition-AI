@@ -97,9 +97,9 @@ export const Preview10DanceOrders: React.FC = () => {
         </button>
       </div>
 
-      <div className="w-full flex-1 flex flex-col lg:flex-row">
+      <div className="tst-studio-layout">
         {/* Left Order Configuration Panel (matching tramsangtao.com timeline steps) */}
-        <aside className={`${mobileTab === 'order' ? 'flex' : 'hidden lg:flex'} w-full lg:w-[430px] shrink-0 flex-col justify-between bg-[var(--pv-panel)] border-r border-[var(--pv-border)]`}>
+        <aside className={`tst-config-aside ${mobileTab === 'order' ? 'flex' : 'hidden lg:flex'} flex-col justify-between bg-[var(--pv-panel)] border-r border-[var(--pv-border)]`}>
           <div className="p-4 sm:p-5 space-y-5 overflow-y-auto flex-1">
             <div className="relative pl-6 space-y-5 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-[var(--pv-accent)]/45">
               {/* Step 1: Mẫu đã chọn */}

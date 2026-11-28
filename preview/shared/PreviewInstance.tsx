@@ -270,9 +270,11 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
       )}
 
       {app.currentView === 'home' ? (
-        <Suspense fallback={<WorkspaceFallback />}>{renderView()}</Suspense>
+        <div key="home" className="pv-page-enter">
+          <Suspense fallback={<WorkspaceFallback />}>{renderView()}</Suspense>
+        </div>
       ) : (
-        <div className="pv-workspace">
+        <div key={`${app.currentView}-${app.selectedFeature?.id || ''}`} className="pv-workspace pv-page-enter">
           <Suspense fallback={<WorkspaceFallback />}>
             {app.currentView === 'tool_workspace' && app.selectedFeature ? (
               app.selectedFeature.toolType === 'generation' && app.selectedFeature.id !== 'ai_image_tool' ? (

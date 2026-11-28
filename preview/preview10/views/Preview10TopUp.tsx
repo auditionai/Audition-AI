@@ -307,9 +307,9 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
         {/* TAB 1: TRẢ THEO VCOIN */}
         {pricingTab === 'credits' && (
           <div className="space-y-7">
-            {/* 2. 4-Column Pricing Cards Grid (330px each at 1920x1080, 1:1 tramsangtao.com/pricing typography) */}
+            {/* 2. 4-Column Pricing Cards Grid (330px each at 1920x1080, 1:1 tramsangtao.com/pricing typography + hover/beam) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-3">
-              {(['starter', 'pro', 'business', 'enterprise'] as TierKey[]).map((tierKey) => {
+              {(['starter', 'pro', 'business', 'enterprise'] as TierKey[]).map((tierKey, tierIdx) => {
                 const meta = TIER_META[tierKey];
                 const list = tierGroups[tierKey];
                 const pkg = activePkgByTier[tierKey];
@@ -322,12 +322,13 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
                 return (
                   <div
                     key={tierKey}
-                    className={`rounded-xl border p-5 flex flex-col relative transition-all ${
+                    style={{ '--i': tierIdx } as React.CSSProperties}
+                    className={`group/card relative isolate plan-rise rounded-xl border p-5 flex flex-col transition-[transform,translate,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1.5 ${
                       isPro
-                        ? 'border-[var(--pv-accent)]/60 bg-[var(--pv-surface)] bg-[linear-gradient(180deg,rgba(6,182,212,0.16)_0%,rgba(6,182,212,0.05)_36%,transparent_64%)] shadow-[0_8px_32px_rgba(6,182,212,0.14)]'
+                        ? 'plan-beam border-[var(--pv-accent)]/55 bg-[var(--pv-surface)] bg-[linear-gradient(180deg,rgba(34,211,238,0.16)_0%,rgba(34,211,238,0.05)_36%,transparent_64%)] shadow-[0_0_0_4px_rgba(34,211,238,0.10),0_22px_60px_-18px_rgba(34,211,238,0.45)] hover:shadow-[0_0_0_4px_rgba(34,211,238,0.18),0_32px_72px_-20px_rgba(34,211,238,0.65)]'
                         : isRecommended
-                        ? 'border-amber-400 bg-[var(--pv-surface)] shadow-[0_6px_24px_rgba(245,184,51,0.16)]'
-                        : 'border-[var(--pv-border)] bg-[var(--pv-surface)]'
+                        ? 'border-amber-400 bg-[var(--pv-surface)] shadow-[0_6px_24px_rgba(245,184,51,0.18)] hover:border-amber-400 hover:shadow-[0_24px_54px_-24px_rgba(245,184,51,0.5)]'
+                        : 'border-[var(--pv-border)] bg-[var(--pv-surface)] hover:border-[var(--pv-accent)]/55 hover:shadow-[0_28px_60px_-30px_rgba(34,211,238,0.55)]'
                     }`}
                   >
                     {/* Top-left badge ONLY on Pro (exact 12px font, leading-4, py-1 px-3) */}
@@ -422,7 +423,8 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
                           {Array.from({ length: meta.maxThreads }).map((_, i) => (
                             <span
                               key={i}
-                              className={`h-2 rounded-full ${
+                              style={{ '--i': tierIdx, '--s': i } as React.CSSProperties}
+                              className={`h-2 rounded-full plan-seg ${
                                 i < meta.threads ? 'bg-[var(--pv-accent)]' : 'bg-[var(--pv-border)]'
                               }`}
                             />
@@ -499,12 +501,16 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
                       </ul>
                     </div>
 
-                    {/* Outline Cyan CTA -> Amber on Hover (46px height, 15px bold) */}
+                    {/* Outline Cyan CTA -> Amber on Card Hover + Shine on Pro (46px height, 15px bold) */}
                     <button
                       type="button"
                       disabled={!pkg}
                       onClick={() => openBuyModal(pkg)}
-                      className="mt-auto h-[46px] w-full rounded-xl border border-[var(--pv-accent)]/55 bg-transparent text-[var(--pv-text)] font-bold text-[15px] transition-colors hover:bg-[#f5b833] hover:text-[#2a1e00] hover:border-[#f5b833] disabled:opacity-50"
+                      className={`mt-auto h-[46px] w-full rounded-xl border border-[var(--pv-accent)]/50 bg-transparent text-[var(--pv-accent-deep)] font-bold text-[15px] transition-[background-color,border-color,color,filter,transform,box-shadow] duration-200 enabled:hover:-translate-y-px enabled:hover:brightness-110 enabled:active:translate-y-0 enabled:active:scale-[0.98] enabled:group-hover/card:border-transparent enabled:group-hover/card:bg-[#F5B833] enabled:group-hover/card:text-[#2A1E00] enabled:group-hover/card:shadow-[0_10px_26px_-10px_rgba(245,184,51,0.75)] disabled:opacity-50 ${
+                        isPro
+                          ? 'plan-shine after:opacity-0 after:transition-opacity after:duration-200 enabled:group-hover/card:after:opacity-100 enabled:focus-visible:after:opacity-100'
+                          : ''
+                      }`}
                     >
                       Mua ngay
                     </button>

@@ -139,6 +139,149 @@
   box-shadow: 0 0 26px rgba(34, 211, 238, 0.42);
 }
 
+.pv-theme-10 .tst-btn-cyan-rect:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Global Tactile Button & Interactive Micro-interactions */
+.pv-theme-10 button:not(:disabled),
+.pv-theme-10 a[href] {
+  transition-property: transform, background-color, border-color, color, box-shadow, filter, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pv-theme-10 button:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* Smooth Page Transition */
+@keyframes pv-page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pv-theme-10 .pv-page-enter {
+  animation: pv-page-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Pricing Card Animations (1:1 tramsangtao.com/pricing) */
+@property --plan-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes plan-beam-spin {
+  to {
+    --plan-beam-angle: 360deg;
+  }
+}
+
+.pv-theme-10 .plan-beam {
+  --h: 7 111 119;
+}
+
+.pv-theme-10[data-pv-mode='dark'] .plan-beam {
+  --h: 34 211 238;
+}
+
+.pv-theme-10 .plan-beam::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--plan-beam-angle),
+    transparent 0deg 240deg,
+    rgb(var(--h) / 0.9) 295deg,
+    #ffffffef 328deg,
+    rgb(var(--h) / 0.9) 345deg,
+    transparent 360deg
+  );
+  -webkit-mask-image: linear-gradient(#fff 0 0), linear-gradient(#fff 0 0);
+  -webkit-mask-position: 0 0, 0 0;
+  -webkit-mask-size: auto, auto;
+  -webkit-mask-repeat: repeat, repeat;
+  -webkit-mask-clip: content-box, border-box;
+  -webkit-mask-origin: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: 6s linear infinite plan-beam-spin;
+}
+
+@keyframes plan-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pv-theme-10 .plan-rise {
+  animation: 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both plan-rise;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@keyframes plan-seg {
+  0% {
+    opacity: 0.15;
+    transform: scaleY(0.4);
+  }
+}
+
+.pv-theme-10 .plan-seg {
+  animation: 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both plan-seg;
+  animation-delay: calc(var(--i, 0) * 70ms + 0.3s + var(--s, 0) * 40ms);
+}
+
+@keyframes plan-shine {
+  0% {
+    transform: translate(-160%) skew(-20deg);
+  }
+  26%,
+  to {
+    transform: translate(330%) skew(-20deg);
+  }
+}
+
+.pv-theme-10 .plan-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.pv-theme-10 .plan-shine::after {
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  width: 34%;
+  position: absolute;
+  inset: 0 auto 0 0;
+  transform: translate(-160%) skew(-20deg);
+  animation: 4.2s ease-in-out 1.4s infinite plan-shine;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-theme-10 .pv-page-enter,
+  .pv-theme-10 .plan-beam::before,
+  .pv-theme-10 .plan-rise,
+  .pv-theme-10 .plan-seg,
+  .pv-theme-10 .plan-shine::after {
+    animation: none !important;
+  }
+}
+
 /* Guaranteed 2-Column Studio Split on Desktop (matching tramsangtao.com 440px aside + flex-1 workspace) */
 .pv-theme-10 .tst-studio-layout {
   display: flex;

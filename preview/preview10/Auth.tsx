@@ -1,178 +1,251 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PreviewAuthComponentProps } from '../shared/PreviewInstance';
 import { PvIcon } from '../shared/PreviewIcons';
-import { ThreeStage } from '../shared/ThreeStage';
 import { animateAuthFormSwap, animatePageEntrance } from '../shared/motionEngine';
-import { useAuthForm } from '../shared/useAuthForm';
 
 export const Preview10Auth: React.FC<PreviewAuthComponentProps> = ({
-  initialMode,
-  onAuthenticated,
+  initialMode = 'login',
   onBackToLanding,
+  onAuthenticated,
 }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const shutterRef = useRef<HTMLDivElement | null>(null);
-  const form = useAuthForm('preview10', initialMode, onAuthenticated);
-  const [clock, setClock] = useState(() =>
-    new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
-  );
+  const formRef = useRef<HTMLDivElement | null>(null);
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => animatePageEntrance(rootRef.current, 'monolith-precision'), []);
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setClock(new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false }));
-    }, 15000);
-    return () => window.clearInterval(id);
-  }, []);
 
-  const handleToggle = (next: 'login' | 'register') => {
-    const dir = next === 'register' ? 1 : -1;
-    form.switchMode(next);
-    requestAnimationFrame(() => animateAuthFormSwap(shutterRef.current, 'shutter-slide', dir));
+  const switchMode = (next: 'login' | 'register') => {
+    if (next === mode) return;
+    setError(null);
+    setSuccessMsg(null);
+    setMode(next);
+    requestAnimationFrame(() => animateAuthFormSwap(formRef.current, 'shutter-slide', next === 'register' ? 1 : -1));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMsg(null);
+    if (!agreeTerms) {
+      setError('Vui lòng đồng ý với Điều khoản sử dụng để tiếp tục.');
+      return;
+    }
+    if (!email.trim() || !password) {
+      setError('Vui lòng nhập đầy đủ Email và Mật khẩu.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { supabase } = await import('../../services/supabaseClient');
+      if (!supabase) throw new Error('Supabase chưa sẵn sàng.');
+      if (mode === 'login') {
+        const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (err) throw err;
+        onAuthenticated();
+      } else {
+        const { error: err } = await supabase.auth.signUp({ email: email.trim(), password });
+        if (err) throw err;
+        setSuccessMsg('Đăng ký thành công! Đang đưa bạn vào Studio...');
+        onAuthenticated();
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setError(null);
+    try {
+      const { supabase } = await import('../../services/supabaseClient');
+      if (!supabase) throw new Error('Supabase chưa sẵn sàng.');
+      const { error: err } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + '/preview10/home' },
+      });
+      if (err) throw err;
+    } catch (err: any) {
+      setError(err?.message || 'Không thể kết nối Google OAuth.');
+    }
   };
 
   return (
-    <div ref={rootRef} className="pv-root pv-theme-10 min-h-screen w-full relative grid grid-cols-1 lg:grid-cols-12">
-      <ThreeStage sceneKind="topographic-horizon" intensity={1.1} />
+    <div ref={rootRef} className="pv-root pv-theme-10 min-h-screen w-full bg-[#f8fafc] text-[#263043] flex flex-col lg:flex-row">
+      {/* Left 58% Cinematic Showcase Card (Desktop only — matching tramsangtao.com/login) */}
+      <div className="hidden lg:block lg:w-[58%] p-5">
+        <div className="relative w-full h-full min-h-[640px] rounded-3xl overflow-hidden bg-[#0f1318] shadow-2xl">
+          <img
+            src="/assets/audition-characters/desktop-hero-squad-v2.webp"
+            alt="Audition AI Studio"
+            className="w-full h-full object-cover opacity-85"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#080b10] via-[#080b10]/25 to-[#080b10]/45" />
 
-      {/* Left 7-Col Architectural Editorial Pass */}
-      <div className="hidden lg:flex lg:col-span-7 relative z-10 p-12 flex-col justify-between border-r border-white/10">
-        <div className="flex items-center justify-between">
-          <button type="button" onClick={onBackToLanding} className="pv-btn-ghost px-4 py-2 text-xs pv-mono">
-            ← TRANG CHỦ
+          {/* Top Left Logo */}
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="absolute top-6 left-6 flex items-center gap-2.5 text-white hover:opacity-90"
+          >
+            <span className="w-9 h-9 rounded-xl bg-[#0f1318]/90 border border-white/15 text-[#22d3ee] font-extrabold text-base flex items-center justify-center pv-display">
+              A
+            </span>
+            <span className="pv-display font-extrabold text-base">Audition AI</span>
           </button>
-          <span className="pv-mono text-xs text-[#FF5C00] font-bold">MONOLITH // AUTH</span>
-        </div>
 
-        <div className="space-y-6 max-w-xl">
-          <div className="pv-mono text-5xl font-bold text-white/90">{clock}</div>
-          <h1 className="pv-display text-5xl font-extrabold leading-[1.04] text-white">
-            {form.mode === 'login' ? 'Truy cập phòng thu Audition AI.' : 'Khởi tạo tài khoản Studio.'}
-          </h1>
-          <p className="text-sm text-[#9CA3AF] leading-relaxed">
-            Đồng bộ 14 công cụ tạo ảnh 4K, dựng video AI, Motion Control và ví Vcoin theo thời gian thực.
-          </p>
-        </div>
-
-        <div className="pv-mono text-[11px] text-[#6B7280]">
-          SUPABASE AUTH · GOOGLE OAUTH · SEPAY 24/7
+          {/* Bottom Left Caption */}
+          <div className="absolute bottom-8 left-8 right-8 space-y-2 text-white">
+            <h2 className="pv-display text-3xl font-extrabold leading-tight">
+              Từ mô tả tới ảnh 3D &amp; video cinematic
+            </h2>
+            <p className="text-sm text-white/75 max-w-md">
+              Tạo nhân vật Audition đơn, Couple Mode, đội hình Squad 8 người và Motion Control chuẩn 4K trong một tài khoản duy nhất.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Right 5-Col Clean Graphite Auth Form */}
-      <div className="lg:col-span-5 relative z-10 flex items-center justify-center p-6 sm:p-10 bg-[#12141A]/95">
-        <div className="w-full max-w-md space-y-6">
-          <div className="flex items-center justify-between lg:hidden border-b border-white/10 pb-3">
-            <button type="button" onClick={onBackToLanding} className="pv-mono text-xs text-[#9CA3AF]">← Trang chủ</button>
-            <span className="pv-mono text-xs text-[#FF5C00] font-bold">AUDITION 42.0</span>
+      {/* Right 42% Centered Auth Form */}
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
+        <div ref={formRef} className="w-full max-w-[380px] space-y-5">
+          {/* Mobile Logo */}
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="lg:hidden flex items-center gap-2.5 mx-auto mb-2"
+          >
+            <span className="w-9 h-9 rounded-xl bg-[#0f1318] text-[#22d3ee] font-extrabold text-base flex items-center justify-center pv-display">
+              A
+            </span>
+            <span className="pv-display font-extrabold text-lg text-[#263043]">Audition AI</span>
+          </button>
+
+          <div className="text-center lg:text-left space-y-1">
+            <h1 className="pv-display text-2xl sm:text-3xl font-extrabold text-[#263043]">
+              {mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#4e687b]">
+              Tạo ảnh 3D và video Audition bằng AI chuẩn 4K.
+            </p>
           </div>
 
-          <div className="grid grid-cols-2 border border-white/15 bg-[#0A0B0E] p-1">
+          {/* Segmented Tab */}
+          <div className="grid grid-cols-2 p-1 rounded-full bg-[#eaf1f7] border border-[#dce3ea]">
             <button
               type="button"
-              onClick={() => handleToggle('login')}
-              className={`py-2.5 text-xs pv-mono font-bold transition-colors ${
-                form.mode === 'login' ? 'bg-[#F4F4F6] text-[#0A0B0E]' : 'text-[#9CA3AF] hover:text-white'
+              onClick={() => switchMode('login')}
+              className={`py-2 rounded-full text-xs font-bold transition-all ${
+                mode === 'login' ? 'bg-white text-[#263043] shadow-sm' : 'text-[#4e687b]'
               }`}
             >
-              ĐĂNG NHẬP
+              Đăng nhập
             </button>
             <button
               type="button"
-              onClick={() => handleToggle('register')}
-              className={`py-2.5 text-xs pv-mono font-bold transition-colors ${
-                form.mode === 'register' ? 'bg-[#F4F4F6] text-[#0A0B0E]' : 'text-[#9CA3AF] hover:text-white'
+              onClick={() => switchMode('register')}
+              className={`py-2 rounded-full text-xs font-bold transition-all ${
+                mode === 'register' ? 'bg-white text-[#263043] shadow-sm' : 'text-[#4e687b]'
               }`}
             >
-              ĐĂNG KÝ
+              Tạo tài khoản
             </button>
           </div>
 
-          <div ref={shutterRef} className="space-y-5">
-            <div>
-              <h2 className="pv-display text-2xl font-extrabold text-white">
-                {form.mode === 'login' ? 'Chào mừng trở lại' : 'Tạo tài khoản mới'}
-              </h2>
-              <p className="text-xs text-[#9CA3AF] mt-1">
-                {form.mode === 'login' ? 'Nhập thông tin tài khoản để tiếp tục.' : 'Đăng ký nhanh để vào phòng thu.'}
-              </p>
+          {/* Google OAuth Pill */}
+          <button
+            type="button"
+            onClick={() => void handleGoogleLogin()}
+            className="w-full py-2.5 px-4 rounded-full bg-white border border-[#cfd9e2] hover:border-[#22d3ee] text-xs font-bold text-[#263043] flex items-center justify-center gap-2 shadow-sm transition-colors"
+          >
+            <span className="font-extrabold text-[#076f77]">G</span>
+            <span>Tiếp tục với Google</span>
+          </button>
+
+          <div className="flex items-center gap-3 text-[11px] text-[#8a98a9]">
+            <div className="flex-1 h-px bg-[#dce3ea]" />
+            <span>hoặc dùng email</span>
+            <div className="flex-1 h-px bg-[#dce3ea]" />
+          </div>
+
+          {error && (
+            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+              {error}
+            </div>
+          )}
+          {successMsg && (
+            <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+              {successMsg}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-[#263043] pl-1">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="w-full px-4 py-2.5 rounded-full bg-white border border-[#cfd9e2] focus:border-[#22d3ee] text-sm text-[#263043] outline-none"
+                required
+              />
             </div>
 
-            <form onSubmit={form.handleSubmit} className="space-y-4">
-              {form.mode === 'register' && (
-                <div>
-                  <label className="pv-mono text-[11px] text-[#9CA3AF] block mb-1.5">TÊN HIỂN THỊ</label>
-                  <input
-                    type="text"
-                    value={form.displayName}
-                    onChange={(e) => form.setDisplayName(e.target.value)}
-                    placeholder="VD: Dancer Studio"
-                    className="w-full border border-white/15 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FF5C00]"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="pv-mono text-[11px] text-[#9CA3AF] block mb-1.5">EMAIL</label>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between px-1">
+                <label className="text-xs font-bold text-[#263043]">Mật khẩu</label>
+                <button type="button" onClick={() => switchMode('register')} className="text-[11px] font-semibold text-[#076f77] hover:underline">
+                  Quên mật khẩu?
+                </button>
+              </div>
+              <div className="relative">
                 <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => form.setEmail(e.target.value)}
-                  placeholder="name@auditionai.vn"
-                  autoComplete="email"
-                  className="w-full border border-white/15 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FF5C00]"
+                  type={showPass ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full px-4 py-2.5 pr-11 rounded-full bg-white border border-[#cfd9e2] focus:border-[#22d3ee] text-sm text-[#263043] outline-none"
+                  required
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((p) => !p)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#4e687b] hover:text-[#263043]"
+                  aria-label="Hiện mật khẩu"
+                >
+                  <PvIcon name={showPass ? 'eyeOff' : 'eye'} previewId="preview10" size={16} />
+                </button>
               </div>
-
-              <div>
-                <label className="pv-mono text-[11px] text-[#9CA3AF] block mb-1.5">MẬT KHẨU</label>
-                <div className="flex border border-white/15 bg-[#0A0B0E] focus-within:border-[#FF5C00]">
-                  <input
-                    type={form.showPassword ? 'text' : 'password'}
-                    value={form.password}
-                    onChange={(e) => form.setPassword(e.target.value)}
-                    placeholder="Tối thiểu 6 ký tự"
-                    autoComplete={form.mode === 'login' ? 'current-password' : 'new-password'}
-                    className="w-full bg-transparent px-3.5 py-2.5 text-sm text-white outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => form.setShowPassword((p) => !p)}
-                    className="px-3 text-[#9CA3AF] hover:text-white"
-                  >
-                    <PvIcon name={form.showPassword ? 'eyeOff' : 'eye'} previewId="preview10" size={16} />
-                  </button>
-                </div>
-              </div>
-
-              {form.mode === 'register' && (
-                <div>
-                  <label className="pv-mono text-[11px] text-[#9CA3AF] block mb-1.5">XÁC NHẬN MẬT KHẨU</label>
-                  <input
-                    type={form.showPassword ? 'text' : 'password'}
-                    value={form.confirmPassword}
-                    onChange={(e) => form.setConfirmPassword(e.target.value)}
-                    placeholder="Nhập lại mật khẩu"
-                    autoComplete="new-password"
-                    className="w-full border border-white/15 bg-[#0A0B0E] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FF5C00]"
-                  />
-                </div>
-              )}
-
-              <button type="submit" disabled={form.isLoading} className="pv-btn-primary w-full py-3 text-xs pv-mono uppercase tracking-wider">
-                {form.isLoading ? 'ĐANG XÁC THỰC...' : form.mode === 'login' ? 'ĐĂNG NHẬP VÀO STUDIO →' : 'TẠO TÀI KHOẢN →'}
-              </button>
-            </form>
+            </div>
 
             <button
-              type="button"
-              disabled={form.isLoading}
-              onClick={() => void form.handleGoogleLogin()}
-              className="pv-btn-ghost w-full py-2.5 text-xs font-semibold flex items-center justify-center gap-2"
+              type="submit"
+              disabled={loading}
+              className="tst-btn-cyan w-full py-3 text-sm disabled:opacity-60"
             >
-              <span>Tiếp tục với Google</span>
+              {loading ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
             </button>
-          </div>
+
+            <label className="flex items-start gap-2.5 text-[11px] text-[#4e687b] cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={agreeTerms}
+                onChange={(e) => setAgreeTerms(e.target.checked)}
+                className="mt-0.5 rounded border-[#cfd9e2] accent-[#0ea5ad]"
+              />
+              <span>
+                Tôi đồng ý với <strong className="text-[#263043]">Điều khoản sử dụng</strong>, các chính sách và xử lý dữ liệu cá nhân.
+              </span>
+            </label>
+          </form>
         </div>
       </div>
     </div>

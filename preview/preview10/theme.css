@@ -1,145 +1,178 @@
-/* ==========================================================================
-   Preview 10: Monolith Studio OS — Architectural Carbon & Volt-Amber
-   Zero AI-slop gradients. Crisp 1px hairlines, quiet chrome, sharp hierarchy.
-   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@600;700;800&display=swap');
 
 .pv-theme-10 {
-  --pv-bg: #0A0B0E;
-  --pv-surface: #12141A;
-  --pv-surface-2: #181B23;
-  --pv-border: rgba(255, 255, 255, 0.09);
-  --pv-border-strong: rgba(255, 255, 255, 0.2);
-  --pv-text: #F4F4F6;
-  --pv-muted: #9CA3AF;
-  --pv-dim: #6B7280;
-  --pv-accent: #FF5C00;
-  --pv-radius: 10px;
-  --pv-radius-sm: 6px;
-  --pv-font-display: 'Syne', 'Plus Jakarta Sans', sans-serif;
-  --pv-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --pv-font-mono: 'JetBrains Mono', monospace;
-
+  --pv-bg: #eef2f6;
+  --pv-bg-alt: #f6f8fa;
+  --pv-surface: #ffffff;
+  --pv-panel: #f3f6f9;
+  --pv-canvas: #e5ebf1;
+  --pv-border: #dce3ea;
+  --pv-border-strong: #cfd9e2;
+  --pv-text: #263043;
+  --pv-muted: #4e687b;
+  --pv-dim: #8a98a9;
+  --pv-accent: #22d3ee;
+  --pv-accent-hover: #1cc8e0;
+  --pv-accent-deep: #076f77;
+  --pv-accent-soft: #d6f0f3;
+  --pv-shell: #0f1318;
+  --pv-shell-line: #232b3b;
+  --pv-shell-text: #b0b8c4;
+  --pv-wire: #9fb0bf;
+  --pv-shadow: 0 14px 34px -16px rgba(38, 48, 67, 0.22), 0 2px 6px rgba(38, 48, 67, 0.06);
+  --pv-font-display: 'Manrope', 'Inter', sans-serif;
+  --pv-font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --pv-font-mono: 'JetBrains Mono', ui-monospace, monospace;
   background-color: var(--pv-bg);
   color: var(--pv-text);
   font-family: var(--pv-font-body);
 }
 
+.pv-theme-10[data-pv-mode='dark'] {
+  --pv-bg: #080b10;
+  --pv-bg-alt: #0f1318;
+  --pv-surface: #121722;
+  --pv-panel: #141925;
+  --pv-canvas: #0b0f17;
+  --pv-border: #252d3d;
+  --pv-border-strong: #2e3646;
+  --pv-text: #e8eaf0;
+  --pv-muted: #8a98a9;
+  --pv-dim: #6b7590;
+  --pv-accent: #22d3ee;
+  --pv-accent-hover: #67e8f9;
+  --pv-accent-deep: #22d3ee;
+  --pv-accent-soft: rgba(34, 211, 238, 0.14);
+  --pv-wire: #3b4a62;
+  --pv-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+}
+
 .pv-theme-10 .pv-display {
   font-family: var(--pv-font-display);
+  letter-spacing: -0.02em;
 }
 
 .pv-theme-10 .pv-mono {
   font-family: var(--pv-font-mono);
 }
 
-/* Crisp Architectural Surface */
-.pv-theme-10 .pv-panel {
-  background: rgba(18, 20, 26, 0.92);
+/* Dotted Grid & Hero Glow matching tramsangtao.com */
+.pv-theme-10 .tst-bg-grid {
+  background-image: radial-gradient(rgba(38, 48, 67, 0.18) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+
+.pv-theme-10[data-pv-mode='dark'] .tst-bg-grid {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.pv-theme-10 .tst-hero-glow {
+  background: radial-gradient(42% 30% at 50% 58%, rgba(34, 211, 238, 0.14) 0%, transparent 70%);
+}
+
+/* Surfaces & Cards */
+.pv-theme-10 .tst-card {
+  background-color: var(--pv-surface);
   border: 1px solid var(--pv-border);
-  border-radius: var(--pv-radius);
-  backdrop-filter: blur(12px);
+  box-shadow: var(--pv-shadow);
 }
 
-.pv-theme-10 .pv-panel-interactive {
-  transition: border-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
-}
-
-.pv-theme-10 .pv-panel-interactive:hover {
-  border-color: rgba(255, 92, 0, 0.55);
-  background: rgba(24, 27, 35, 0.96);
-  transform: translateY(-2px);
-}
-
-/* Sharp Tactile Primary & Secondary Buttons */
-.pv-theme-10 .pv-btn-primary {
-  background: #F4F4F6;
-  color: #0A0B0E;
-  border: 1px solid #FFFFFF;
-  border-radius: var(--pv-radius-sm);
-  font-weight: 700;
-  transition: background-color 0.16s ease, transform 0.15s ease;
-  cursor: pointer;
-}
-
-.pv-theme-10 .pv-btn-primary:hover {
-  background: #FF5C00;
-  border-color: #FF5C00;
-  color: #FFFFFF;
-}
-
-.pv-theme-10 .pv-btn-primary:active {
-  transform: scale(0.98);
-}
-
-.pv-theme-10 .pv-btn-accent {
-  background: #FF5C00;
-  color: #FFFFFF;
-  border: 1px solid #FF7A33;
-  border-radius: var(--pv-radius-sm);
-  font-weight: 700;
-  transition: filter 0.16s ease, transform 0.15s ease;
-  cursor: pointer;
-}
-
-.pv-theme-10 .pv-btn-accent:hover {
-  filter: brightness(1.1);
-}
-
-.pv-theme-10 .pv-btn-accent:active {
-  transform: scale(0.98);
-}
-
-.pv-theme-10 .pv-btn-ghost {
-  background: transparent;
-  color: var(--pv-muted);
-  border: 1px solid var(--pv-border);
-  border-radius: var(--pv-radius-sm);
-  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
-  cursor: pointer;
-}
-
-.pv-theme-10 .pv-btn-ghost:hover {
+.pv-theme-10 .tst-panel {
+  background-color: var(--pv-panel);
   border-color: var(--pv-border-strong);
-  color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.04);
 }
 
-/* Drafting-Grid Canvas Background */
-.pv-theme-10 .pv-drafting-grid {
-  background-color: #07080A;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 32px 32px;
+/* Buttons */
+.pv-theme-10 .tst-btn-cyan {
+  background-color: var(--pv-accent);
+  color: #03151c;
+  font-weight: 700;
+  border-radius: 9999px;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
-/* Embedded Legacy Views (Admin, Gallery, TopUp, EditingTool, etc.) */
+.pv-theme-10 .tst-btn-cyan:hover:not(:disabled) {
+  background-color: var(--pv-accent-hover);
+  box-shadow: 0 0 26px rgba(34, 211, 238, 0.42);
+}
+
+.pv-theme-10 .tst-btn-cyan:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.pv-theme-10 .tst-btn-teal {
+  background-color: #0ea5ad;
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 9999px;
+  transition: background-color 160ms ease, transform 120ms ease;
+}
+
+.pv-theme-10 .tst-btn-teal:hover:not(:disabled) {
+  background-color: #076f77;
+}
+
+/* Animated SVG Bezier Dash */
+@keyframes tst-dashdraw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pv-theme-10 .tst-wire {
+  stroke: var(--pv-wire);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  fill: none;
+  animation: tst-dashdraw 1.4s linear infinite;
+}
+
+/* Infinite Marquee */
+@keyframes tst-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.pv-theme-10 .tst-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: tst-marquee 42s linear infinite;
+}
+
+.pv-theme-10 .tst-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Legacy Workspace Compatibility */
 .pv-theme-10 .pv-workspace {
-  width: 100%;
-  position: relative;
-  z-index: 10;
-  border-radius: 12px;
-  background: rgba(14, 16, 21, 0.96);
-  border: 1px solid var(--pv-border);
-  color: #F4F4F6;
-  padding: 1.25rem;
-  overflow-x: hidden;
+  color: var(--pv-text);
 }
 
-.pv-theme-10 .pv-workspace .neu-card,
-.pv-theme-10 .pv-workspace .studio-card {
-  background: #14171F !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
+.pv-theme-10[data-pv-mode='light'] .pv-workspace [class*='bg-slate-9'],
+.pv-theme-10[data-pv-mode='light'] .pv-workspace [class*='bg-zinc-9'],
+.pv-theme-10[data-pv-mode='light'] .pv-workspace [class*='bg-[#0'],
+.pv-theme-10[data-pv-mode='light'] .pv-workspace [class*='bg-[#1'] {
+  background-color: var(--pv-surface) !important;
+  color: var(--pv-text) !important;
+  border-color: var(--pv-border) !important;
 }
 
-.pv-theme-10 .pv-workspace ::-webkit-scrollbar {
-  height: 4px;
-  width: 5px;
+.pv-theme-10[data-pv-mode='light'] .pv-workspace [class*='text-white'],
+.pv-theme-10[data-pv-mode='light'] .pv-workspace [class*='text-slate-1'],
+.pv-theme-10[data-pv-mode='light'] .pv-workspace [class*='text-slate-2'] {
+  color: var(--pv-text) !important;
 }
 
-.pv-theme-10 .pv-workspace ::-webkit-scrollbar-thumb {
-  background: rgba(255, 92, 0, 0.5);
-  border-radius: 4px;
+.pv-theme-10[data-pv-mode='light'] .pv-workspace [class*='text-slate-3'],
+.pv-theme-10[data-pv-mode='light'] .pv-workspace [class*='text-slate-4'] {
+  color: var(--pv-muted) !important;
 }

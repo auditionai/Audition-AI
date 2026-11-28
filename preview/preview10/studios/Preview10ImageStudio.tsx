@@ -355,12 +355,12 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
           «
         </button>
 
-        <div className="p-4 lg:p-5 space-y-3 overflow-y-auto flex-1 relative">
-          {/* Continuous Vertical Route Spine (x=10px) */}
-          <div className="hidden sm:block pointer-events-none absolute left-2.5 top-[66px] bottom-0 w-px bg-[#b8c6d2]" />
+        <div className="p-4 lg:p-6 flex flex-col gap-4 overflow-y-auto flex-1 relative">
+          {/* Continuous Vertical Route Spine (x=12px) */}
+          <div className="hidden sm:block pointer-events-none absolute left-3 top-[74px] bottom-0 w-px bg-[#b8c6d2]" />
 
           {/* Mode Switcher (rounded-lg / rounded-md, 30.6px tall) + Đặt lại */}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 shrink-0">
             <div className="flex-1 grid grid-cols-2 p-0.5 gap-1 rounded-lg bg-[#dce4ec]">
               <button
                 type="button"
@@ -405,16 +405,16 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
             </button>
           </div>
 
-          {/* Numbered Timeline Steps */}
-          <div className="space-y-3">
+          {/* Numbered Timeline Steps — Step 1 flex-1 expands cleanly on taller monitors */}
+          <div className="flex-1 flex flex-col justify-between gap-3.5 min-h-0">
             {/* Step 1: Mô tả ảnh */}
-            <div className="relative space-y-1.5">
-              <div className="flex items-center justify-between">
+            <div className="relative flex-1 flex flex-col gap-2 min-h-[160px]">
+              <div className="flex items-center justify-between shrink-0">
                 <div className="flex items-center">
-                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-2.5 before:h-px before:bg-[#b8c6d2]">
+                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
                     1
                   </span>
-                  <span className="text-[13px] font-semibold text-[#4e687b]">Mô tả ảnh</span>
+                  <span className="text-sm font-medium text-[#4e687b]">Mô tả ảnh</span>
                 </div>
                 <div className="flex items-center gap-3 text-xs text-[#4e687b]">
                   <button
@@ -439,10 +439,10 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                 onChange={(e) => setPrompt(e.target.value)}
                 rows={4}
                 placeholder="Mô tả ý tưởng hình ảnh của bạn chi tiết ở đây (bối cảnh, trang phục, ánh sáng sân khấu Audition)..."
-                className="w-full min-h-[112px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] focus:border-[#22d3ee] p-2.5 text-[13px] text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
+                className="w-full flex-1 min-h-[112px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] focus:border-[#22d3ee] p-3 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
               />
 
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 shrink-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs text-[#8a98a9]">💡</span>
                   {['Chân dung', 'Couple', 'Sân khấu', 'Fam 8'].map((chip) => (
@@ -450,7 +450,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                       key={chip}
                       type="button"
                       onClick={() => setPrompt((p) => (p ? `${p}, ${chip}` : chip))}
-                      className="px-2 py-0.5 rounded-full bg-[#dce4ec] hover:bg-[#d6f0f3] text-[11px] font-normal text-[#4e687b] hover:text-[#076f77] transition-colors"
+                      className="px-2.5 py-1 rounded-full bg-[#dce4ec] hover:bg-[#d6f0f3] text-xs font-normal text-[#4e687b] hover:text-[#076f77] transition-colors"
                     >
                       {chip}
                     </button>

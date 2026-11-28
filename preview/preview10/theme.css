@@ -170,6 +170,12 @@
   }
 }
 
+@media (min-width: 1536px) {
+  .pv-theme-10 .tst-config-aside {
+    width: 520px !important;
+  }
+}
+
 .pv-theme-10 .tst-btn-cyan:hover:not(:disabled) {
   background-color: var(--pv-accent-hover);
   box-shadow: 0 0 26px rgba(34, 211, 238, 0.42);

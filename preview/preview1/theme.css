@@ -1,0 +1,38 @@
+/* Preview 1: Editorial Neo-Brutalist Print */
+.pv-theme-1 {
+  --pv-bg: #F5F2EB;
+  --pv-surface: #FFFDF8;
+  --pv-subcard: #EFECE3;
+  --pv-border: #111111;
+  --pv-text: #111111;
+  --pv-muted: #52504A;
+  --pv-accent: #E63946;
+  --pv-accent-2: #111111;
+  --pv-accent-ink: #FFFDF8;
+  --pv-radius: 2px;
+  --pv-radius-sm: 2px;
+  --pv-shadow: 5px 5px 0px #111111;
+  --pv-font-display: 'Instrument Serif', Georgia, serif;
+  --pv-font-body: 'Space Grotesk', system-ui, sans-serif;
+  --pv-font-mono: 'Space Mono', monospace;
+}
+
+.pv-theme-1 .pv-surface {
+  border-width: 2px;
+  backdrop-filter: none;
+}
+
+.pv-theme-1 .pv-card-interactive:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 8px 8px 0px #111111;
+}
+
+.pv-theme-1 .pv-btn {
+  border: 2px solid #111111;
+  box-shadow: 3px 3px 0px #111111;
+}
+
+.pv-theme-1 .pv-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #111111;
+}

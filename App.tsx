@@ -29,6 +29,7 @@ const Auth = lazy(() => import('./views/Auth').then((module) => ({ default: modu
 const TopUp = lazy(() => import('./views/TopUp').then((module) => ({ default: module.TopUp })));
 const ManualPaymentGateway = lazy(() => import('./views/ManualPaymentGateway').then((module) => ({ default: module.ManualPaymentGateway })));
 const MobileApp = lazy(() => import('./mobile-app/src/App'));
+const PreviewRouter = lazy(() => import('./preview/PreviewRouter'));
 
 const AppLoadingFallback = () => (
   <div className="flex min-h-screen items-center justify-center bg-[#05050A]">
@@ -773,26 +774,41 @@ function DesktopApp() {
 }
 
 export default function App() {
-    const [useMobileShell, setUseMobileShell] = useState(() => shouldUseMobileShell());
+  const [useMobileShell, setUseMobileShell] = useState(() => shouldUseMobileShell());
+  const [previewMatch, setPreviewMatch] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const m = window.location.pathname.match(/^\/(preview(?:10|[1-9]))(?:\/|$)/);
+    return m ? m[1] : null;
+  });
 
-    useEffect(() => {
-        const refreshShellMode = () => {
-            setUseMobileShell(shouldUseMobileShell());
-        };
+  useEffect(() => {
+    const refreshShellMode = () => {
+      setUseMobileShell(shouldUseMobileShell());
+      const m = window.location.pathname.match(/^\/(preview(?:10|[1-9]))(?:\/|$)/);
+      setPreviewMatch(m ? m[1] : null);
+    };
 
-        refreshShellMode();
-        window.addEventListener('popstate', refreshShellMode);
-        window.addEventListener('resize', refreshShellMode);
+    refreshShellMode();
+    window.addEventListener('popstate', refreshShellMode);
+    window.addEventListener('resize', refreshShellMode);
 
-        return () => {
-            window.removeEventListener('popstate', refreshShellMode);
-            window.removeEventListener('resize', refreshShellMode);
-        };
-    }, []);
+    return () => {
+      window.removeEventListener('popstate', refreshShellMode);
+      window.removeEventListener('resize', refreshShellMode);
+    };
+  }, []);
 
+  if (previewMatch) {
     return (
       <Suspense fallback={<AppLoadingFallback />}>
-        {useMobileShell ? <MobileApp /> : <DesktopApp />}
+        <PreviewRouter previewId={previewMatch as any} />
       </Suspense>
     );
+  }
+
+  return (
+    <Suspense fallback={<AppLoadingFallback />}>
+      {useMobileShell ? <MobileApp /> : <DesktopApp />}
+    </Suspense>
+  );
 }

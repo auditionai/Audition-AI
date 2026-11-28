@@ -1,0 +1,29 @@
+/* Preview 8: Nordic Daylight Clay */
+.pv-theme-8 {
+  --pv-bg: #F7F5F0;
+  --pv-surface: #FFFFFF;
+  --pv-subcard: #EFECE4;
+  --pv-border: #E2DDD2;
+  --pv-text: #23201C;
+  --pv-muted: #6F6A61;
+  --pv-accent: #C86D51;
+  --pv-accent-2: #5F7A61;
+  --pv-accent-ink: #FFFFFF;
+  --pv-radius: 24px;
+  --pv-radius-sm: 16px;
+  --pv-shadow: 0 14px 36px -18px rgba(35, 32, 28, 0.14);
+  --pv-font-display: 'DM Serif Display', Georgia, serif;
+  --pv-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --pv-font-mono: 'Plus Jakarta Sans', monospace;
+}
+
+.pv-theme-8 .pv-badge {
+  background: rgba(95, 122, 97, 0.12);
+  color: #466148;
+  border-color: rgba(95, 122, 97, 0.28);
+}
+
+.pv-theme-8 .pv-card-interactive:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 44px -16px rgba(200, 109, 81, 0.22);
+}

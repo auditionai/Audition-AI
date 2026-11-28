@@ -1,0 +1,236 @@
+import React, { lazy, Suspense, useEffect } from 'react';
+import { AppEventPopup, SystemAnnouncementModal } from '../../components/AppNotificationPopups';
+import { AppTour } from '../../components/AppTour';
+import { useNotification } from '../../components/NotificationSystem';
+import { Icons } from '../../components/Icons';
+import { APP_CONFIG } from '../../constants';
+import { PreviewAuth } from './PreviewAuth';
+import { PreviewHome } from './PreviewHome';
+import { PreviewLanding } from './PreviewLanding';
+import { PreviewShell } from './PreviewShell';
+import { PREVIEW_THEMES, PreviewId } from './themes';
+import { dismissSystemAnnouncement, usePreviewApp } from './usePreviewApp';
+import './PreviewThemeBase.css';
+
+const ToolWorkspace = lazy(() =>
+  import('../../views/ToolWorkspace').then((m) => ({ default: m.ToolWorkspace }))
+);
+const Admin = lazy(() => import('../../views/Admin').then((m) => ({ default: m.Admin })));
+const Gallery = lazy(() => import('../../views/Gallery').then((m) => ({ default: m.Gallery })));
+const Settings = lazy(() => import('../../views/Settings').then((m) => ({ default: m.Settings })));
+const About = lazy(() => import('../../views/About').then((m) => ({ default: m.About })));
+const Guide = lazy(() => import('../../views/Guide').then((m) => ({ default: m.Guide })));
+const Support = lazy(() => import('../../views/Support').then((m) => ({ default: m.Support })));
+const PromptLibrary = lazy(() =>
+  import('../../views/PromptLibrary').then((m) => ({ default: m.PromptLibrary }))
+);
+const DanceVideoOrders = lazy(() =>
+  import('../../views/DanceVideoOrders').then((m) => ({ default: m.DanceVideoOrders }))
+);
+const TopUp = lazy(() => import('../../views/TopUp').then((m) => ({ default: m.TopUp })));
+const ManualPaymentGateway = lazy(() =>
+  import('../../views/ManualPaymentGateway').then((m) => ({ default: m.ManualPaymentGateway }))
+);
+
+interface PreviewInstanceProps {
+  previewId: PreviewId;
+}
+
+const WorkspaceFallback = () => (
+  <div className="pv-surface p-10 flex items-center justify-center">
+    <div className="h-7 w-7 animate-spin rounded-full border-2 border-current border-t-transparent opacity-70" />
+  </div>
+);
+
+export const PreviewInstance: React.FC<PreviewInstanceProps> = ({ previewId }) => {
+  const theme = PREVIEW_THEMES[previewId];
+  const { notify } = useNotification();
+  const app = usePreviewApp(previewId);
+
+  // Dynamically load preview's Google Fonts & sync dark/light class for Tailwind dark: utilities
+  useEffect(() => {
+    const linkId = `pv-font-${previewId}`;
+    if (!document.getElementById(linkId)) {
+      const link = document.createElement('link');
+      link.id = linkId;
+      link.rel = 'stylesheet';
+      link.href = theme.fontsUrl;
+      document.head.appendChild(link);
+    }
+
+    const rootEl = document.documentElement;
+    const wasDark = rootEl.classList.contains('dark');
+    if (theme.mode === 'dark') {
+      rootEl.classList.add('dark');
+    } else {
+      rootEl.classList.remove('dark');
+    }
+    return () => {
+      if (wasDark) rootEl.classList.add('dark');
+      else rootEl.classList.remove('dark');
+    };
+  }, [previewId, theme.fontsUrl, theme.mode]);
+
+  if (app.isAuthRoute) {
+    return (
+      <PreviewAuth
+        previewId={previewId}
+        initialMode={app.subPath === '/register' ? 'register' : 'login'}
+        onAuthenticated={app.completeAuthentication}
+        onBackToLanding={app.navigateToLanding}
+      />
+    );
+  }
+
+  if (app.isLandingRoute) {
+    return (
+      <PreviewLanding
+        previewId={previewId}
+        isAuthenticated={app.isAuthenticated}
+        onEnterStudio={() => app.handleNavigate('home')}
+        onLogin={app.navigateToLogin}
+      />
+    );
+  }
+
+  const renderView = () => {
+    switch (app.currentView) {
+      case 'home':
+        return (
+          <PreviewHome
+            previewId={previewId}
+            onSelectFeature={app.handleSelectFeature}
+            onNavigate={app.handleNavigate}
+            onOpenCheckin={() => app.setShowCheckin(true)}
+            isMaintenance={app.maintenanceMode.isActive && app.userRole !== 'admin'}
+            maintenanceMessage={app.maintenanceMode.message}
+            featureMaintenance={app.userRole !== 'admin' ? app.featureMaintenance : undefined}
+          />
+        );
+      case 'admin':
+        return <Admin lang={app.lang} isAdmin={app.userRole === 'admin'} />;
+      case 'settings':
+        return (
+          <Settings
+            lang={app.lang}
+            onLogout={app.handleLogout}
+            onNavigate={app.handleNavigate}
+            isAdmin={app.userRole === 'admin'}
+          />
+        );
+      case 'guide':
+        return <Guide lang={app.lang} />;
+      case 'about':
+        return <About lang={app.lang} />;
+      case 'support':
+        return <Support lang={app.lang} onNavigate={app.handleNavigate} />;
+      case 'gallery':
+        return <Gallery lang={app.lang} />;
+      case 'prompt_library':
+        return (
+          <PromptLibrary
+            onUsePrompt={(featureId) => {
+              app.handleNavigateToFeature(featureId || APP_CONFIG.main_features[0].id);
+            }}
+          />
+        );
+      case 'dance_video_orders':
+        return <DanceVideoOrders />;
+      case 'topup':
+        return <TopUp lang={app.lang} onNavigate={app.handleNavigate} />;
+      case 'payment_gateway':
+        return app.pendingTransaction ? (
+          <ManualPaymentGateway
+            transaction={app.pendingTransaction}
+            onSuccess={() => {
+              notify('Giao dịch đã được ghi nhận! Vui lòng chờ Admin duyệt.', 'info');
+              app.handleNavigate('topup');
+            }}
+            onCancel={() => app.handleNavigate('topup')}
+          />
+        ) : (
+          <TopUp lang={app.lang} onNavigate={app.handleNavigate} />
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <PreviewShell
+      previewId={previewId}
+      currentView={app.currentView}
+      selectedFeature={app.selectedFeature}
+      isAuthenticated={app.isAuthenticated}
+      userRole={app.userRole}
+      showCheckin={app.showCheckin}
+      setShowCheckin={app.setShowCheckin}
+      onNavigate={app.handleNavigate}
+      onLogin={app.navigateToLogin}
+      onLogout={app.handleLogout}
+      onBackToLanding={app.navigateToLanding}
+    >
+      <SystemAnnouncementModal
+        config={app.showSystemAnnouncement ? app.systemAnnouncement : null}
+        mode={app.isMobileViewport ? 'mobile' : 'desktop'}
+        onClose={() => {
+          dismissSystemAnnouncement(app.systemAnnouncement);
+          app.setShowSystemAnnouncement(false);
+        }}
+      />
+      <AppEventPopup
+        data={app.eventPopup}
+        mode={app.isMobileViewport ? 'mobile' : 'desktop'}
+        onClose={() => app.setEventPopup(null)}
+        onAction={() => {
+          const target = app.eventPopup?.type === 'payment_success' ? 'topup' : 'gallery';
+          app.setEventPopup(null);
+          app.handleNavigate(target);
+        }}
+      />
+
+      {app.maintenanceMode.isActive && app.userRole !== 'admin' && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="pv-surface p-8 max-w-md w-full text-center space-y-5">
+            <div className="w-16 h-16 bg-red-500/15 rounded-full flex items-center justify-center mx-auto">
+              <Icons.AlertTriangle className="w-8 h-8 text-red-500" />
+            </div>
+            <h2 className="pv-display text-2xl font-bold">Hệ Thống Đang Bảo Trì</h2>
+            <p className="pv-muted text-sm leading-relaxed">
+              {app.maintenanceMode.message || 'Hệ thống đang bảo trì, vui lòng quay lại sau.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="pv-btn pv-btn-primary px-6 py-3 text-sm font-bold w-full"
+            >
+              Tải lại trang
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="pv-workspace">
+        <Suspense fallback={<WorkspaceFallback />}>
+          {app.currentView === 'tool_workspace' && app.selectedFeature ? (
+            <ToolWorkspace
+              feature={app.selectedFeature}
+              lang={app.lang}
+              onNavigateToFeature={app.handleNavigateToFeature}
+              onNavigateView={app.handleNavigate}
+            />
+          ) : (
+            renderView()
+          )}
+        </Suspense>
+      </div>
+
+      <AppTour
+        surface={app.isMobileViewport ? 'mobile' : 'desktop'}
+        screen={app.currentView}
+        featureId={app.currentView === 'tool_workspace' ? app.selectedFeature?.id : undefined}
+        disabled={!app.isAuthenticated || app.currentView === 'admin'}
+      />
+    </PreviewShell>
+  );
+};

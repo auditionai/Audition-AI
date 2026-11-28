@@ -1,0 +1,25 @@
+/* Preview 2: Obsidian Spatial Glass */
+.pv-theme-2 {
+  --pv-bg: #090B10;
+  --pv-surface: rgba(18, 22, 34, 0.72);
+  --pv-subcard: rgba(255, 255, 255, 0.045);
+  --pv-border: rgba(125, 211, 252, 0.18);
+  --pv-text: #F1F5F9;
+  --pv-muted: #94A3B8;
+  --pv-accent: #38BDF8;
+  --pv-accent-2: #A78BFA;
+  --pv-accent-ink: #04121E;
+  --pv-radius: 26px;
+  --pv-radius-sm: 16px;
+  --pv-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --pv-font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --pv-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --pv-font-mono: 'JetBrains Mono', monospace;
+  background-image: radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 42%),
+                    radial-gradient(circle at 84% 78%, rgba(167, 139, 250, 0.12), transparent 40%);
+}
+
+.pv-theme-2 .pv-card-interactive:hover {
+  transform: translateY(-6px) scale(1.01);
+  box-shadow: 0 28px 65px -20px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}

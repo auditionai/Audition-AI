@@ -355,17 +355,20 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
           «
         </button>
 
-        <div className="p-4 sm:p-5 space-y-5 overflow-y-auto flex-1">
-          {/* Single-Row Mode Switcher + Reset (matching tramsangtao.com/image) */}
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 relative">
+          {/* Continuous Cyan Spine on far-left matching tramsangtao.com */}
+          <div className="hidden sm:block pointer-events-none absolute left-3 top-14 bottom-0 w-[1.5px] bg-[#9fe4ec]" />
+
+          {/* Single-Row Mode Switcher + Reset */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex-1 grid grid-cols-2 p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
+            <div className="flex-1 grid grid-cols-2 p-1 rounded-full bg-[#e5edf3] border border-[#dce3ea]">
               <button
                 type="button"
                 onClick={() => onNavigateToFeature?.('single_photo_gen')}
                 className={`py-1.5 rounded-full text-xs font-bold transition-colors ${
                   feature.id === 'single_photo_gen'
-                    ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]'
-                    : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
+                    ? 'bg-[#d6f0f3] border border-[#8ce0ea] text-[#076f77]'
+                    : 'text-[#4e687b] hover:text-[#263043]'
                 }`}
               >
                 • Ảnh Đơn
@@ -375,8 +378,8 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                 onChange={(e) => onNavigateToFeature?.(e.target.value)}
                 className={`py-1.5 px-2 rounded-full text-xs font-bold text-center outline-none cursor-pointer transition-colors ${
                   feature.id !== 'single_photo_gen'
-                    ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]'
-                    : 'bg-transparent text-[var(--pv-muted)]'
+                    ? 'bg-[#d6f0f3] border border-[#8ce0ea] text-[#076f77]'
+                    : 'bg-transparent text-[#4e687b]'
                 }`}
                 aria-label="Chọn Ảnh Đôi hoặc Nhóm 3-8"
               >
@@ -395,7 +398,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                 setPoseImage(null);
                 setCharacters(Array.from({ length: charCount }, () => ({ gender: 'female', image: null })));
               }}
-              className="text-xs font-semibold text-[var(--pv-muted)] hover:text-[var(--pv-text)] flex items-center gap-1 shrink-0"
+              className="text-xs font-semibold text-[#4e687b] hover:text-[#263043] flex items-center gap-1 shrink-0"
             >
               <span>↺</span>
               <span>Đặt lại</span>
@@ -403,101 +406,141 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
           </div>
 
           {/* Numbered Timeline Steps */}
-          <div className="relative pl-6 space-y-5 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-[var(--pv-accent)]/45">
+          <div className="space-y-4 sm:pl-4">
             {/* Step 1: Mô tả ảnh */}
             <div className="relative space-y-2">
-              <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
-                1
-              </span>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[var(--pv-text)]">Mô tả ảnh</span>
-                <button
-                  type="button"
-                  onClick={() => onNavigateView?.('prompt_library')}
-                  className="text-[11px] font-bold text-[var(--pv-accent-deep)] hover:underline"
-                >
-                  Xem mẫu ↗
-                </button>
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-white border border-[#9fe4ec] text-[#4e687b] text-[11px] font-bold flex items-center justify-center">
+                    1
+                  </span>
+                  <span className="text-xs font-bold text-[var(--pv-text)]">Mô tả ảnh</span>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] text-[var(--pv-muted)]">
+                  <button
+                    type="button"
+                    onClick={() => notify('Đã lưu nháp mô tả!', 'success')}
+                    className="hover:text-[var(--pv-accent-deep)] font-medium"
+                  >
+                    Lưu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateView?.('prompt_library')}
+                    className="hover:text-[var(--pv-accent-deep)] font-medium"
+                  >
+                    Đã lưu
+                  </button>
+                </div>
               </div>
+
               <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                rows={3}
-                placeholder="Mô tả ý tưởng hình ảnh Audition 3D của bạn chi tiết ở đây (bối cảnh, trang phục, ánh sáng)..."
-                className="w-full rounded-2xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] focus:border-[var(--pv-accent)] p-3 text-xs sm:text-sm text-[var(--pv-text)] placeholder:text-[var(--pv-dim)] outline-none resize-none"
+                rows={5}
+                placeholder="Mô tả ý tưởng hình ảnh của bạn chi tiết ở đây (bối cảnh, trang phục, ánh sáng sân khấu Audition)..."
+                className="w-full rounded-xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] focus:border-[var(--pv-accent)] p-3 text-xs sm:text-sm text-[var(--pv-text)] placeholder:text-[var(--pv-dim)] outline-none resize-none"
               />
-              <div className="flex flex-wrap gap-1.5">
-                {['Sân khấu Neon', 'Couple Lãng mạn', 'Đội hình Fam 8'].map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => setPrompt((p) => (p ? `${p}, ${chip}` : chip))}
-                    className="px-2.5 py-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] text-[11px] font-semibold text-[var(--pv-muted)] hover:border-[var(--pv-accent)] hover:text-[var(--pv-text)]"
-                  >
-                    + {chip}
-                  </button>
-                ))}
+
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-[var(--pv-dim)]">💡</span>
+                  {['Chân dung', 'Couple', 'Sân khấu', 'Fam 8'].map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => setPrompt((p) => (p ? `${p}, ${chip}` : chip))}
+                      className="px-2.5 py-0.5 rounded-full bg-[#e5edf3] hover:bg-[#d6f0f3] text-[11px] font-medium text-[#4e687b] hover:text-[#076f77] transition-colors"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView?.('prompt_library')}
+                  className="text-[11px] font-bold text-[var(--pv-accent-deep)] hover:underline shrink-0"
+                >
+                  Xem mẫu
+                </button>
               </div>
             </div>
 
             {/* Step 2: Nhân vật & Pose */}
-            <div className="relative space-y-2.5">
-              <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
-                2
-              </span>
+            <div className="relative space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[var(--pv-text)]">Ảnh nhân vật &amp; Pose</span>
-                {sampleAssets.characterUrl && (
+                <div className="flex items-center gap-2">
+                  <span className="w-5 h-5 rounded-full bg-white border border-[#9fe4ec] text-[#4e687b] text-[11px] font-bold flex items-center justify-center">
+                    2
+                  </span>
+                  <span className="text-xs font-bold text-[var(--pv-text)]">Ảnh nhân vật &amp; Pose</span>
+                </div>
+                {sampleAssets.characterUrl ? (
                   <button
                     type="button"
                     onClick={() => setCharacters((p) => p.map((c, i) => (i === 0 ? { ...c, image: sampleAssets.characterUrl! } : c)))}
                     className="text-[11px] font-bold text-[var(--pv-accent-deep)] hover:underline"
                   >
-                    + Nạp ảnh mẫu
+                    + Ảnh mẫu
                   </button>
+                ) : (
+                  <span className="text-[11px] text-[var(--pv-dim)]">Tùy chọn</span>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className={charCount === 1 ? 'space-y-2' : 'grid grid-cols-2 gap-2'}>
                 {characters.map((char, idx) => (
                   <div
                     key={idx}
-                    className="rounded-2xl bg-[var(--pv-surface)] border border-dashed border-[var(--pv-border-strong)] p-2.5 flex items-center gap-2.5"
+                    className="rounded-xl bg-[var(--pv-surface)] border border-dashed border-[var(--pv-border-strong)] hover:border-[var(--pv-accent)] px-3.5 py-3 flex items-center justify-between gap-3 transition-colors"
                   >
-                    {char.image ? (
-                      <div className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[var(--pv-border)]">
-                        <img src={char.image} alt={`NV ${idx + 1}`} className="w-full h-full object-cover" />
+                    <div className="flex items-center gap-3 min-w-0">
+                      {char.image ? (
+                        <div className="relative w-10 h-10 rounded-full overflow-hidden shrink-0 border border-[var(--pv-border)]">
+                          <img src={char.image} alt={`NV ${idx + 1}`} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setCharacters((p) => p.map((c, i) => (i === idx ? { ...c, image: null } : c)))}
+                            className="absolute inset-0 bg-black/55 opacity-0 hover:opacity-100 flex items-center justify-center text-white"
+                          >
+                            <PvIcon name="close" previewId="preview10" size={12} />
+                          </button>
+                        </div>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => setCharacters((p) => p.map((c, i) => (i === idx ? { ...c, image: null } : c)))}
-                          className="absolute inset-0 bg-black/55 opacity-0 hover:opacity-100 flex items-center justify-center text-white"
+                          onClick={() => triggerFilePick({ kind: 'char', index: idx })}
+                          className="w-10 h-10 rounded-full bg-[#eaf1f7] flex items-center justify-center text-[#4e687b] hover:text-[#076f77] shrink-0"
                         >
-                          <PvIcon name="close" previewId="preview10" size={13} />
+                          <PvIcon name="image" previewId="preview10" size={16} />
+                        </button>
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[var(--pv-text)]">
+                          {charCount === 1 ? 'Tải ảnh nhân vật lên' : `Nhân vật ${idx + 1}`}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCharacters((p) =>
+                              p.map((c, i) => (i === idx ? { ...c, gender: c.gender === 'female' ? 'male' : 'female' } : c))
+                            )
+                          }
+                          className="text-[11px] font-medium text-[var(--pv-muted)] hover:text-[var(--pv-accent-deep)]"
+                        >
+                          Giới tính: <strong className="text-[var(--pv-accent-deep)]">{char.gender === 'female' ? 'Nữ ↻' : 'Nam ↻'}</strong>
                         </button>
                       </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => triggerFilePick({ kind: 'char', index: idx })}
-                        className="w-11 h-11 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] flex items-center justify-center text-[var(--pv-accent-deep)] shrink-0"
-                      >
-                        <PvIcon name="plus" previewId="preview10" size={16} />
-                      </button>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold text-[var(--pv-text)]">NV {idx + 1}</div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCharacters((p) =>
-                            p.map((c, i) => (i === idx ? { ...c, gender: c.gender === 'female' ? 'male' : 'female' } : c))
-                          )
-                        }
-                        className="text-[11px] font-semibold text-[var(--pv-accent-deep)] hover:underline"
-                      >
-                        {char.gender === 'female' ? 'Nữ ↻' : 'Nam ↻'}
-                      </button>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => triggerFilePick({ kind: 'char', index: idx })}
+                      className="text-lg font-light text-[var(--pv-muted)] hover:text-[var(--pv-accent-deep)] px-1 shrink-0"
+                      aria-label="Tải ảnh"
+                    >
+                      +
+                    </button>
                   </div>
                 ))}
               </div>
@@ -505,11 +548,11 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
               <button
                 type="button"
                 onClick={() => triggerFilePick({ kind: 'pose' })}
-                className="w-full py-2.5 px-3 rounded-2xl bg-[var(--pv-surface)] border border-dashed border-[var(--pv-border-strong)] hover:border-[var(--pv-accent)] flex items-center justify-between text-xs font-semibold text-[var(--pv-muted)]"
+                className="w-full py-2 px-3 rounded-xl bg-[var(--pv-surface)] border border-dashed border-[var(--pv-border-strong)] hover:border-[var(--pv-accent)] flex items-center justify-between text-[11px] font-semibold text-[var(--pv-muted)]"
               >
                 <span className="flex items-center gap-2">
-                  <PvIcon name="image" previewId="preview10" size={15} className="text-[var(--pv-accent-deep)]" />
-                  {poseImage ? '✓ Đã chọn ảnh Pose mẫu' : 'Tải ảnh Pose tham chiếu (Tùy chọn)'}
+                  <PvIcon name="image" previewId="preview10" size={14} className="text-[var(--pv-accent-deep)]" />
+                  {poseImage ? '✓ Đã chọn ảnh Pose mẫu' : 'Thêm ảnh Pose tham chiếu (Tùy chọn)'}
                 </span>
                 <span>+</span>
               </button>
@@ -517,19 +560,19 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
 
             {/* Step 3: Model AI */}
             <div className="relative space-y-2">
-              <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
-                3
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-[var(--pv-text)]">Model AI</span>
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                  Chuẩn 4K Audition
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-white border border-[#9fe4ec] text-[#4e687b] text-[11px] font-bold flex items-center justify-center">
+                  3
+                </span>
+                <span className="text-xs font-bold text-[var(--pv-text)]">Model AI</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                  ✓ Chuẩn 4K
                 </span>
               </div>
               <select
                 value={aiModel}
                 onChange={(e) => setAiModel(e.target.value as TstGenerationTier)}
-                className="w-full rounded-2xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] px-3.5 py-2.5 text-xs font-bold text-[var(--pv-text)] outline-none"
+                className="w-full rounded-xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] px-3.5 py-2.5 text-xs font-bold text-[var(--pv-text)] outline-none"
               >
                 {MODEL_CARDS.map((m) => (
                   <option key={m.tier} value={m.tier}>
@@ -539,13 +582,15 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
               </select>
             </div>
 
-            {/* Step 4: Tỷ lệ khung hình (Single compact rounded bar with proportional icons) */}
+            {/* Step 4: Tỷ lệ khung hình */}
             <div className="relative space-y-2">
-              <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
-                4
-              </span>
-              <span className="text-xs font-extrabold text-[var(--pv-text)] block">Tỷ lệ khung hình</span>
-              <div className="grid grid-cols-6 p-1 rounded-2xl bg-[var(--pv-surface)] border border-[var(--pv-border)] gap-1">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-white border border-[#9fe4ec] text-[#4e687b] text-[11px] font-bold flex items-center justify-center">
+                  4
+                </span>
+                <span className="text-xs font-bold text-[var(--pv-text)]">Tỷ lệ khung hình</span>
+              </div>
+              <div className="grid grid-cols-6 p-1 rounded-xl bg-[#e5edf3] gap-1">
                 {availableRatios.slice(0, 6).map((r) => {
                   const active = aspectRatio === r;
                   const boxClass =
@@ -563,10 +608,10 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                       key={r}
                       type="button"
                       onClick={() => setAspectRatio(r)}
-                      className={`py-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-colors ${
+                      className={`py-1.5 rounded-lg text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-colors ${
                         active
-                          ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]'
-                          : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
+                          ? 'bg-[#d6f0f3] border border-[#8ce0ea] text-[#076f77]'
+                          : 'text-[#4e687b] hover:text-[#263043]'
                       }`}
                     >
                       <span className={`${boxClass} rounded-[2px] border-[1.5px] border-current`} />
@@ -577,18 +622,21 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
               </div>
             </div>
 
-            {/* Collapsible Tùy chỉnh thêm */}
-            <div className="pt-1">
+            {/* Tùy chỉnh thêm */}
+            <div className="pt-1 border-t border-[var(--pv-border)]">
               <button
                 type="button"
                 onClick={() => setSettingsOpen((p) => !p)}
                 className="w-full flex items-center justify-between py-2 text-xs font-bold text-[var(--pv-text)]"
               >
-                <span>Tùy chỉnh thêm ({resolution} · {serverUi})</span>
+                <span className="flex items-center gap-2">
+                  <PvIcon name="settings" previewId="preview10" size={14} className="text-[var(--pv-muted)]" />
+                  <span>Tùy chỉnh thêm</span>
+                </span>
                 <PvIcon name="chevronDown" previewId="preview10" size={14} className={settingsOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
               </button>
               {settingsOpen && (
-                <div className="grid grid-cols-3 gap-2 pt-2">
+                <div className="grid grid-cols-3 gap-2 pt-1.5">
                   <select
                     value={resolution}
                     onChange={(e) => setResolution(e.target.value)}
@@ -621,17 +669,13 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
           </div>
         </div>
 
-        {/* Sticky Bottom CTA */}
-        <div className="sticky bottom-[61px] lg:static z-20 p-4 border-t border-[var(--pv-border)] bg-[var(--pv-panel)] space-y-2">
-          <div className="flex items-center justify-between text-[11px] text-[var(--pv-muted)] px-1">
-            <span>Số dư: <strong className="text-[var(--pv-text)]">{userBalance.toLocaleString('vi-VN')} VC</strong></span>
-            <span>Chi phí: <strong className="text-[var(--pv-accent-deep)]">{estimatedCost} Vcoin</strong></span>
-          </div>
+        {/* Sticky Bottom CTA matching tramsangtao.com */}
+        <div className="sticky bottom-[61px] lg:static z-20 p-4 border-t border-[var(--pv-border)] bg-[var(--pv-panel)]">
           <button
             type="button"
             disabled={isSubmitting}
             onClick={() => void handleRender()}
-            className="tst-btn-cyan w-full py-3.5 text-sm shadow-md disabled:opacity-60 flex items-center justify-center gap-2"
+            className="tst-btn-cyan-rect w-full py-3 text-sm shadow-sm disabled:opacity-60 flex items-center justify-center gap-2"
           >
             <PvIcon name="image" previewId="preview10" size={16} />
             <span>{isSubmitting ? 'Đang gửi lệnh tạo ảnh...' : `Tạo ảnh · ${estimatedCost} Vcoin`}</span>

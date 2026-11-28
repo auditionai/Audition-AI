@@ -606,19 +606,15 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
             </div>
           </div>
 
-          {/* Sticky Bottom CTA */}
-          <div className="sticky bottom-[61px] lg:static z-20 p-4 border-t border-[var(--pv-border)] bg-[var(--pv-panel)] space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-[var(--pv-muted)] px-1">
-              <span>Số dư: <strong className="text-[var(--pv-text)]">{userBalance.toLocaleString('vi-VN')} VC</strong></span>
-              <span>Chi phí: <strong className="text-[var(--pv-accent-deep)]">{estimatedCost} Vcoin</strong></span>
-            </div>
+          <div className="sticky bottom-[61px] lg:static z-20 p-4 border-t border-[#dce3ea] bg-[#f3f6f9]">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => void handleRender()}
-              className="tst-btn-cyan w-full py-3.5 text-sm shadow-md disabled:opacity-60"
+              className="tst-btn-cyan-rect w-full py-3 text-sm shadow-sm disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              {isSubmitting ? 'Đang gửi lệnh tạo video...' : `Tạo video · ${estimatedCost} Vcoin`}
+              <PvIcon name="video" previewId="preview10" size={16} />
+              <span>{isSubmitting ? 'Đang gửi lệnh tạo video...' : `Tạo video · ${estimatedCost} Vcoin`}</span>
             </button>
           </div>
         </aside>

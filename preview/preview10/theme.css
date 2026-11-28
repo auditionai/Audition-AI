@@ -93,6 +93,19 @@
   transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
+.pv-theme-10 .tst-btn-cyan-rect {
+  background-color: var(--pv-accent);
+  color: #03151c;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+}
+
+.pv-theme-10 .tst-btn-cyan-rect:hover:not(:disabled) {
+  background-color: var(--pv-accent-hover);
+  box-shadow: 0 0 26px rgba(34, 211, 238, 0.42);
+}
+
 .pv-theme-10 .tst-btn-cyan:hover:not(:disabled) {
   background-color: var(--pv-accent-hover);
   box-shadow: 0 0 26px rgba(34, 211, 238, 0.42);

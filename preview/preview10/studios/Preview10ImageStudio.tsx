@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { APP_CONFIG } from '../../../constants';
 import { useNotification } from '../../../components/NotificationSystem';
 import {
   getGenerationGuideImages,
@@ -35,9 +34,12 @@ import {
   type AuditionPricingOverride,
   type TstGenerationTier,
   type TstPricingEntry,
-  type TstRuntimeModel,
 } from '../../../services/tstCatalog';
-import { buildAuditionKoreaMmoStylePrompt, DEFAULT_IMAGE_NEGATIVE_PROMPT, GPT_IMAGE_25_REFERENCE_LOCK_PROMPT } from '../../../shared/imagePromptDefaults';
+import {
+  buildAuditionKoreaMmoStylePrompt,
+  DEFAULT_IMAGE_NEGATIVE_PROMPT,
+  GPT_IMAGE_25_REFERENCE_LOCK_PROMPT,
+} from '../../../shared/imagePromptDefaults';
 import { analyzeCharacterAppearanceProfile } from '../../../utils/imageProcessor';
 import type { CharacterReferenceGroup, ImageGenerateRecipePayload } from '../../../shared/queueRecipes';
 import { Feature, ViewId } from '../../../types';
@@ -60,12 +62,12 @@ const MODE_LIST = [
   { id: 'group_8_gen', label: 'Nhóm 8', count: 8 },
 ] as const;
 
-const MODEL_CARDS: Array<{ tier: TstGenerationTier; name: string; tag: string; desc: string }> = [
-  { tier: 'gpt', name: 'GPT Image 2', tag: 'BEST', desc: 'Ổn định nhất cho nhân vật 3D' },
-  { tier: 'gpt_26_flare', name: 'GPT 2.6 Flare', tag: 'MỚI', desc: 'Nhanh, bám prompt chuẩn xác' },
-  { tier: 'gpt_26_sunburst', name: 'GPT 2.6 Sunburst', tag: 'PRO', desc: 'Ánh sáng & chi tiết điện ảnh' },
-  { tier: 'flash', name: 'Nano Banana 2', tag: 'TIẾT KIỆM', desc: 'Nhanh, chi phí thấp' },
-  { tier: 'pro', name: 'Nano Banana Pro', tag: 'HOT', desc: 'Cân bằng tốc độ & độ nét 4K' },
+const MODEL_CARDS: Array<{ tier: TstGenerationTier; name: string; tag: string }> = [
+  { tier: 'gpt', name: 'GPT Image 2', tag: 'BEST' },
+  { tier: 'gpt_26_flare', name: 'GPT 2.6 Flare', tag: 'MỚI' },
+  { tier: 'gpt_26_sunburst', name: 'GPT 2.6 Sunburst', tag: 'PRO' },
+  { tier: 'flash', name: 'Nano Banana 2', tag: 'RẺ' },
+  { tier: 'pro', name: 'Nano Banana Pro', tag: 'HOT' },
 ];
 
 export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
@@ -82,7 +84,6 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
   const activeModeMeta = MODE_LIST.find((m) => m.id === feature.id) || MODE_LIST[0];
   const charCount = activeModeMeta.count;
 
-  const [mobileTab, setMobileTab] = useState<'cast' | 'prompt' | 'config'>('cast');
   const [characters, setCharacters] = useState<Array<{ gender: 'female' | 'male'; image: string | null }>>(() =>
     Array.from({ length: charCount }, () => ({ gender: 'female', image: null }))
   );
@@ -93,13 +94,13 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
   const [aspectRatio, setAspectRatio] = useState('3:4');
   const [speedUi, setSpeedUi] = useState<'Nhanh' | 'Tiết kiệm'>('Nhanh');
   const [serverUi, setServerUi] = useState<string>('VIP 2');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [latestResultUrl, setLatestResultUrl] = useState<string | null>(null);
   const [userBalance, setUserBalance] = useState<number>(0);
   const [sampleAssets, setSampleAssets] = useState<{ characterUrl?: string; sampleUrl?: string }>({});
 
   const [pricingEntries, setPricingEntries] = useState<TstPricingEntry[]>([]);
-  const [runtimeModels, setRuntimeModels] = useState<TstRuntimeModel[]>([]);
   const [overrides, setOverrides] = useState<AuditionPricingOverride[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadTargetRef = useRef<{ kind: 'char'; index: number } | { kind: 'pose' }>({ kind: 'char', index: 0 });
@@ -112,19 +113,24 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
 
   useEffect(() => {
     let mounted = true;
+    const loadProfile = () => {
+      void getUserProfile().then((p) => {
+        if (mounted && p) setUserBalance(Number(p.vcoin_balance || 0));
+      });
+    };
+    loadProfile();
+    window.addEventListener('balance_updated', loadProfile);
+
     Promise.all([
-      getUserProfile(),
       fetchTstModels(),
       fetchTstPricing(),
       getModelPricing(),
       getTstServerAvailabilityConfig(),
       getGenerationGuideImages(),
     ])
-      .then(([profile, models, pricing, modelPrices, availability, guideImgs]) => {
+      .then(([models, pricing, modelPrices, availability, guideImgs]) => {
         if (!mounted) return;
-        if (profile) setUserBalance(Number(profile.vcoin_balance || 0));
         const filteredModels = applyServerAvailabilityToRuntimeModels(models || [], availability);
-        setRuntimeModels(filteredModels);
         setPricingEntries(sanitizePricingEntriesWithRuntimeModels(pricing || [], filteredModels));
         setOverrides(
           (modelPrices || []).map((mp: ModelPricing) => ({
@@ -146,26 +152,19 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
     window.addEventListener('audition:generation-terminal', onTerminal);
     return () => {
       mounted = false;
+      window.removeEventListener('balance_updated', loadProfile);
       window.removeEventListener('audition:generation-terminal', onTerminal);
     };
   }, []);
 
   const modelId = getGenerationModelId(aiModel);
   const availableServers = useMemo(() => {
-    const raw = getCompatibleGenerationServers({
-      tier: aiModel,
-      pricingEntries,
-      resolution: resolution.toLowerCase(),
-    });
+    const raw = getCompatibleGenerationServers({ tier: aiModel, pricingEntries, resolution: resolution.toLowerCase() });
     return raw.length > 0 ? raw.map((s) => tstServerToUi(s)) : ['VIP 2', 'VIP 1'];
   }, [aiModel, pricingEntries, resolution]);
 
   const availableResolutions = useMemo(() => {
-    const res = getCompatibleGenerationResolutions({
-      tier: aiModel,
-      pricingEntries,
-      serverId: uiServerToTst(serverUi),
-    });
+    const res = getCompatibleGenerationResolutions({ tier: aiModel, pricingEntries, serverId: uiServerToTst(serverUi) });
     return res.length > 0 ? res.map((r) => r.toUpperCase()) : ['1K', '2K', '4K'];
   }, [aiModel, pricingEntries, serverUi]);
 
@@ -196,7 +195,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
       pricingEntries,
       pricingOverrides: overrides,
     });
-  }, [aiModel, modelId, overrides, pricingEntries, resolution, serverUi, speedUi]);
+  }, [aiModel, overrides, pricingEntries, resolution, serverUi, speedUi]);
 
   const estimatedCost = costBreakdown.available ? costBreakdown.vcoin : charCount * 5;
 
@@ -250,7 +249,6 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
 
       const styleDirective = buildAuditionKoreaMmoStylePrompt(prompt.trim() || feature.defaultPrompt || '');
       const fullPrompt = `${GPT_IMAGE_25_REFERENCE_LOCK_PROMPT} ${styleDirective}`.trim();
-      const jobId = `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
       const queuePayload: ImageGenerateRecipePayload = {
         recipeType: 'image_generate_recipe_v1',
@@ -274,7 +272,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
       };
 
       await enqueueServerJob({
-        id: jobId,
+        id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         prompt: fullPrompt,
         toolId: feature.id,
         toolName: feature.name.en,
@@ -287,7 +285,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
       });
 
       window.dispatchEvent(new Event('balance_updated'));
-      notify('Đã gửi yêu cầu tạo ảnh 3D! Kết quả sẽ hiển thị ngay tại khung xem trước hoặc Lịch sử.', 'success');
+      notify('Đã gửi yêu cầu tạo ảnh 3D! Kết quả sẽ hiển thị trực tiếp trên sân khấu.', 'success');
     } catch (err: any) {
       notify(err?.message || 'Không thể gửi lệnh tạo ảnh.', 'error');
     } finally {
@@ -296,362 +294,273 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
   };
 
   return (
-    <div className="w-full space-y-5 pb-20 lg:pb-0">
+    <div className="w-full space-y-4">
       <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
 
-      {/* 1. Clean Top Studio Mode Switcher */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-2xl p-2.5">
-        <div className="flex flex-wrap gap-1.5">
-          {MODE_LIST.map((m) => {
-            const active = m.id === feature.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => onNavigateToFeature?.(m.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                  active ? 'pv-btn-3d' : 'text-slate-300 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                {m.label}
-              </button>
-            );
-          })}
+      {/* 1. Compact Floating Studio Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/75 border border-white/10 rounded-2xl p-2">
+        <div className="flex flex-wrap gap-1">
+          {MODE_LIST.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => onNavigateToFeature?.(m.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                m.id === feature.id ? 'pv-btn-3d' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((p) => !p)}
+            className="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white"
+          >
+            ⚙ {MODEL_CARDS.find((m) => m.tier === aiModel)?.name} · {resolution} · {aspectRatio}
+          </button>
           <button
             type="button"
             onClick={() => onNavigateToFeature?.('video_ai_gen')}
-            className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-sky-300 hover:bg-white/10"
+            className="px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-xs font-bold text-sky-300"
           >
-            Chuyển sang Video AI →
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateToFeature?.('magic_editor_pro')}
-            className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-pink-300 hover:bg-white/10"
-          >
-            Chỉnh sửa ảnh
+            Video AI →
           </button>
         </div>
       </div>
 
-      {/* Mobile 3-Tab Switcher */}
-      <div className="lg:hidden grid grid-cols-3 gap-1.5 bg-white/5 p-1 rounded-2xl border border-white/10">
-        {(
-          [
-            { id: 'cast', label: '1. Nhân vật' },
-            { id: 'prompt', label: '2. Prompt & Khung' },
-            { id: 'config', label: '3. Render 4K' },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setMobileTab(t.id)}
-            className={`py-2 rounded-xl text-xs font-bold ${mobileTab === t.id ? 'pv-btn-3d' : 'text-slate-400'}`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* 2. Brand-New 3-Column Pro Studio Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT RAIL: Cast & Pose Uploaders */}
-        <div className={`lg:col-span-3 space-y-4 ${mobileTab === 'cast' ? 'block' : 'hidden lg:block'}`}>
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold text-indigo-300 uppercase">Nhân vật ({charCount})</span>
-              {sampleAssets.characterUrl && (
+      {/* Collapsible Engine Popover Bar */}
+      {settingsOpen && (
+        <div className="rounded-2xl bg-slate-950/90 border border-indigo-400/30 p-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <div className="text-[10px] font-mono text-indigo-300 uppercase mb-2">Model AI</div>
+            <div className="flex flex-wrap gap-1.5">
+              {MODEL_CARDS.map((m) => (
                 <button
+                  key={m.tier}
                   type="button"
-                  onClick={() => setCharacters((prev) => prev.map((c, i) => (i === 0 ? { ...c, image: sampleAssets.characterUrl! } : c)))}
-                  className="text-[11px] font-bold text-pink-400 hover:underline"
+                  onClick={() => setAiModel(m.tier)}
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold ${
+                    aiModel === m.tier ? 'pv-btn-3d' : 'bg-white/5 text-slate-300 border border-white/10'
+                  }`}
                 >
-                  Dùng ảnh mẫu
+                  {m.name}
                 </button>
-              )}
-            </div>
-
-            <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-              {characters.map((char, idx) => (
-                <div key={idx} className="rounded-xl bg-slate-950/60 border border-white/10 p-3 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">Nhân vật {idx + 1}</span>
-                    <div className="flex bg-white/5 rounded-lg p-0.5 text-[10px] font-bold">
-                      {(['female', 'male'] as const).map((g) => (
-                        <button
-                          key={g}
-                          type="button"
-                          onClick={() => setCharacters((p) => p.map((c, i) => (i === idx ? { ...c, gender: g } : c)))}
-                          className={`px-2 py-0.5 rounded-md ${char.gender === g ? 'bg-pink-500 text-white' : 'text-slate-400'}`}
-                        >
-                          {g === 'female' ? 'Nữ' : 'Nam'}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {char.image ? (
-                    <div className="relative rounded-xl overflow-hidden aspect-[4/3] bg-slate-900">
-                      <img src={char.image} alt={`NV ${idx + 1}`} className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setCharacters((p) => p.map((c, i) => (i === idx ? { ...c, image: null } : c)))}
-                        className="absolute top-2 right-2 p-1 rounded-full bg-black/70 text-white"
-                      >
-                        <PvIcon name="close" previewId="preview10" size={13} />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => triggerFilePick({ kind: 'char', index: idx })}
-                      className="w-full aspect-[4/3] rounded-xl border border-dashed border-indigo-400/40 bg-indigo-500/5 hover:bg-indigo-500/10 flex flex-col items-center justify-center gap-1.5 text-xs text-slate-300 transition-colors"
-                    >
-                      <PvIcon name="plus" previewId="preview10" size={20} className="text-indigo-400" />
-                      <span className="font-bold">Tải ảnh nhân vật {idx + 1}</span>
-                    </button>
-                  )}
-                </div>
               ))}
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold text-sky-300 uppercase">Ảnh mẫu bố cục (Pose)</span>
-              {sampleAssets.sampleUrl && (
+          <div>
+            <div className="text-[10px] font-mono text-indigo-300 uppercase mb-2">Độ phân giải</div>
+            <div className="flex gap-1.5">
+              {availableResolutions.map((res) => (
                 <button
+                  key={res}
                   type="button"
-                  onClick={() => setPoseImage(sampleAssets.sampleUrl!)}
-                  className="text-[11px] font-bold text-sky-400 hover:underline"
+                  onClick={() => setResolution(res)}
+                  className={`flex-1 py-1.5 rounded-xl text-xs font-bold ${
+                    resolution === res ? 'bg-indigo-500 text-white' : 'bg-white/5 text-slate-300 border border-white/10'
+                  }`}
                 >
-                  Dùng mẫu
+                  {res}
                 </button>
-              )}
+              ))}
             </div>
-            {poseImage ? (
-              <div className="relative rounded-xl overflow-hidden aspect-video bg-slate-900">
-                <img src={poseImage} alt="Pose" className="w-full h-full object-cover" />
+          </div>
+
+          <div>
+            <div className="text-[10px] font-mono text-indigo-300 uppercase mb-2">Tỷ lệ khung hình</div>
+            <div className="flex flex-wrap gap-1">
+              {availableRatios.map((r) => (
                 <button
+                  key={r}
                   type="button"
-                  onClick={() => setPoseImage(null)}
-                  className="absolute top-2 right-2 p-1 rounded-full bg-black/70 text-white"
+                  onClick={() => setAspectRatio(r)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold ${
+                    aspectRatio === r ? 'bg-pink-500 text-white' : 'bg-white/5 text-slate-300 border border-white/10'
+                  }`}
                 >
-                  <PvIcon name="close" previewId="preview10" size={13} />
+                  {r}
                 </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[10px] font-mono text-indigo-300 uppercase">Tốc độ &amp; Máy chủ</div>
+            <div className="flex gap-2">
+              <select
+                value={serverUi}
+                onChange={(e) => setServerUi(e.target.value)}
+                className="flex-1 rounded-xl bg-white/5 border border-white/15 px-2.5 py-1.5 text-xs text-white"
+              >
+                {availableServers.map((sv) => (
+                  <option key={sv} value={sv} className="bg-slate-900">{sv}</option>
+                ))}
+              </select>
+              <select
+                value={speedUi}
+                onChange={(e) => setSpeedUi(e.target.value as any)}
+                className="flex-1 rounded-xl bg-white/5 border border-white/15 px-2.5 py-1.5 text-xs text-white"
+              >
+                <option value="Nhanh" className="bg-slate-900">Nhanh</option>
+                <option value="Tiết kiệm" className="bg-slate-900">Tiết kiệm</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Canvas-First Stage (Main Interactive Viewport) */}
+      <div className="rounded-3xl bg-gradient-to-b from-slate-950/90 to-indigo-950/40 border border-white/10 p-4 sm:p-6 space-y-5">
+        {/* Floating Cast & Pose Strip right on the Canvas */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {characters.map((char, idx) => (
+              <div key={idx} className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-2xl p-1.5 pr-2.5">
+                {char.image ? (
+                  <div className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0">
+                    <img src={char.image} alt={`NV ${idx + 1}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setCharacters((p) => p.map((c, i) => (i === idx ? { ...c, image: null } : c)))}
+                      className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 flex items-center justify-center text-white transition-opacity"
+                    >
+                      <PvIcon name="close" previewId="preview10" size={14} />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => triggerFilePick({ kind: 'char', index: idx })}
+                    className="w-11 h-11 rounded-xl border border-dashed border-indigo-400/50 bg-indigo-500/10 flex items-center justify-center text-indigo-300 hover:bg-indigo-500/20"
+                  >
+                    <PvIcon name="plus" previewId="preview10" size={16} />
+                  </button>
+                )}
+                <div className="text-left">
+                  <div className="text-[11px] font-bold text-white">NV {idx + 1}</div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCharacters((p) =>
+                        p.map((c, i) => (i === idx ? { ...c, gender: c.gender === 'female' ? 'male' : 'female' } : c))
+                      )
+                    }
+                    className="text-[10px] font-mono text-pink-300 hover:underline"
+                  >
+                    {char.gender === 'female' ? 'Nữ ↻' : 'Nam ↻'}
+                  </button>
+                </div>
               </div>
-            ) : (
+            ))}
+
+            {/* Pose Chip */}
+            <button
+              type="button"
+              onClick={() => triggerFilePick({ kind: 'pose' })}
+              className="flex items-center gap-2 bg-sky-500/10 border border-sky-400/30 rounded-2xl px-3 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/20"
+            >
+              <PvIcon name="image" previewId="preview10" size={15} />
+              <span>{poseImage ? '✓ Đã chọn Pose' : '+ Pose Mẫu'}</span>
+            </button>
+
+            {sampleAssets.characterUrl && (
               <button
                 type="button"
-                onClick={() => triggerFilePick({ kind: 'pose' })}
-                className="w-full py-6 rounded-xl border border-dashed border-sky-400/35 bg-sky-500/5 hover:bg-sky-500/10 flex flex-col items-center justify-center gap-1 text-xs text-slate-300"
+                onClick={() => setCharacters((p) => p.map((c, i) => (i === 0 ? { ...c, image: sampleAssets.characterUrl! } : c)))}
+                className="text-xs font-bold text-indigo-300 hover:underline px-2"
               >
-                <PvIcon name="image" previewId="preview10" size={18} className="text-sky-400" />
-                <span className="font-bold">Tải ảnh Pose mẫu (Tùy chọn)</span>
+                + Ảnh mẫu
               </button>
             )}
           </div>
+
+          <div className="text-[11px] font-mono text-slate-400">
+            Luồng: {queueStats.myImageProcessing}/{Number.isFinite(queueLimits.user.imageProcessing) ? queueLimits.user.imageProcessing : '∞'} · Số dư: {userBalance.toLocaleString('vi-VN')} VC
+          </div>
         </div>
 
-        {/* CENTER STAGE: Live Aspect Canvas & Prompt Composer */}
-        <div className={`lg:col-span-5 space-y-4 ${mobileTab === 'prompt' ? 'block' : 'hidden lg:block'}`}>
-          <div className="rounded-2xl bg-slate-950/75 border border-white/10 p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold text-white uppercase">Khung xem trước &amp; Tỷ lệ ({aspectRatio})</span>
-              <span className="text-[11px] font-mono text-emerald-400">{resolution} UHD</span>
-            </div>
-
-            <div className="min-h-[260px] rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950/60 border border-white/10 flex items-center justify-center p-4 relative overflow-hidden">
-              {latestResultUrl ? (
-                <div className="w-full space-y-3">
-                  <img src={latestResultUrl} alt="Kết quả AI" className="w-full max-h-[340px] object-contain rounded-xl mx-auto" />
-                  <div className="flex justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void downloadAssetToBrowser(latestResultUrl, `audition-ai-${Date.now()}.png`)}
-                      className="pv-btn-3d px-4 py-2 rounded-full text-xs font-bold"
-                    >
-                      Tải ảnh 4K về máy
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigateView?.('gallery')}
-                      className="px-4 py-2 rounded-full bg-white/10 text-xs font-bold text-white"
-                    >
-                      Mở Lịch sử
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center space-y-2 max-w-xs">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center mx-auto">
-                    <PvIcon name="sparkles" previewId="preview10" size={22} />
-                  </div>
-                  <div className="text-sm font-bold text-white">Sân khấu Render 3D ({aspectRatio})</div>
-                  <p className="text-xs text-slate-400">
-                    Tải ảnh nhân vật ở cột trái, mô tả bối cảnh bên dưới và nhấn Render để AI tạo tác phẩm 4K.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-mono font-bold text-pink-300 uppercase">Kịch bản Prompt</label>
+        {/* Center Visual Stage */}
+        <div className="min-h-[260px] sm:min-h-[320px] rounded-2xl bg-slate-950/60 border border-white/10 flex items-center justify-center p-4">
+          {latestResultUrl ? (
+            <div className="w-full space-y-3 text-center">
+              <img src={latestResultUrl} alt="Kết quả AI" className="max-h-[360px] mx-auto rounded-xl object-contain" />
+              <div className="flex justify-center gap-2">
                 <button
                   type="button"
-                  onClick={() => onNavigateView?.('prompt_library')}
-                  className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-bold text-indigo-300"
+                  onClick={() => void downloadAssetToBrowser(latestResultUrl, `audition-ai-${Date.now()}.png`)}
+                  className="pv-btn-3d px-5 py-2 rounded-full text-xs font-bold"
                 >
-                  Chọn Prompt Mẫu ↗
+                  Tải ảnh 4K
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView?.('gallery')}
+                  className="px-4 py-2 rounded-full bg-white/10 text-xs font-bold text-white"
+                >
+                  Mở Lịch sử
                 </button>
               </div>
-              <textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                rows={4}
-                placeholder="Mô tả chi tiết bối cảnh sân khấu Audition, ánh sáng neon, trang phục, hiệu ứng..."
-                className="w-full rounded-xl bg-white/5 border border-white/15 p-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-indigo-400"
-              />
+            </div>
+          ) : (
+            <div className="text-center space-y-2 max-w-md">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center mx-auto">
+                <PvIcon name="sparkles" previewId="preview10" size={22} />
+              </div>
+              <div className="pv-display text-lg font-bold text-white">
+                {activeModeMeta.label} · Khung {aspectRatio} · {resolution}
+              </div>
+              <p className="text-xs text-slate-400">
+                Bấm dấu <strong className="text-indigo-300">+</strong> ở dải Nhân vật phía trên để tải ảnh, nhập kịch bản vào thanh lệnh bên dưới và nhấn Render.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* 3. Floating Raycast-style Command Composer Bar */}
+        <div className="rounded-2xl bg-slate-950/90 border border-indigo-400/30 p-3 sm:p-4 space-y-3 shadow-2xl">
+          <textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            rows={2}
+            placeholder="Nhập mô tả bối cảnh sân khấu Audition, ánh sáng, trang phục hoặc chọn Prompt Mẫu..."
+            className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 outline-none resize-none"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigateView?.('prompt_library')}
+                className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold text-indigo-300"
+              >
+                Prompt Mẫu ↗
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((p) => !p)}
+                className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-300"
+              >
+                {settingsOpen ? 'Ẩn cấu hình' : 'Tùy chỉnh Model & Tỷ lệ'}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs font-extrabold text-pink-400">{estimatedCost} Vcoin</span>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => void handleRender()}
+                className="pv-btn-3d px-6 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider disabled:opacity-60"
+              >
+                {isSubmitting ? 'Đang gửi...' : 'Render Ảnh 3D →'}
+              </button>
             </div>
           </div>
         </div>
-
-        {/* RIGHT INSPECTOR: AI Engine & Render Dock */}
-        <div className={`lg:col-span-4 space-y-4 ${mobileTab === 'config' ? 'block' : 'hidden lg:block'}`}>
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-4">
-            <div className="text-xs font-mono font-bold text-indigo-300 uppercase">1. Chọn Model AI</div>
-            <div className="space-y-2">
-              {MODEL_CARDS.map((m) => {
-                const active = aiModel === m.tier;
-                return (
-                  <button
-                    key={m.tier}
-                    type="button"
-                    onClick={() => setAiModel(m.tier)}
-                    className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-2 ${
-                      active ? 'pv-btn-3d border-transparent' : 'bg-slate-950/60 border-white/10 hover:border-indigo-400/50'
-                    }`}
-                  >
-                    <div>
-                      <div className="text-xs font-bold text-white">{m.name}</div>
-                      <div className={`text-[11px] ${active ? 'text-white/80' : 'text-slate-400'}`}>{m.desc}</div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-md bg-black/30 text-[10px] font-mono font-bold">{m.tag}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <div className="text-[11px] font-mono text-slate-400 mb-1.5">Độ phân giải</div>
-                <div className="flex gap-1">
-                  {availableResolutions.map((res) => (
-                    <button
-                      key={res}
-                      type="button"
-                      onClick={() => setResolution(res)}
-                      className={`flex-1 py-1.5 rounded-lg text-xs font-bold ${
-                        resolution === res ? 'bg-indigo-500 text-white' : 'bg-slate-950/60 text-slate-300 border border-white/10'
-                      }`}
-                    >
-                      {res}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] font-mono text-slate-400 mb-1.5">Tốc độ &amp; Server</div>
-                <select
-                  value={serverUi}
-                  onChange={(e) => setServerUi(e.target.value)}
-                  className="w-full rounded-lg bg-slate-950/80 border border-white/15 px-2.5 py-1.5 text-xs text-white outline-none"
-                >
-                  {availableServers.map((sv) => (
-                    <option key={sv} value={sv} className="bg-slate-900">
-                      {sv}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <div className="text-[11px] font-mono text-slate-400 mb-1.5">Tỷ lệ khung hình</div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {availableRatios.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => setAspectRatio(r)}
-                    className={`py-1.5 rounded-lg text-[11px] font-mono font-bold ${
-                      aspectRatio === r ? 'bg-pink-500 text-white' : 'bg-slate-950/60 text-slate-300 border border-white/10'
-                    }`}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pt-2 border-t border-white/10">
-              <span className="text-slate-400">Tốc độ xử lý</span>
-              <div className="flex gap-1 bg-slate-950/60 p-0.5 rounded-lg">
-                {(['Nhanh', 'Tiết kiệm'] as const).map((sp) => (
-                  <button
-                    key={sp}
-                    type="button"
-                    onClick={() => setSpeedUi(sp)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${speedUi === sp ? 'bg-indigo-500 text-white' : 'text-slate-400'}`}
-                  >
-                    {sp}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-slate-950/80 border border-indigo-400/25 p-3.5 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Chi phí dự kiến</span>
-                <span className="font-mono text-base font-extrabold text-pink-400">{estimatedCost} Vcoin</span>
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                <span>Số dư: {userBalance.toLocaleString('vi-VN')} VC</span>
-                <span>Luồng: {queueStats.myImageProcessing}/{Number.isFinite(queueLimits.user.imageProcessing) ? queueLimits.user.imageProcessing : '∞'}</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => void handleRender()}
-              className="pv-btn-3d w-full py-3.5 rounded-2xl text-sm font-extrabold uppercase tracking-wider disabled:opacity-60"
-            >
-              {isSubmitting ? 'Đang gửi lệnh Render...' : 'Render Ảnh AI 3D Ngay →'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile Fixed Bottom Render Bar */}
-      <div className="lg:hidden fixed bottom-[84px] left-3 right-3 z-20 bg-slate-950/95 backdrop-blur-xl border border-indigo-400/35 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-2xl">
-        <div>
-          <div className="text-[10px] text-slate-400 font-mono">CHI PHÍ</div>
-          <div className="text-sm font-mono font-extrabold text-pink-400">{estimatedCost} Vcoin</div>
-        </div>
-        <button
-          type="button"
-          disabled={isSubmitting}
-          onClick={() => void handleRender()}
-          className="pv-btn-3d px-5 py-2.5 rounded-xl text-xs font-extrabold"
-        >
-          {isSubmitting ? 'Đang gửi...' : 'Render Ngay →'}
-        </button>
       </div>
     </div>
   );

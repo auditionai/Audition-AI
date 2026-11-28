@@ -40,14 +40,14 @@ interface Preview10VideoStudioProps {
 }
 
 const VIDEO_MODELS = [
-  { id: 'grok-imagine-video', name: 'Grok Imagine Video', tag: 'GIÁ RẺ', desc: 'Tạo video nhanh, chi phí thấp' },
-  { id: 'seedance-1.0-pro', name: 'Seedance Pro', tag: 'HOT', desc: 'Chuyển động mượt, hỗ trợ 1080P' },
-  { id: 'kling-v2-master', name: 'Kling AI v2 Master', tag: 'CINEMA', desc: 'Chất lượng điện ảnh cao cấp' },
+  { id: 'grok-imagine-video', name: 'Grok Imagine' },
+  { id: 'seedance-1.0-pro', name: 'Seedance Pro' },
+  { id: 'kling-v2-master', name: 'Kling v2 Master' },
 ];
 
 const MOTION_MODELS = [
-  { id: 'kling-motion-control-2.6', name: 'Motion Control 2.6', tag: 'NHANH', desc: 'Copy dance mẫu ổn định' },
-  { id: 'kling-motion-control-3.0', name: 'Motion Control 3.0', tag: 'MỚI', desc: 'Khớp chuyển động chi tiết hơn' },
+  { id: 'kling-motion-control-2.6', name: 'Motion 2.6' },
+  { id: 'kling-motion-control-3.0', name: 'Motion 3.0' },
 ];
 
 export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
@@ -62,7 +62,6 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
   const queueLimits = getProviderConcurrencyLimits(activeProvider);
 
   const isMotion = feature.id === 'motion_control_gen';
-  const [mobileTab, setMobileTab] = useState<'media' | 'script' | 'config'>('media');
   const [keyframe, setKeyframe] = useState<string | null>(null);
   const [motionVideo, setMotionVideo] = useState<string | null>(null);
   const [prompt, setPrompt] = useState('');
@@ -73,6 +72,7 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
   const [aspectRatio, setAspectRatio] = useState('9:16');
   const [speedUi, setSpeedUi] = useState<'Nhanh' | 'Tiết kiệm'>('Nhanh');
   const [serverUi, setServerUi] = useState('VIP 2');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [isDirecting, setIsDirecting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userBalance, setUserBalance] = useState(0);
@@ -85,16 +85,22 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
 
   useEffect(() => {
     let mounted = true;
+    const loadProfile = () => {
+      void getUserProfile().then((p) => {
+        if (mounted && p) setUserBalance(Number(p.vcoin_balance || 0));
+      });
+    };
+    loadProfile();
+    window.addEventListener('balance_updated', loadProfile);
+
     Promise.all([
-      getUserProfile(),
       fetchTstModels(),
       fetchTstPricing(),
       getModelPricing(),
       getTstServerAvailabilityConfig(),
     ])
-      .then(([profile, models, pricing, modelPrices, availability]) => {
+      .then(([models, pricing, modelPrices, availability]) => {
         if (!mounted) return;
-        if (profile) setUserBalance(Number(profile.vcoin_balance || 0));
         const filteredModels: TstRuntimeModel[] = applyServerAvailabilityToRuntimeModels(models || [], availability);
         setPricingEntries(sanitizePricingEntriesWithRuntimeModels(pricing || [], filteredModels));
         setOverrides(
@@ -116,6 +122,7 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
     window.addEventListener('audition:generation-terminal', onTerminal);
     return () => {
       mounted = false;
+      window.removeEventListener('balance_updated', loadProfile);
       window.removeEventListener('audition:generation-terminal', onTerminal);
     };
   }, []);
@@ -125,8 +132,8 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
       return getMotionCostBreakdown({
         modelId: motionModel,
         resolution: resolution.toLowerCase(),
-        speed: uiSpeedToTst(speedUi),
-        serverId: uiServerToTst(serverUi),
+        speed: uiSpeedToTst(speedUi) || 'fast',
+        serverId: uiServerToTst(serverUi) || 'vip2',
         durationSeconds: 5,
         pricingEntries,
         pricingOverrides: overrides,
@@ -158,10 +165,7 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
         imageSource: imageUrl,
         durationSeconds: parseInt(duration, 10) || 5,
         userPrompt: prompt,
-        scriptOptions: {
-          style: 'Cinematic điện ảnh',
-          targetModel: videoModel,
-        },
+        scriptOptions: { style: 'Cinematic điện ảnh', targetModel: videoModel },
       });
       if (script) {
         setPrompt(script);
@@ -241,7 +245,7 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
   };
 
   return (
-    <div className="w-full space-y-5 pb-20 lg:pb-0">
+    <div className="w-full space-y-4">
       <input
         ref={keyframeInputRef}
         type="file"
@@ -271,301 +275,211 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
         }}
       />
 
-      {/* Top Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white/5 border border-white/10 rounded-2xl p-2.5">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Compact Top Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950/75 border border-white/10 rounded-2xl p-2">
+        <div className="flex flex-wrap gap-1">
           <button
             type="button"
             onClick={() => onNavigateToFeature?.('video_ai_gen')}
-            className={`px-4 py-1.5 rounded-xl text-xs font-bold ${!isMotion ? 'pv-btn-3d' : 'text-slate-300 hover:bg-white/10'}`}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${!isMotion ? 'pv-btn-3d' : 'text-slate-300 hover:bg-white/10'}`}
           >
             Tạo Video AI
           </button>
           <button
             type="button"
             onClick={() => onNavigateToFeature?.('motion_control_gen')}
-            className={`px-4 py-1.5 rounded-xl text-xs font-bold ${isMotion ? 'pv-btn-3d' : 'text-slate-300 hover:bg-white/10'}`}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold ${isMotion ? 'pv-btn-3d' : 'text-slate-300 hover:bg-white/10'}`}
           >
-            Motion Control (Copy Dance)
+            Motion Control
           </button>
           <button
             type="button"
             onClick={() => onNavigateView?.('dance_video_orders')}
-            className="px-4 py-1.5 rounded-xl text-xs font-bold text-pink-300 bg-pink-500/10 border border-pink-400/25"
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-pink-300 bg-pink-500/10 border border-pink-400/25"
           >
-            Đặt Làm Video Theo Mẫu ↗
+            Đặt Làm Video ↗
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigateToFeature?.('single_photo_gen')}
-          className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-indigo-300"
-        >
-          ← Chuyển sang Tạo Ảnh 3D
-        </button>
-      </div>
-
-      {/* Mobile Tabs */}
-      <div className="lg:hidden grid grid-cols-3 gap-1.5 bg-white/5 p-1 rounded-2xl border border-white/10">
-        {(
-          [
-            { id: 'media', label: '1. Media đầu vào' },
-            { id: 'script', label: '2. Kịch bản AI' },
-            { id: 'config', label: '3. Render Video' },
-          ] as const
-        ).map((t) => (
+        <div className="flex items-center gap-2">
           <button
-            key={t.id}
             type="button"
-            onClick={() => setMobileTab(t.id)}
-            className={`py-2 rounded-xl text-xs font-bold ${mobileTab === t.id ? 'pv-btn-3d' : 'text-slate-400'}`}
+            onClick={() => setSettingsOpen((p) => !p)}
+            className="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white"
           >
-            {t.label}
+            ⚙ {(isMotion ? MOTION_MODELS : VIDEO_MODELS).find((m) => m.id === (isMotion ? motionModel : videoModel))?.name} · {resolution} · {duration}
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => onNavigateToFeature?.('single_photo_gen')}
+            className="px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-xs font-bold text-indigo-300"
+          >
+            ← Tạo Ảnh 3D
+          </button>
+        </div>
       </div>
 
-      {/* 3-Column Pro Video Timeline Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT: Keyframe & Motion Video */}
-        <div className={`lg:col-span-3 space-y-4 ${mobileTab === 'media' ? 'block' : 'hidden lg:block'}`}>
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-3">
-            <div className="text-xs font-mono font-bold text-indigo-300 uppercase">Ảnh Keyframe Nhân Vật</div>
-            {keyframe ? (
-              <div className="relative rounded-xl overflow-hidden aspect-[3/4] bg-slate-900">
-                <img src={keyframe} alt="Keyframe" className="w-full h-full object-cover" />
+      {settingsOpen && (
+        <div className="rounded-2xl bg-slate-950/90 border border-indigo-400/30 p-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <div className="text-[10px] font-mono text-indigo-300 uppercase mb-2">Model Video</div>
+            <div className="flex flex-wrap gap-1.5">
+              {(isMotion ? MOTION_MODELS : VIDEO_MODELS).map((m) => (
                 <button
+                  key={m.id}
                   type="button"
-                  onClick={() => setKeyframe(null)}
-                  className="absolute top-2 right-2 p-1 rounded-full bg-black/70 text-white"
+                  onClick={() => (isMotion ? setMotionModel(m.id) : setVideoModel(m.id))}
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold ${
+                    (isMotion ? motionModel : videoModel) === m.id ? 'pv-btn-3d' : 'bg-white/5 text-slate-300 border border-white/10'
+                  }`}
                 >
-                  <PvIcon name="close" previewId="preview10" size={14} />
+                  {m.name}
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => keyframeInputRef.current?.click()}
-                className="w-full aspect-[4/3] rounded-xl border border-dashed border-indigo-400/40 bg-indigo-500/5 hover:bg-indigo-500/10 flex flex-col items-center justify-center gap-1.5 text-xs text-slate-300"
-              >
-                <PvIcon name="image" previewId="preview10" size={20} className="text-indigo-400" />
-                <span className="font-bold">Tải Ảnh Keyframe</span>
-              </button>
-            )}
+              ))}
+            </div>
           </div>
 
-          {isMotion && (
-            <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-3">
-              <div className="text-xs font-mono font-bold text-pink-300 uppercase">Video Motion Mẫu (&lt;30s)</div>
-              {motionVideo ? (
-                <div className="space-y-2">
-                  <video src={motionVideo} controls className="w-full rounded-xl aspect-video bg-black" />
-                  <button type="button" onClick={() => setMotionVideo(null)} className="text-xs text-rose-400 font-bold">
-                    Xóa video mẫu
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => motionVideoInputRef.current?.click()}
-                  className="w-full py-6 rounded-xl border border-dashed border-pink-400/40 bg-pink-500/5 hover:bg-pink-500/10 flex flex-col items-center justify-center gap-1.5 text-xs text-slate-300"
-                >
-                  <PvIcon name="video" previewId="preview10" size={20} className="text-pink-400" />
-                  <span className="font-bold">Tải Video Nhảy Mẫu (9:16)</span>
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* CENTER: AI Director & Video Stage */}
-        <div className={`lg:col-span-5 space-y-4 ${mobileTab === 'script' ? 'block' : 'hidden lg:block'}`}>
-          <div className="rounded-2xl bg-slate-950/75 border border-white/10 p-5 space-y-4">
-            <div className="min-h-[240px] rounded-2xl bg-gradient-to-br from-slate-900 to-fuchsia-950/40 border border-white/10 flex items-center justify-center p-4">
-              {latestVideoUrl ? (
-                <video src={latestVideoUrl} controls className="w-full max-h-[320px] rounded-xl" />
-              ) : (
-                <div className="text-center space-y-2 max-w-xs">
-                  <div className="w-12 h-12 rounded-2xl bg-pink-500/20 border border-pink-400/30 text-pink-300 flex items-center justify-center mx-auto">
-                    <PvIcon name="video" previewId="preview10" size={22} />
-                  </div>
-                  <div className="text-sm font-bold text-white">
-                    {isMotion ? 'Sân khấu Motion Control 3D' : 'Sân khấu Video AI Điện Ảnh'}
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    Sử dụng Đạo diễn Claude AI để tạo kịch bản chuyển động mượt mà trước khi Render.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-mono font-bold text-pink-300 uppercase">Kịch bản chuyển động</label>
-                {!isMotion && (
-                  <button
-                    type="button"
-                    disabled={isDirecting || !keyframe}
-                    onClick={() => void handleAiDirector()}
-                    className="px-3 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-[11px] font-bold text-indigo-300 disabled:opacity-45"
-                  >
-                    {isDirecting ? 'Claude đang viết...' : '✨ Đạo diễn Claude AI'}
-                  </button>
-                )}
-              </div>
-              <textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                rows={4}
-                placeholder="Mô tả góc máy, bước nhảy, ánh sáng sân khấu và chuyển động nhân vật..."
-                className="w-full rounded-xl bg-white/5 border border-white/15 p-3.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-pink-400"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT: Engine Inspector & Render */}
-        <div className={`lg:col-span-4 space-y-4 ${mobileTab === 'config' ? 'block' : 'hidden lg:block'}`}>
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-4">
-            <div className="text-xs font-mono font-bold text-indigo-300 uppercase">Chọn Model Video</div>
-            <div className="space-y-2">
-              {(isMotion ? MOTION_MODELS : VIDEO_MODELS).map((m) => {
-                const active = (isMotion ? motionModel : videoModel) === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => (isMotion ? setMotionModel(m.id) : setVideoModel(m.id))}
-                    className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-2 ${
-                      active ? 'pv-btn-3d border-transparent' : 'bg-slate-950/60 border-white/10 hover:border-indigo-400/50'
-                    }`}
-                  >
-                    <div>
-                      <div className="text-xs font-bold text-white">{m.name}</div>
-                      <div className={`text-[11px] ${active ? 'text-white/80' : 'text-slate-400'}`}>{m.desc}</div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-md bg-black/30 text-[10px] font-mono font-bold">{m.tag}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <div className="text-[11px] font-mono text-slate-400 mb-1">Chất lượng</div>
-                <select
-                  value={resolution}
-                  onChange={(e) => setResolution(e.target.value)}
-                  className="w-full rounded-lg bg-slate-950/80 border border-white/15 px-2.5 py-2 text-xs text-white outline-none"
-                >
-                  {['480P', '720P', '1080P'].map((r) => (
-                    <option key={r} value={r} className="bg-slate-900">
-                      {r}
-                    </option>
-                  ))}
+          <div>
+            <div className="text-[10px] font-mono text-indigo-300 uppercase mb-2">Chất lượng &amp; Thời lượng</div>
+            <div className="flex gap-2">
+              <select value={resolution} onChange={(e) => setResolution(e.target.value)} className="flex-1 rounded-xl bg-white/5 border border-white/15 px-2.5 py-1.5 text-xs text-white">
+                {['480P', '720P', '1080P'].map((r) => <option key={r} value={r} className="bg-slate-900">{r}</option>)}
+              </select>
+              {!isMotion && (
+                <select value={duration} onChange={(e) => setDuration(e.target.value)} className="flex-1 rounded-xl bg-white/5 border border-white/15 px-2.5 py-1.5 text-xs text-white">
+                  {['5S', '8S', '10S'].map((d) => <option key={d} value={d} className="bg-slate-900">{d}</option>)}
                 </select>
-              </div>
-              <div>
-                <div className="text-[11px] font-mono text-slate-400 mb-1">{isMotion ? 'Máy chủ' : 'Thời lượng'}</div>
-                {isMotion ? (
-                  <select
-                    value={serverUi}
-                    onChange={(e) => setServerUi(e.target.value)}
-                    className="w-full rounded-lg bg-slate-950/80 border border-white/15 px-2.5 py-2 text-xs text-white outline-none"
-                  >
-                    {['VIP 2', 'VIP 1'].map((s) => (
-                      <option key={s} value={s} className="bg-slate-900">
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <select
-                    value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                    className="w-full rounded-lg bg-slate-950/80 border border-white/15 px-2.5 py-2 text-xs text-white outline-none"
-                  >
-                    {['5S', '8S', '10S'].map((d) => (
-                      <option key={d} value={d} className="bg-slate-900">
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
+              )}
             </div>
+          </div>
 
-            {!isMotion && (
-              <div className="grid grid-cols-3 gap-1.5">
+          {!isMotion && (
+            <div>
+              <div className="text-[10px] font-mono text-indigo-300 uppercase mb-2">Tỷ lệ khung hình</div>
+              <div className="flex gap-1.5">
                 {['9:16', '16:9', '1:1'].map((ar) => (
                   <button
                     key={ar}
                     type="button"
                     onClick={() => setAspectRatio(ar)}
-                    className={`py-1.5 rounded-lg text-xs font-mono font-bold ${
-                      aspectRatio === ar ? 'bg-pink-500 text-white' : 'bg-slate-950/60 text-slate-300 border border-white/10'
+                    className={`flex-1 py-1.5 rounded-xl text-xs font-mono font-bold ${
+                      aspectRatio === ar ? 'bg-pink-500 text-white' : 'bg-white/5 text-slate-300 border border-white/10'
                     }`}
                   >
                     {ar}
                   </button>
                 ))}
               </div>
-            )}
-
-            <div className="flex items-center justify-between text-xs pt-2 border-t border-white/10">
-              <span className="text-slate-400">Tốc độ xử lý</span>
-              <div className="flex gap-1 bg-slate-950/60 p-0.5 rounded-lg">
-                {(['Nhanh', 'Tiết kiệm'] as const).map((sp) => (
-                  <button
-                    key={sp}
-                    type="button"
-                    onClick={() => setSpeedUi(sp)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${speedUi === sp ? 'bg-indigo-500 text-white' : 'text-slate-400'}`}
-                  >
-                    {sp}
-                  </button>
-                ))}
-              </div>
             </div>
+          )}
 
-            <div className="rounded-xl bg-slate-950/80 border border-indigo-400/25 p-3.5 space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Chi phí dự kiến</span>
-                <span className="font-mono text-base font-extrabold text-pink-400">{estimatedCost} Vcoin</span>
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                <span>Số dư: {userBalance.toLocaleString('vi-VN')} VC</span>
-                <span>Luồng video: {queueStats.myVideoProcessing}/{Number.isFinite(queueLimits.user.videoProcessing) ? queueLimits.user.videoProcessing : '∞'}</span>
-              </div>
+          <div>
+            <div className="text-[10px] font-mono text-indigo-300 uppercase mb-2">Tốc độ &amp; Máy chủ</div>
+            <div className="flex gap-2">
+              <select value={serverUi} onChange={(e) => setServerUi(e.target.value)} className="flex-1 rounded-xl bg-white/5 border border-white/15 px-2.5 py-1.5 text-xs text-white">
+                <option value="VIP 2" className="bg-slate-900">VIP 2</option>
+                <option value="VIP 1" className="bg-slate-900">VIP 1</option>
+              </select>
+              <select value={speedUi} onChange={(e) => setSpeedUi(e.target.value as any)} className="flex-1 rounded-xl bg-white/5 border border-white/15 px-2.5 py-1.5 text-xs text-white">
+                <option value="Nhanh" className="bg-slate-900">Nhanh</option>
+                <option value="Tiết kiệm" className="bg-slate-900">Tiết kiệm</option>
+              </select>
             </div>
-
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => void handleRender()}
-              className="pv-btn-3d w-full py-3.5 rounded-2xl text-sm font-extrabold uppercase tracking-wider disabled:opacity-60"
-            >
-              {isSubmitting ? 'Đang gửi lệnh Render...' : 'Render Video AI Ngay →'}
-            </button>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Mobile Fixed Bottom Render Bar */}
-      <div className="lg:hidden fixed bottom-[84px] left-3 right-3 z-20 bg-slate-950/95 backdrop-blur-xl border border-indigo-400/35 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-2xl">
-        <div>
-          <div className="text-[10px] text-slate-400 font-mono">CHI PHÍ VIDEO</div>
-          <div className="text-sm font-mono font-extrabold text-pink-400">{estimatedCost} Vcoin</div>
+      {/* Canvas-First Video Stage */}
+      <div className="rounded-3xl bg-gradient-to-b from-slate-950/90 to-fuchsia-950/30 border border-white/10 p-4 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => keyframeInputRef.current?.click()}
+              className="flex items-center gap-2 bg-indigo-500/15 border border-indigo-400/35 rounded-2xl px-3.5 py-2 text-xs font-bold text-indigo-200 hover:bg-indigo-500/25"
+            >
+              <PvIcon name="image" previewId="preview10" size={16} />
+              <span>{keyframe ? '✓ Đã chọn Ảnh Keyframe' : '+ Tải Ảnh Keyframe'}</span>
+            </button>
+
+            {isMotion && (
+              <button
+                type="button"
+                onClick={() => motionVideoInputRef.current?.click()}
+                className="flex items-center gap-2 bg-pink-500/15 border border-pink-400/35 rounded-2xl px-3.5 py-2 text-xs font-bold text-pink-200 hover:bg-pink-500/25"
+              >
+                <PvIcon name="video" previewId="preview10" size={16} />
+                <span>{motionVideo ? '✓ Đã chọn Video Mẫu' : '+ Tải Video Dance (<30s)'}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="text-[11px] font-mono text-slate-400">
+            Luồng video: {queueStats.myVideoProcessing}/{Number.isFinite(queueLimits.user.videoProcessing) ? queueLimits.user.videoProcessing : '∞'} · Số dư: {userBalance.toLocaleString('vi-VN')} VC
+          </div>
         </div>
-        <button
-          type="button"
-          disabled={isSubmitting}
-          onClick={() => void handleRender()}
-          className="pv-btn-3d px-5 py-2.5 rounded-xl text-xs font-extrabold"
-        >
-          {isSubmitting ? 'Đang gửi...' : 'Render Video →'}
-        </button>
+
+        <div className="min-h-[260px] sm:min-h-[320px] rounded-2xl bg-slate-950/60 border border-white/10 flex items-center justify-center p-4">
+          {latestVideoUrl ? (
+            <video src={latestVideoUrl} controls className="max-h-[360px] rounded-xl" />
+          ) : (
+            <div className="text-center space-y-2 max-w-md">
+              <div className="w-12 h-12 rounded-2xl bg-pink-500/20 border border-pink-400/30 text-pink-300 flex items-center justify-center mx-auto">
+                <PvIcon name="video" previewId="preview10" size={22} />
+              </div>
+              <div className="pv-display text-lg font-bold text-white">
+                {isMotion ? 'Motion Control Dance Stage' : `Video AI Stage · ${aspectRatio} · ${resolution}`}
+              </div>
+              <p className="text-xs text-slate-400">
+                Tải ảnh Keyframe phía trên, dùng Đạo diễn Claude AI hoặc nhập kịch bản bên dưới rồi nhấn Render Video.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Floating Command Composer */}
+        <div className="rounded-2xl bg-slate-950/90 border border-indigo-400/30 p-3 sm:p-4 space-y-3 shadow-2xl">
+          <textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            rows={2}
+            placeholder="Mô tả chuyển động nhân vật, góc máy, ánh sáng sân khấu..."
+            className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 outline-none resize-none"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <div className="flex flex-wrap items-center gap-2">
+              {!isMotion && (
+                <button
+                  type="button"
+                  disabled={isDirecting || !keyframe}
+                  onClick={() => void handleAiDirector()}
+                  className="px-3.5 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-xs font-bold text-indigo-300 disabled:opacity-45"
+                >
+                  {isDirecting ? 'Claude đang viết...' : '✨ Đạo diễn Claude AI'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((p) => !p)}
+                className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-slate-300"
+              >
+                {settingsOpen ? 'Ẩn cấu hình' : 'Tùy chỉnh Model & Thời lượng'}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-xs font-extrabold text-pink-400">{estimatedCost} Vcoin</span>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => void handleRender()}
+                className="pv-btn-3d px-6 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider disabled:opacity-60"
+              >
+                {isSubmitting ? 'Đang gửi...' : 'Render Video AI →'}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

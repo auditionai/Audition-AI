@@ -23,6 +23,8 @@ interface LayoutProps {
   showCheckin: boolean;
   setShowCheckin: (show: boolean) => void;
   onLogout?: () => void | Promise<void>;
+  isAuthenticated: boolean;
+  onLogin: () => void;
 }
 
 interface QueueStatGroupProps {
@@ -149,7 +151,7 @@ const QueueCompactSummary: React.FC<{
 };
 
 export const Layout: React.FC<LayoutProps> = ({
-  children, currentView, selectedFeature, onNavigate, lang, theme, setTheme, showCheckin, setShowCheckin, onLogout
+  children, currentView, selectedFeature, onNavigate, lang, theme, setTheme, showCheckin, setShowCheckin, onLogout, isAuthenticated, onLogin
 }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [promoConfig, setPromoConfig] = useState<PromotionCampaign | null>(null);
@@ -452,23 +454,24 @@ export const Layout: React.FC<LayoutProps> = ({
           {/* User Profile Pill & Dropdown */}
           <div className="relative">
             <button
-              onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+              onClick={() => isAuthenticated ? setProfileMenuOpen(!profileMenuOpen) : onLogin()}
+              aria-label={isAuthenticated ? 'Open account menu' : 'Sign in'}
               className={`w-full neu-button ${sidebarCollapsed ? 'p-1.5 justify-center' : 'p-1.5 pr-3 justify-between'} rounded-2xl flex items-center gap-2`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <img 
                   src={user?.avatar || 'https://picsum.photos/100/100'} 
-                  alt="User" 
+                  alt={isAuthenticated ? 'User' : 'Guest'}
                   className="w-8 h-8 rounded-xl object-cover neu-raised-sm shrink-0"
                   onError={(e) => (e.currentTarget.src = 'https://picsum.photos/100/100')}
                 />
                 {!sidebarCollapsed && (
                   <div className="text-left min-w-0">
                     <div className="font-accent text-xs font-black text-slate-900 dark:text-white truncate">
-                      {user?.username || (user as any)?.display_name || 'Creator'}
+                      {isAuthenticated ? (user?.username || (user as any)?.display_name || 'Creator') : 'Chua dang nhap'}
                     </div>
                     <div className="text-[9px] font-bold text-slate-500 truncate">
-                      {user?.role === 'admin' ? '⚡ Quản Trị Viên' : 'Thành Viên VIP'}
+                      {isAuthenticated ? (user?.role === 'admin' ? '⚡ Quản Trị Viên' : 'Thành Viên VIP') : 'Nhan de dang nhap'}
                     </div>
                   </div>
                 )}
@@ -477,7 +480,7 @@ export const Layout: React.FC<LayoutProps> = ({
             </button>
 
             {/* Profile Dropdown Menu */}
-            {profileMenuOpen && (
+            {isAuthenticated && profileMenuOpen && (
               <div 
                 className="absolute bottom-14 left-0 w-60 neu-raised-xl rounded-3xl p-3 z-50 animate-fade-in shadow-2xl border border-slate-200 dark:border-slate-800"
                 onClick={() => setProfileMenuOpen(false)}

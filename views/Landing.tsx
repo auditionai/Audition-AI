@@ -8,10 +8,10 @@ import { CreditPackage, PromotionCampaign } from '../types';
 import { useNotification } from '../components/NotificationSystem';
 
 interface LandingProps {
-  onEnter: () => void;
+  onLogin: () => void;
 }
 
-export const Landing: React.FC<LandingProps> = ({ onEnter }) => {
+export const Landing: React.FC<LandingProps> = ({ onLogin }) => {
   const { notify } = useNotification(); 
   const [showLogin, setShowLogin] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -142,8 +142,7 @@ export const Landing: React.FC<LandingProps> = ({ onEnter }) => {
   };
 
   const handleStart = () => {
-    setAuthMode('login'); 
-    setShowLogin(true);
+    onLogin();
   };
 
   const handleGoogleLogin = async () => {
@@ -842,7 +841,7 @@ CREATE POLICY "Public read access" ON public.users FOR SELECT TO anon USING (tru
                           </div>
                           
                           <button 
-                            onClick={onEnter}
+                            onClick={onLogin}
                             className="text-slate-500 text-xs hover:text-white underline decoration-dashed"
                           >
                               Bỏ qua & Dùng thử (Chế độ Khách)

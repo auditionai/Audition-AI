@@ -25,6 +25,7 @@ const Support = lazy(() => import('./views/Support').then((module) => ({ default
 const PromptLibrary = lazy(() => import('./views/PromptLibrary').then((module) => ({ default: module.PromptLibrary })));
 const DanceVideoOrders = lazy(() => import('./views/DanceVideoOrders').then((module) => ({ default: module.DanceVideoOrders })));
 const Landing = lazy(() => import('./views/Landing').then((module) => ({ default: module.Landing })));
+const Auth = lazy(() => import('./views/Auth').then((module) => ({ default: module.Auth })));
 const TopUp = lazy(() => import('./views/TopUp').then((module) => ({ default: module.TopUp })));
 const ManualPaymentGateway = lazy(() => import('./views/ManualPaymentGateway').then((module) => ({ default: module.ManualPaymentGateway })));
 const MobileApp = lazy(() => import('./mobile-app/src/App'));
@@ -88,6 +89,13 @@ const normalizeDesktopPathname = (pathname: string) => {
   return trimmed || '/';
 };
 
+const isAuthPath = (pathname: string) => {
+  const normalized = normalizeDesktopPathname(pathname);
+  return normalized === '/login' || normalized === '/register';
+};
+
+const isLandingPath = (pathname: string) => normalizeDesktopPathname(pathname) === '/';
+
 const resolveDesktopRoute = () => {
   if (typeof window === 'undefined') {
     return { view: 'home' as ViewId, feature: DEFAULT_IMAGE_FEATURE };
@@ -96,7 +104,7 @@ const resolveDesktopRoute = () => {
   const pathname = normalizeDesktopPathname(window.location.pathname);
   const params = new URLSearchParams(window.location.search);
 
-  if (pathname === '/' || pathname === '/home') return { view: 'home' as ViewId, feature: null };
+  if (pathname === '/app' || pathname === '/home') return { view: 'home' as ViewId, feature: null };
   if (pathname === '/admin') return { view: 'admin' as ViewId, feature: null };
   if (pathname === '/profile') return { view: 'settings' as ViewId, feature: null };
   if (pathname === '/guide') return { view: 'guide' as ViewId, feature: null };
@@ -413,8 +421,6 @@ function AppContent() {
   }, [lang, notify, showPaymentSuccessPopup]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-
     applyDesktopRouteFromLocation();
     const handlePopState = () => {
       desktopHistoryModeRef.current = 'replace';
@@ -425,7 +431,7 @@ function AppContent() {
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [applyDesktopRouteFromLocation, isAuthenticated]);
+  }, [applyDesktopRouteFromLocation]);
 
   useEffect(() => {
     if (DISABLE_GENERATED_IMAGES_REALTIME || !isAuthenticated || !supabase) return;
@@ -505,7 +511,7 @@ function AppContent() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (isAuthPath(window.location.pathname) || isLandingPath(window.location.pathname)) return;
 
     const targetPath = buildDesktopPath(currentView, selectedFeature);
     const currentPath = `${window.location.pathname}${window.location.search}`;
@@ -517,12 +523,12 @@ function AppContent() {
       window.history.replaceState({}, '', targetPath);
     }
     desktopHistoryModeRef.current = 'replace';
-  }, [currentView, isAuthenticated, selectedFeature]);
+  }, [currentView, selectedFeature]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (isAuthPath(window.location.pathname) || isLandingPath(window.location.pathname)) return;
     trackPageView(buildDesktopPath(currentView, selectedFeature));
-  }, [currentView, isAuthenticated, selectedFeature]);
+  }, [currentView, selectedFeature]);
 
   useEffect(() => {
     if (!isAuthenticated || userRole === 'admin' || currentView !== 'tool_workspace' || !selectedFeature) return;
@@ -550,11 +556,6 @@ function AppContent() {
       }
   };
 
-  const handleLogin = () => {
-    desktopHistoryModeRef.current = 'replace';
-    setIsAuthenticated(true);
-  };
-
   const handleLogout = async () => {
       if (supabase) {
           await supabase.auth.signOut();
@@ -566,7 +567,7 @@ function AppContent() {
       setCurrentView('home');
       setUserRole('user'); // Reset role
       if (typeof window !== 'undefined') {
-        window.history.replaceState({}, '', '/');
+        window.history.replaceState({}, '', '/home');
       }
   };
 
@@ -655,8 +656,29 @@ function AppContent() {
     }
   };
 
-  if (!isAuthenticated) {
-    return <Landing onEnter={handleLogin} />;
+  const navigateToLogin = () => {
+    const currentPath = `${window.location.pathname}${window.location.search}`;
+    const next = isLandingPath(window.location.pathname) ? '/home' : currentPath;
+    window.history.pushState({}, '', `/login?next=${encodeURIComponent(next)}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  const completeAuthentication = () => {
+    const params = new URLSearchParams(window.location.search);
+    const next = params.get('next');
+    const destination = next && next.startsWith('/') && !next.startsWith('//') ? next : '/home';
+    desktopHistoryModeRef.current = 'replace';
+    setIsAuthenticated(true);
+    window.history.replaceState({}, '', destination);
+    applyDesktopRouteFromLocation();
+  };
+
+  if (isAuthPath(window.location.pathname)) {
+    return <Auth initialMode={normalizeDesktopPathname(window.location.pathname) === '/register' ? 'register' : 'login'} onAuthenticated={completeAuthentication} />;
+  }
+
+  if (isLandingPath(window.location.pathname)) {
+    return <Landing onLogin={navigateToLogin} />;
   }
 
   return (
@@ -670,6 +692,8 @@ function AppContent() {
       showCheckin={showCheckin}
       setShowCheckin={setShowCheckin}
       onLogout={handleLogout}
+      isAuthenticated={isAuthenticated}
+      onLogin={navigateToLogin}
     >
       <SystemAnnouncementModal
         config={showSystemAnnouncement ? systemAnnouncement : null}

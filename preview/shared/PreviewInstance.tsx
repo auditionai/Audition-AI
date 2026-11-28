@@ -248,20 +248,43 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
         </div>
       )}
 
-      <div className="pv-workspace">
-        <Suspense fallback={<WorkspaceFallback />}>
-          {app.currentView === 'tool_workspace' && app.selectedFeature ? (
-            <ToolWorkspace
-              feature={app.selectedFeature}
-              lang={app.lang}
-              onNavigateToFeature={app.handleNavigateToFeature}
-              onNavigateView={app.handleNavigate}
-            />
-          ) : (
-            renderView()
-          )}
-        </Suspense>
-      </div>
+      {app.currentView === 'home' ? (
+        <Suspense fallback={<WorkspaceFallback />}>{renderView()}</Suspense>
+      ) : (
+        <div className="pv-workspace">
+          <div className="flex items-center justify-between border-b border-indigo-400/20 pb-3 mb-4">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+              <span className="ml-2 text-xs font-mono font-bold text-indigo-200">
+                {app.currentView === 'tool_workspace' && app.selectedFeature
+                  ? `${app.selectedFeature.name.vi} — Studio.app`
+                  : `${app.currentView.toUpperCase()}.app`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => app.handleNavigate('home')}
+              className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-bold text-slate-200 transition-colors"
+            >
+              ← Trang chủ OS
+            </button>
+          </div>
+          <Suspense fallback={<WorkspaceFallback />}>
+            {app.currentView === 'tool_workspace' && app.selectedFeature ? (
+              <ToolWorkspace
+                feature={app.selectedFeature}
+                lang={app.lang}
+                onNavigateToFeature={app.handleNavigateToFeature}
+                onNavigateView={app.handleNavigate}
+              />
+            ) : (
+              renderView()
+            )}
+          </Suspense>
+        </div>
+      )}
 
       <AppTour
         surface={app.isMobileViewport ? 'mobile' : 'desktop'}

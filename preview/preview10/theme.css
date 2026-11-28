@@ -1,20 +1,24 @@
-/* Preview 10: Iridescent Pearl 3D Studio — Full-Width Pearl Future-Pop */
+/* ==========================================================================
+   Preview 10: Audition Spatial OS 2.0 — 3D Pearl & Obsidian Glass System
+   ========================================================================== */
+
 .pv-theme-10 {
-  --pv-bg: #F4F7FC;
-  --pv-surface: rgba(255, 255, 255, 0.86);
-  --pv-subcard: rgba(99, 102, 241, 0.055);
+  --pv-bg: #EEF2FA;
+  --pv-surface: rgba(255, 255, 255, 0.84);
+  --pv-surface-strong: rgba(255, 255, 255, 0.94);
+  --pv-os-dark: rgba(15, 23, 42, 0.92);
+  --pv-subcard: rgba(99, 102, 241, 0.06);
   --pv-border: rgba(99, 102, 241, 0.18);
   --pv-text: #0F172A;
   --pv-muted: #475569;
   --pv-accent: #6366F1;
   --pv-accent-2: #EC4899;
   --pv-accent-3: #0EA5E9;
-  --pv-accent-ink: #FFFFFF;
   --pv-radius: 24px;
   --pv-radius-sm: 14px;
   --pv-shadow:
-    0 20px 50px -22px rgba(79, 70, 229, 0.24),
-    0 4px 14px -4px rgba(15, 23, 42, 0.06),
+    0 24px 56px -22px rgba(79, 70, 229, 0.25),
+    0 6px 18px -6px rgba(15, 23, 42, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --pv-font-display: 'Sora', system-ui, sans-serif;
   --pv-font-body: 'Nunito Sans', system-ui, sans-serif;
@@ -22,11 +26,15 @@
 
   background-color: var(--pv-bg);
   background-image:
-    radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.14), transparent 36%),
-    radial-gradient(circle at 90% 18%, rgba(236, 72, 153, 0.12), transparent 38%),
-    radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.12), transparent 40%);
+    radial-gradient(circle at 8% 8%, rgba(99, 102, 241, 0.16), transparent 36%),
+    radial-gradient(circle at 92% 14%, rgba(236, 72, 153, 0.14), transparent 38%),
+    radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.14), transparent 42%);
   color: var(--pv-text);
   font-family: var(--pv-font-body);
+}
+
+.pv-theme-10 .pv-display {
+  font-family: var(--pv-font-display);
 }
 
 .pv-theme-10 .pv-surface {
@@ -34,47 +42,62 @@
   border: 1px solid var(--pv-border);
   border-radius: var(--pv-radius);
   box-shadow: var(--pv-shadow);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
 }
 
+/* Spatial OS App Window Chrome */
+.pv-theme-10 .pv-os-window {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  border-radius: 28px;
+  box-shadow:
+    0 32px 72px -24px rgba(15, 23, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+}
+
+/* 3D Perspective Card Lift */
 .pv-theme-10 .pv-card-3d {
   transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.25s ease;
   transform-style: preserve-3d;
 }
 
 .pv-theme-10 .pv-card-3d:hover {
-  transform: translateY(-6px) scale(1.01);
-  border-color: rgba(236, 72, 153, 0.45);
+  transform: translateY(-6px) scale(1.012);
+  border-color: rgba(236, 72, 153, 0.48);
   box-shadow:
-    0 28px 60px -20px rgba(99, 102, 241, 0.32),
-    0 12px 24px -10px rgba(236, 72, 153, 0.18),
+    0 30px 64px -20px rgba(99, 102, 241, 0.34),
+    0 12px 28px -10px rgba(236, 72, 153, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
+/* 3D Tactile Gradient Button */
 .pv-theme-10 .pv-btn-3d {
   position: relative;
   overflow: hidden;
   background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 48%, #EC4899 100%);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.38);
   box-shadow:
     0 14px 28px -10px rgba(99, 102, 241, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -3px 0 rgba(49, 46, 129, 0.32);
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -3px 0 rgba(49, 46, 129, 0.34);
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+  cursor: pointer;
 }
 
 .pv-theme-10 .pv-btn-3d:hover {
   transform: translateY(-2px);
   filter: brightness(1.06);
   box-shadow:
-    0 18px 34px -10px rgba(236, 72, 153, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -3px 0 rgba(49, 46, 129, 0.35);
+    0 18px 36px -10px rgba(236, 72, 153, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 -3px 0 rgba(49, 46, 129, 0.38);
 }
 
 .pv-theme-10 .pv-btn-3d:active {
@@ -91,29 +114,93 @@
   inset: -1px;
   border-radius: inherit;
   padding: 1.5px;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.55), rgba(236, 72, 153, 0.5), rgba(14, 165, 233, 0.55));
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.6), rgba(236, 72, 153, 0.55), rgba(14, 165, 233, 0.55));
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
 
-/* Full-width workspace harmony for all embedded Studio & Admin pages */
+/* Spatial OS Dock Item Hover Magnification */
+.pv-theme-10 .pv-dock-item {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.pv-theme-10 .pv-dock-item:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+
+/* ==========================================================================
+   Spatial OS Transformation for Embedded Studios & App Views (Image, Video,
+   Editing, Gallery, TopUp, DanceVideoOrders, PromptLibrary, Settings, Admin)
+   ========================================================================== */
+
 .pv-theme-10 .pv-workspace {
   width: 100%;
+  border-radius: 26px;
+  background: linear-gradient(160deg, rgba(15, 23, 42, 0.94) 0%, rgba(23, 27, 46, 0.96) 100%);
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  box-shadow:
+    0 32px 72px -24px rgba(15, 23, 42, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #F8FAFC;
+  padding: 1.25rem;
+  overflow-x: hidden;
+}
+
+@media (min-width: 768px) {
+  .pv-theme-10 .pv-workspace {
+    padding: 1.75rem;
+  }
 }
 
 .pv-theme-10 .pv-workspace .neu-card,
 .pv-theme-10 .pv-workspace .studio-card {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(129, 140, 248, 0.2) !important;
   border-radius: 22px !important;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(16px);
+}
+
+/* Ensure light-mode utility classes inside dark Spatial OS App Window remain high-contrast */
+.pv-theme-10 .pv-workspace .text-slate-900,
+.pv-theme-10 .pv-workspace .text-slate-800,
+.pv-theme-10 .pv-workspace .text-gray-900,
+.pv-theme-10 .pv-workspace .text-gray-800,
+.pv-theme-10 .pv-workspace .text-zinc-900 {
+  color: #F8FAFC !important;
+}
+
+.pv-theme-10 .pv-workspace .text-slate-700,
+.pv-theme-10 .pv-workspace .text-slate-600,
+.pv-theme-10 .pv-workspace .text-gray-700,
+.pv-theme-10 .pv-workspace .text-gray-600 {
+  color: #CBD5E1 !important;
+}
+
+.pv-theme-10 .pv-workspace .bg-white,
+.pv-theme-10 .pv-workspace .bg-slate-50,
+.pv-theme-10 .pv-workspace .bg-gray-50 {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #F8FAFC !important;
 }
 
 .pv-theme-10 .pv-workspace ::-webkit-scrollbar {
   height: 4px;
-  width: 4px;
+  width: 5px;
 }
 
 .pv-theme-10 .pv-workspace ::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.35);
+  background: rgba(129, 140, 248, 0.4);
   border-radius: 9999px;
+}
+
+@keyframes pvFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+.pv-theme-10 .pv-float-slow {
+  animation: pvFloatSlow 5s ease-in-out infinite;
 }

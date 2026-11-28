@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { isFeatureInMaintenance } from '../../services/economyService';
 import { PreviewHomeComponentProps } from '../shared/PreviewInstance';
 import { PvIcon } from '../shared/PreviewIcons';
-import { animateModalPop, animateModuleSwitch, triggerClickRipple } from '../shared/motionEngine';
+import { animateModalPop, animateModuleSwitch } from '../shared/motionEngine';
 import { HERO_SLIDES, useHomeData } from '../shared/usePreviewData';
 
 export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
@@ -26,7 +26,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
   const filtered = features.filter((f) => (cat === 'all' ? true : f.toolType === cat));
 
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full space-y-6">
       {isMaintenance && (
         <div className="pv-surface p-4 border-l-4 border-amber-500 flex items-center gap-3 text-sm font-semibold">
           <PvIcon name="activity" previewId="preview10" size={18} className="text-amber-500" />
@@ -34,27 +34,27 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
         </div>
       )}
 
-      {/* Full-Width 12-Col Hero + Official Video Guide */}
-      <section data-pv-animate className="w-full grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div className="xl:col-span-8 pv-surface pv-prism-ring p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      {/* 1. OS Spatial Hero Stage + Integrated Video Guide */}
+      <section data-pv-animate className="w-full grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div className="xl:col-span-8 pv-os-window pv-prism-ring p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-indigo-50 text-[#6366F1] text-xs font-mono font-bold">
+              <span className="px-3 py-1 rounded-full bg-indigo-50 text-[#6366F1] text-[11px] font-mono font-bold">
                 {slide.eyebrow}
               </span>
               <span className="text-xs font-mono text-[#64748B]">{slideIdx + 1}/{HERO_SLIDES.length}</span>
             </div>
-            <h1 className="pv-display text-3xl sm:text-4xl xl:text-5xl font-extrabold leading-tight">
+            <h1 className="pv-display text-2xl sm:text-4xl xl:text-5xl font-extrabold leading-tight">
               {slide.title}{' '}
               <span className="bg-gradient-to-r from-[#6366F1] to-[#EC4899] bg-clip-text text-transparent">
                 {slide.highlight}
               </span>
             </h1>
-            <p className="text-sm text-[#475569] leading-relaxed">{slide.description}</p>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">{slide.description}</p>
             <div className="flex flex-wrap gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={(e) => { triggerClickRipple(e, '#ffffff'); onNavigate(slide.view); }}
+                onClick={() => onNavigate(slide.view)}
                 className="pv-btn-3d px-5 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2"
               >
                 <span>{slide.buttonLabel}</span>
@@ -65,7 +65,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                 onClick={() => onNavigate('prompt_library')}
                 className="px-4 py-2.5 rounded-full bg-white border border-indigo-200 text-xs font-bold text-[#0F172A]"
               >
-                Xem Prompt Mẫu
+                Prompt Mẫu
               </button>
               <button
                 type="button"
@@ -86,14 +86,15 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
               ))}
             </div>
           </div>
+
           <div className="lg:col-span-5">
             <img src={slide.imageLight} alt={slide.title} className="w-full aspect-[4/3] object-cover rounded-[20px] shadow-lg" />
           </div>
         </div>
 
-        {/* Official Video Tutorial Panel */}
+        {/* Official Video Guide OS Widget */}
         {tutorialConfig.isActive && (
-          <div className="xl:col-span-4 pv-surface p-5 flex flex-col justify-between gap-4">
+          <div className="xl:col-span-4 pv-os-window p-5 flex flex-col justify-between gap-3.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono font-bold text-[#EC4899] uppercase">Video Hướng Dẫn</span>
               <button
@@ -107,7 +108,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                 Toàn màn hình ↗
               </button>
             </div>
-            <div className="aspect-video overflow-hidden rounded-[16px] bg-slate-900 relative flex items-center justify-center">
+            <div className="aspect-video overflow-hidden rounded-[18px] bg-slate-900 relative flex items-center justify-center">
               {isPlayingTutorial ? (
                 <iframe
                   src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`}
@@ -140,38 +141,40 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
         )}
       </section>
 
-      {/* 3 Quick-Launch 3D Hubs */}
-      <section data-pv-animate className="w-full grid grid-cols-1 md:grid-cols-3 gap-5">
+      {/* 2. Quick-Launch OS Widgets */}
+      <section data-pv-animate className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { title: 'Tạo Ảnh AI 3D', desc: 'Ảnh đơn, Couple Mode & Team 3–8 nhân vật chuẩn 4K.', icon: 'image' as const, view: 'tools' as const },
-          { title: 'Tạo Video AI & Motion', desc: 'Grok, Seedance, Kling & Copy chuyển động Motion Control.', icon: 'video' as const, view: 'video' as const },
-          { title: 'Đặt Làm Video Theo Mẫu', desc: 'Chọn mẫu Dance TikTok có sẵn, trả video trong 15–30 phút.', icon: 'film' as const, view: 'dance_video_orders' as const },
+          { title: 'Tạo Ảnh AI 3D', desc: 'Ảnh đơn, Couple & Team 3–8 NV', icon: 'image' as const, view: 'tools' as const, badge: 'Từ 5 VC' },
+          { title: 'Tạo Video AI', desc: 'Grok, Seedance, Kling & Motion', icon: 'video' as const, view: 'video' as const, badge: 'Từ 15 VC' },
+          { title: 'Đặt Làm Video', desc: 'Copy Dance Hot TikTok 15–30p', icon: 'film' as const, view: 'dance_video_orders' as const, badge: '24h SLA' },
+          { title: 'Lịch Sử & Kho 4K', desc: 'Quản lý tác phẩm & giao dịch', icon: 'layers' as const, view: 'gallery' as const, badge: 'Cloud R2' },
         ].map((hub) => (
           <button
             key={hub.title}
             type="button"
-            onClick={(e) => { triggerClickRipple(e, '#6366F1'); onNavigate(hub.view); }}
-            className="pv-surface pv-card-3d p-6 text-left flex items-center justify-between gap-4"
+            onClick={() => onNavigate(hub.view)}
+            className="pv-surface pv-card-3d p-5 text-left flex flex-col justify-between gap-3"
           >
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6366F1]">
-                <PvIcon name={hub.icon} previewId="preview10" size={16} />
-                <span>Studio Hub</span>
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-[#6366F1] flex items-center justify-center">
+                <PvIcon name={hub.icon} previewId="preview10" size={18} />
               </div>
-              <h2 className="pv-display text-xl font-bold">{hub.title}</h2>
-              <p className="text-xs text-[#64748B]">{hub.desc}</p>
+              <span className="px-2.5 py-0.5 rounded-full bg-pink-50 text-[#EC4899] text-[10px] font-mono font-bold">{hub.badge}</span>
             </div>
-            <PvIcon name="arrowRight" previewId="preview10" size={20} className="text-[#EC4899] shrink-0" />
+            <div>
+              <h2 className="pv-display text-base font-bold">{hub.title}</h2>
+              <p className="text-xs text-[#64748B] mt-0.5">{hub.desc}</p>
+            </div>
           </button>
         ))}
       </section>
 
-      {/* Full-Width 14-Tool Catalog */}
+      {/* 3. Full App Store Bento Catalog */}
       <section data-pv-animate className="w-full space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="text-xs font-mono font-bold text-[#6366F1] uppercase">Danh mục công cụ</div>
-            <h2 className="pv-display text-2xl sm:text-3xl font-extrabold">Toàn bộ {filtered.length} Studio chuyên biệt</h2>
+            <div className="text-xs font-mono font-bold text-[#6366F1] uppercase">Creative Suite</div>
+            <h2 className="pv-display text-2xl sm:text-3xl font-extrabold">Toàn bộ {filtered.length} ứng dụng AI</h2>
           </div>
 
           <div className="pv-surface p-1 rounded-full flex flex-wrap gap-1">
@@ -200,7 +203,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
               <button
                 key={f.id}
                 type="button"
-                onClick={(e) => { triggerClickRipple(e, '#6366F1'); onSelectFeature(f); }}
+                onClick={() => onSelectFeature(f)}
                 className="pv-surface pv-card-3d p-5 text-left flex flex-col justify-between gap-4"
               >
                 <div className="space-y-2">
@@ -216,7 +219,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                   <p className="text-xs text-[#64748B] line-clamp-2">{f.description.vi}</p>
                 </div>
                 <div className="pt-2 border-t border-indigo-100 flex items-center justify-between text-xs font-bold text-[#6366F1]">
-                  <span>{locked ? 'Tạm khóa' : 'Trải nghiệm'}</span>
+                  <span>{locked ? 'Tạm khóa' : 'Mở ứng dụng'}</span>
                   <PvIcon name="arrowRight" previewId="preview10" size={14} />
                 </div>
               </button>

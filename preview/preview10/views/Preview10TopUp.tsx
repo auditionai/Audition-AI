@@ -323,12 +323,12 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
                   <div
                     key={tierKey}
                     style={{ '--i': tierIdx } as React.CSSProperties}
-                    className={`group/card relative isolate plan-rise rounded-xl border p-5 flex flex-col transition-[transform,translate,box-shadow,border-color] duration-300 ease-out hover:-translate-y-1.5 ${
+                    className={`group/card relative isolate plan-rise rounded-2xl p-5 flex flex-col transition-[transform,translate,box-shadow,border-color] duration-300 ease-out hover:-translate-y-2 hover:scale-[1.01] ${
                       isPro
-                        ? 'plan-beam border-[var(--pv-accent)]/55 bg-[var(--pv-surface)] bg-[linear-gradient(180deg,rgba(34,211,238,0.16)_0%,rgba(34,211,238,0.05)_36%,transparent_64%)] shadow-[0_0_0_4px_rgba(34,211,238,0.10),0_22px_60px_-18px_rgba(34,211,238,0.45)] hover:shadow-[0_0_0_4px_rgba(34,211,238,0.18),0_32px_72px_-20px_rgba(34,211,238,0.65)]'
+                        ? 'plan-beam border-2 border-[var(--pv-accent)]/75 bg-[var(--pv-surface)] bg-[linear-gradient(180deg,rgba(34,211,238,0.18)_0%,rgba(34,211,238,0.06)_38%,transparent_68%)] shadow-[0_0_0_4px_rgba(34,211,238,0.14),0_24px_56px_-16px_rgba(34,211,238,0.48),inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-[var(--pv-accent)] hover:shadow-[0_0_0_5px_rgba(34,211,238,0.22),0_34px_76px_-18px_rgba(34,211,238,0.7)]'
                         : isRecommended
-                        ? 'border-amber-400 bg-[var(--pv-surface)] shadow-[0_6px_24px_rgba(245,184,51,0.18)] hover:border-amber-400 hover:shadow-[0_24px_54px_-24px_rgba(245,184,51,0.5)]'
-                        : 'border-[var(--pv-border)] bg-[var(--pv-surface)] hover:border-[var(--pv-accent)]/55 hover:shadow-[0_28px_60px_-30px_rgba(34,211,238,0.55)]'
+                        ? 'tst-3d-frame border-amber-400 bg-[var(--pv-surface)] shadow-[0_12px_32px_-8px_rgba(245,184,51,0.28)] hover:border-amber-400 hover:shadow-[0_28px_60px_-18px_rgba(245,184,51,0.55)]'
+                        : 'tst-3d-frame bg-[var(--pv-surface)] hover:shadow-[0_30px_64px_-22px_rgba(34,211,238,0.58),0_12px_26px_-8px_rgba(15,23,42,0.16)]'
                     }`}
                   >
                     {/* Top-left badge ONLY on Pro (exact 12px font, leading-4, py-1 px-3) */}
@@ -520,7 +520,7 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
             </div>
 
             {/* 3. Interactive Package Calculator Bar */}
-            <div className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="tst-3d-frame rounded-2xl bg-[var(--pv-surface)] px-5 py-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="inline-flex items-center gap-2 font-semibold text-[var(--pv-text)]">
                   <PvIcon name="sparkles" previewId="preview10" size={16} className="text-[var(--pv-accent-deep)]" />
@@ -557,7 +557,7 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
             {/* 4. Quick Comparison Table ("So sánh nhanh", 18px title, 14px table body) */}
             <div className="space-y-3">
               <h2 className="pv-display text-lg font-semibold text-[var(--pv-text)]">So sánh nhanh</h2>
-              <div className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)] overflow-x-auto">
+              <div className="tst-3d-frame rounded-2xl bg-[var(--pv-surface)] overflow-x-auto">
                 <table className="w-full min-w-[780px] text-sm text-center border-collapse">
                   <thead>
                     <tr className="border-b border-[var(--pv-border)]">
@@ -704,7 +704,7 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
             </div>
 
             {/* 5. Collapsible Model Pricing Accordion */}
-            <div className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)] overflow-hidden">
+            <div className="tst-3d-frame rounded-2xl bg-[var(--pv-surface)] overflow-hidden">
               <button
                 type="button"
                 onClick={() => setModelAccordionOpen((p) => !p)}
@@ -781,7 +781,7 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
                 </span>
               </div>
 
-              <div className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)] overflow-x-auto">
+              <div className="tst-3d-frame rounded-2xl bg-[var(--pv-surface)] overflow-x-auto">
                 <table className="w-full min-w-[780px] text-sm text-center border-collapse">
                   <thead>
                     <tr className="border-b border-[var(--pv-border)]">

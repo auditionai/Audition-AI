@@ -110,6 +110,38 @@
   background-color: var(--pv-surface);
   border: 1px solid var(--pv-border);
   box-shadow: var(--pv-shadow);
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 240ms ease, border-color 240ms ease;
+}
+
+.pv-theme-10 .tst-card:hover {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: 0 22px 46px -18px rgba(34, 211, 238, 0.35), 0 8px 18px -6px rgba(15, 23, 42, 0.12);
+}
+
+/* 3D Elevated Frame for TopUp Cards & Comparison Tables */
+.pv-theme-10 .tst-3d-frame {
+  border-width: 1.5px;
+  border-color: var(--pv-border-strong);
+  box-shadow: 0 14px 34px -12px rgba(15, 23, 42, 0.18), 0 4px 12px -2px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 260ms ease, border-color 260ms ease;
+}
+
+.pv-theme-10 .tst-3d-frame:hover {
+  border-color: rgba(34, 211, 238, 0.65);
+  box-shadow: 0 24px 52px -16px rgba(34, 211, 238, 0.32), 0 10px 24px -6px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.pv-theme-10[data-pv-mode='dark'] .tst-3d-frame {
+  box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.75), 0 4px 12px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.pv-theme-10[data-pv-mode='dark'] .tst-3d-frame:hover {
+  border-color: rgba(34, 211, 238, 0.65);
+  box-shadow: 0 26px 56px -16px rgba(34, 211, 238, 0.35), 0 12px 28px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .pv-theme-10 .tst-panel {

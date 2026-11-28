@@ -316,11 +316,11 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
       </div>
 
       <div className="tst-studio-layout">
-        {/* ==================== LEFT CONFIGURATION PANEL ==================== */}
+        {/* ==================== LEFT CONFIGURATION PANEL (exact ImageStudio 1:1) ==================== */}
         <aside
           className={`tst-config-aside ${
             mobileSubTab === 'config' ? 'flex' : 'hidden lg:flex'
-          } flex-col justify-between relative bg-[var(--pv-panel)] border-r border-[var(--pv-border)] transition-all duration-200 ${
+          } flex-col justify-between relative bg-[#f3f6f9] border-r border-[#cfd9e2] transition-all duration-200 ${
             panelCollapsed ? 'is-collapsed' : ''
           }`}
         >
@@ -328,24 +328,26 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
             type="button"
             onClick={() => setPanelCollapsed((p) => !p)}
             title="Thu gọn bảng cấu hình"
-            className="hidden lg:flex absolute -right-3.5 top-1/2 -translate-y-1/2 z-20 w-7 h-10 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] shadow-md items-center justify-center text-xs font-bold text-[var(--pv-muted)] hover:text-[var(--pv-text)]"
+            className="hidden lg:flex absolute -right-[11px] top-1/2 -translate-y-1/2 z-20 w-5 h-14 rounded-full bg-[#fcfdfe] border border-[#cfd9e2] items-center justify-center text-xs font-bold text-[#4e687b] hover:text-[#263043]"
           >
             «
           </button>
 
-          <div className="p-4 sm:p-5 space-y-5 overflow-y-auto flex-1">
+          <div className="p-4 lg:p-6 flex flex-col gap-4 overflow-y-auto flex-1 relative">
+            <div className="hidden sm:block pointer-events-none absolute left-3 top-[74px] bottom-0 w-px bg-[#b8c6d2]" />
+
             {/* Mode Switcher + Reset */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
-                <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]">
-                  Một cảnh
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <div className="flex-1 grid grid-cols-2 p-0.5 gap-1 rounded-lg bg-[#dce4ec]">
+                <span className="py-[3px] rounded-md text-[13px] font-semibold text-center tst-selected-soft">
+                  • Một cảnh
                 </span>
                 <button
                   type="button"
                   onClick={() => onNavigateView?.('dance_video_orders')}
-                  className="px-3.5 py-1 rounded-full text-xs font-bold text-[var(--pv-muted)] hover:text-[var(--pv-text)]"
+                  className="py-[3px] rounded-md text-[13px] font-semibold text-[#4e687b] hover:text-[#263043]"
                 >
-                  Đặt làm Video ↗
+                  ⚡ Đặt làm Video
                 </button>
               </div>
 
@@ -356,213 +358,144 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
                   setKeyframe(null);
                   setMotionVideo(null);
                 }}
-                className="text-xs font-semibold text-[var(--pv-muted)] hover:text-[var(--pv-text)]"
+                className="text-xs text-[#4e687b] hover:text-[#263043] flex items-center gap-1 shrink-0"
               >
-                Đặt lại
+                <span>↺</span>
+                <span>Đặt lại</span>
               </button>
             </div>
 
-            {isMotion ? (
-              /* MOTION CONTROL LAYOUT (matching tramsangtao.com/motion-control) */
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => motionVideoInputRef.current?.click()}
-                    className="rounded-2xl bg-[var(--pv-surface)] border border-dashed border-[var(--pv-border-strong)] hover:border-[var(--pv-accent)] p-4 text-center space-y-1.5"
-                  >
-                    <div className="w-9 h-9 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] flex items-center justify-center mx-auto">
-                      <PvIcon name="video" previewId="preview10" size={16} />
-                    </div>
-                    <div className="text-xs font-bold text-[var(--pv-text)]">
-                      {motionVideo ? '✓ Đã chọn Video' : '1. Video gốc'}
-                    </div>
-                    <div className="text-[10px] text-[var(--pv-muted)]">Dài 3–30 giây</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => keyframeInputRef.current?.click()}
-                    className="rounded-2xl bg-[var(--pv-surface)] border border-dashed border-[var(--pv-border-strong)] hover:border-[var(--pv-accent)] p-4 text-center space-y-1.5"
-                  >
-                    {keyframe ? (
-                      <img src={keyframe} alt="Nhân vật" className="w-12 h-12 rounded-xl object-cover mx-auto border border-[var(--pv-border)]" />
-                    ) : (
-                      <div className="w-9 h-9 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] flex items-center justify-center mx-auto">
-                        <PvIcon name="image" previewId="preview10" size={16} />
-                      </div>
-                    )}
-                    <div className="text-xs font-bold text-[var(--pv-text)]">
-                      {keyframe ? '✓ Đã chọn Ảnh' : '2. Ảnh nhân vật'}
-                    </div>
-                    <div className="text-[10px] text-[var(--pv-muted)]">Rõ mặt &amp; cơ thể</div>
-                  </button>
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="text-xs font-extrabold text-[var(--pv-text)] block">3. Chất lượng</span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {['480P', '720P', '1080P'].map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setResolution(r)}
-                        className={`py-2 rounded-xl border text-xs font-bold ${
-                          resolution === r
-                            ? 'bg-[var(--pv-accent-soft)] border-[var(--pv-accent)] text-[var(--pv-accent-deep)]'
-                            : 'bg-[var(--pv-surface)] border-[var(--pv-border)] text-[var(--pv-muted)]'
-                        }`}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="text-xs font-extrabold text-[var(--pv-text)] block">Model AI</span>
-                  <select
-                    value={motionModel}
-                    onChange={(e) => setMotionModel(e.target.value)}
-                    className="w-full rounded-2xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] px-3.5 py-2.5 text-xs font-bold text-[var(--pv-text)] outline-none"
-                  >
-                    {MOTION_MODELS.map((m) => (
-                      <option key={m.id} value={m.id}>{m.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="text-xs font-extrabold text-[var(--pv-text)] block">Mô tả bổ sung (Prompt)</span>
-                  <textarea
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    rows={3}
-                    placeholder="Mô tả ánh sáng sân khấu, biểu cảm khuôn mặt hoặc để trống..."
-                    className="w-full rounded-2xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] focus:border-[var(--pv-accent)] p-3 text-xs text-[var(--pv-text)] outline-none resize-none"
-                  />
-                </div>
-              </div>
-            ) : (
-              /* VIDEO AI LAYOUT (matching tramsangtao.com/video) */
-              <div className="relative pl-6 space-y-5 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-[var(--pv-accent)]/45">
-                {/* Step 1: Mô tả video */}
-                <div className="relative space-y-2">
-                  <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
-                    1
-                  </span>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[var(--pv-text)]">Mô tả video</span>
-                    <button
-                      type="button"
-                      disabled={isDirecting || !keyframe}
-                      onClick={() => void handleAiDirector()}
-                      className="text-[11px] font-bold text-[var(--pv-accent-deep)] hover:underline disabled:opacity-45"
-                    >
-                      {isDirecting ? 'Claude đang viết...' : '✨ Đạo diễn Claude AI'}
-                    </button>
-                  </div>
-                  <textarea
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    rows={3}
-                    placeholder="Mô tả chuyển động nhân vật, góc máy, hiệu ứng sân khấu..."
-                    className="w-full rounded-2xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] focus:border-[var(--pv-accent)] p-3 text-xs sm:text-sm text-[var(--pv-text)] placeholder:text-[var(--pv-dim)] outline-none resize-none"
-                  />
-                </div>
-
-                {/* Step 2: Khung hình bắt đầu */}
-                <div className="relative space-y-2">
-                  <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
-                    2
-                  </span>
-                  <span className="text-xs font-extrabold text-[var(--pv-text)] block">Khung hình bắt đầu</span>
-                  <button
-                    type="button"
-                    onClick={() => keyframeInputRef.current?.click()}
-                    className="w-full py-3 px-4 rounded-2xl bg-[var(--pv-surface)] border border-dashed border-[var(--pv-border-strong)] hover:border-[var(--pv-accent)] flex items-center justify-between text-xs font-semibold text-[var(--pv-muted)]"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <PvIcon name="image" previewId="preview10" size={16} className="text-[var(--pv-accent-deep)]" />
-                      {keyframe ? '✓ Đã chọn Ảnh Keyframe' : 'Tải ảnh đầu của video'}
+            {/* Numbered Timeline Steps */}
+            <div className="flex-1 flex flex-col justify-between gap-3.5 min-h-0">
+              {/* Step 1: Mô tả video */}
+              <div className="relative flex-1 flex flex-col gap-2 min-h-[150px]">
+                <div className="flex items-center justify-between shrink-0">
+                  <div className="flex items-center">
+                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                      1
                     </span>
-                    <span>+</span>
+                    <span className="text-sm font-medium text-[#4e687b]">Mô tả video</span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isDirecting || !keyframe}
+                    onClick={() => void handleAiDirector()}
+                    className="text-xs font-semibold text-[#076f77] hover:underline disabled:opacity-45"
+                  >
+                    {isDirecting ? 'Claude đang viết...' : '✨ Đạo diễn Claude AI'}
                   </button>
-                  {keyframe && (
-                    <img src={keyframe} alt="Keyframe" className="w-full h-28 object-cover rounded-xl border border-[var(--pv-border)]" />
-                  )}
                 </div>
+                <textarea
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  rows={4}
+                  placeholder="Mô tả chuyển động nhân vật, góc máy, hiệu ứng sân khấu..."
+                  className="w-full flex-1 min-h-[112px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] focus:border-[#22d3ee] p-3 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
+                />
+              </div>
 
-                {/* Step 3: Model AI */}
-                <div className="relative space-y-2">
-                  <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
+              {/* Step 2: Khung hình bắt đầu */}
+              <div className="relative space-y-2 shrink-0">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                      2
+                    </span>
+                    <span className="text-sm font-medium text-[#4e687b]">Khung hình bắt đầu</span>
+                  </div>
+                  <span className="text-xs text-[#8a98a9]">Bắt buộc</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => keyframeInputRef.current?.click()}
+                  className="w-full min-h-[72px] px-4 py-2.5 rounded-lg bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    {keyframe ? (
+                      <img src={keyframe} alt="Keyframe" className="w-10 h-10 rounded-lg object-cover border border-[#cfd9e2]" />
+                    ) : (
+                      <span className="w-9 h-9 rounded-full bg-[#dce4ec] flex items-center justify-center text-[#4e687b]">
+                        <PvIcon name="image" previewId="preview10" size={18} />
+                      </span>
+                    )}
+                    <div className="text-left">
+                      <div className="text-[13px] font-medium text-[#263043]">
+                        {keyframe ? '✓ Đã chọn Ảnh Keyframe' : 'Tải ảnh đầu của video'}
+                      </div>
+                      <div className="text-[11px] text-[#8a98a9]">AI sẽ tạo chuyển động từ ảnh này</div>
+                    </div>
+                  </div>
+                  <span className="text-xl font-light text-[#4e687b]">+</span>
+                </button>
+              </div>
+
+              {/* Step 3: Model AI */}
+              <div className="relative space-y-2 shrink-0">
+                <div className="flex items-center gap-2">
+                  <span className="relative w-5 h-5 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
                     3
                   </span>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[var(--pv-text)]">Model AI</span>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                      Có Audio
-                    </span>
-                  </div>
-                  <select
-                    value={videoModel}
-                    onChange={(e) => setVideoModel(e.target.value)}
-                    className="w-full rounded-2xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] px-3.5 py-2.5 text-xs font-bold text-[var(--pv-text)] outline-none"
-                  >
-                    {VIDEO_MODELS.map((m) => (
-                      <option key={m.id} value={m.id}>{m.name}</option>
-                    ))}
-                  </select>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {['480P', '720P', '1080P'].map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setResolution(r)}
-                        className={`py-1.5 rounded-xl border text-xs font-bold ${
-                          resolution === r
-                            ? 'bg-[var(--pv-accent-soft)] border-[var(--pv-accent)] text-[var(--pv-accent-deep)]'
-                            : 'bg-[var(--pv-surface)] border-[var(--pv-border)] text-[var(--pv-muted)]'
-                        }`}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
+                  <span className="text-sm font-medium text-[#4e687b]">Model AI</span>
+                  <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#a54b08] text-[11px] font-bold inline-flex items-center">
+                    Có Audio
+                  </span>
                 </div>
+                <select
+                  value={videoModel}
+                  onChange={(e) => setVideoModel(e.target.value)}
+                  className="w-full h-[40px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-3 text-sm font-semibold text-[#263043] outline-none"
+                >
+                  {VIDEO_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-3 p-1 gap-1 rounded-lg bg-[#dce4ec]">
+                  {['480P', '720P', '1080P'].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setResolution(r)}
+                      className={`py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                        resolution === r ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b] hover:text-[#263043]'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-                {/* Step 4: Tỷ lệ & Thời lượng */}
-                <div className="relative space-y-2">
-                  <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
+              {/* Step 4: Tỷ lệ & Thời lượng */}
+              <div className="relative space-y-2 shrink-0">
+                <div className="flex items-center">
+                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
                     4
                   </span>
-                  <span className="text-xs font-extrabold text-[var(--pv-text)] block">Tỷ lệ &amp; Thời lượng</span>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <span className="text-sm font-medium text-[#4e687b]">Tỷ lệ &amp; Thời lượng</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 p-1 gap-1 rounded-lg bg-[#dce4ec]">
                     {['9:16', '16:9', '1:1'].map((ar) => (
                       <button
                         key={ar}
                         type="button"
                         onClick={() => setAspectRatio(ar)}
-                        className={`py-1.5 rounded-xl border text-xs font-bold ${
-                          aspectRatio === ar
-                            ? 'bg-[var(--pv-accent-soft)] border-[var(--pv-accent)] text-[var(--pv-accent-deep)]'
-                            : 'bg-[var(--pv-surface)] border-[var(--pv-border)] text-[var(--pv-muted)]'
+                        className={`py-1.5 rounded-md text-xs font-semibold ${
+                          aspectRatio === ar ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b]'
                         }`}
                       >
                         {ar}
                       </button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-3 p-1 gap-1 rounded-lg bg-[#dce4ec]">
                     {['5S', '8S', '10S'].map((d) => (
                       <button
                         key={d}
                         type="button"
                         onClick={() => setDuration(d)}
-                        className={`py-1.5 rounded-xl border text-xs font-bold ${
-                          duration === d
-                            ? 'bg-[var(--pv-accent-soft)] border-[var(--pv-accent)] text-[var(--pv-accent-deep)]'
-                            : 'bg-[var(--pv-surface)] border-[var(--pv-border)] text-[var(--pv-muted)]'
+                        className={`py-1.5 rounded-md text-xs font-semibold ${
+                          duration === d ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b]'
                         }`}
                       >
                         {d}
@@ -571,163 +504,172 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
                   </div>
                 </div>
               </div>
-            )}
 
-            {/* Collapsible Tùy chỉnh thêm */}
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => setSettingsOpen((p) => !p)}
-                className="w-full flex items-center justify-between py-2 text-xs font-bold text-[var(--pv-text)]"
-              >
-                <span>Tùy chỉnh thêm ({serverUi} · {speedUi})</span>
-                <PvIcon name="chevronDown" previewId="preview10" size={14} className={settingsOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
-              </button>
-              {settingsOpen && (
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <select
-                    value={serverUi}
-                    onChange={(e) => setServerUi(e.target.value)}
-                    className="rounded-xl bg-[var(--pv-surface)] border border-[var(--pv-border)] px-2.5 py-2 text-xs font-semibold text-[var(--pv-text)]"
-                  >
-                    <option value="VIP 2">VIP 2</option>
-                    <option value="VIP 1">VIP 1</option>
-                  </select>
-                  <select
-                    value={speedUi}
-                    onChange={(e) => setSpeedUi(e.target.value as any)}
-                    className="rounded-xl bg-[var(--pv-surface)] border border-[var(--pv-border)] px-2.5 py-2 text-xs font-semibold text-[var(--pv-text)]"
-                  >
-                    <option value="Nhanh">Nhanh</option>
-                    <option value="Tiết kiệm">Tiết kiệm</option>
-                  </select>
-                </div>
-              )}
+              {/* Tùy chỉnh thêm */}
+              <div className="border-t border-[#cfd9e2] pt-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen((p) => !p)}
+                  className="w-full flex items-center justify-between text-[13px] font-medium text-[#263043]"
+                >
+                  <span className="flex items-center gap-2">
+                    <PvIcon name="settings" previewId="preview10" size={15} className="text-[#4e687b]" />
+                    <span>Tùy chỉnh thêm</span>
+                  </span>
+                  <PvIcon name="chevronDown" previewId="preview10" size={15} className={settingsOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
+                </button>
+                {settingsOpen && (
+                  <div className="grid grid-cols-2 gap-2 pt-2">
+                    <select
+                      value={serverUi}
+                      onChange={(e) => setServerUi(e.target.value)}
+                      className="rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-2.5 py-1.5 text-xs font-semibold text-[#263043]"
+                    >
+                      <option value="VIP 2">VIP 2</option>
+                      <option value="VIP 1">VIP 1</option>
+                    </select>
+                    <select
+                      value={speedUi}
+                      onChange={(e) => setSpeedUi(e.target.value as any)}
+                      className="rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-2.5 py-1.5 text-xs font-semibold text-[#263043]"
+                    >
+                      <option value="Nhanh">Nhanh</option>
+                      <option value="Tiết kiệm">Tiết kiệm</option>
+                    </select>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="sticky bottom-[61px] lg:static z-20 p-4 border-t border-[#dce3ea] bg-[#f3f6f9]">
+          <div className="sticky bottom-[61px] lg:static z-20 p-4 lg:px-5 lg:py-3 border-t border-[#cfd9e2] bg-[#f3f6f9]">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => void handleRender()}
-              className="tst-btn-cyan-rect w-full py-3 text-sm shadow-sm disabled:opacity-60 flex items-center justify-center gap-2"
+              className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              <PvIcon name="video" previewId="preview10" size={16} />
+              <PvIcon name="video" previewId="preview10" size={18} />
               <span>{isSubmitting ? 'Đang gửi lệnh tạo video...' : `Tạo video · ${estimatedCost} Vcoin`}</span>
             </button>
           </div>
         </aside>
 
-        {/* ==================== RIGHT WORKSPACE AREA ==================== */}
-        <section className={`${mobileSubTab === 'results' ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 flex-col p-4 sm:p-6 space-y-4`}>
+        {/* ==================== RIGHT WORKSPACE AREA (exact ImageStudio 1:1) ==================== */}
+        <section className={`${mobileSubTab === 'results' ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 flex-col p-4 lg:p-6 gap-4 bg-[#e5ebf1]`}>
           {panelCollapsed && (
             <button
               type="button"
               onClick={() => setPanelCollapsed(false)}
-              className="hidden lg:inline-flex self-start px-3 py-1.5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] text-xs font-bold text-[var(--pv-text)]"
+              className="hidden lg:inline-flex self-start px-3 py-1.5 rounded-xl bg-[#fcfdfe] border border-[#cfd9e2] text-xs font-semibold text-[#263043]"
             >
               » Mở bảng cấu hình
             </button>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
-                {[
-                  { id: 'templates' as const, label: 'Mẫu' },
-                  { id: 'results' as const, label: 'Kết quả' },
-                  { id: 'uploads' as const, label: 'Tải lên' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setWorkspaceTab(tab.id)}
-                    className={`px-3.5 py-1 rounded-full text-xs font-bold transition-colors ${
-                      workspaceTab === tab.id
-                        ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]'
-                        : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+          {/* Row 1: Segmented Tabs */}
+          <div>
+            <div className="inline-flex p-1 gap-1 rounded-xl bg-[#fcfdfe] border border-[#cfd9e2]">
+              {[
+                { id: 'templates' as const, label: 'Mẫu' },
+                { id: 'results' as const, label: 'Kết quả' },
+                { id: 'uploads' as const, label: 'Tải lên' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setWorkspaceTab(tab.id)}
+                  className={`px-[15px] py-[5px] rounded-lg text-sm font-semibold transition-colors ${
+                    workspaceTab === tab.id
+                      ? 'tst-selected-soft'
+                      : 'text-[#4e687b] hover:text-[#263043] border border-transparent'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-              <div className="hidden sm:flex items-center p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] gap-0.5">
-                {[
-                  { label: 'Tất cả', count: latestVideoUrl ? 1 : 0, active: true },
-                  { label: 'Hoàn thành', count: latestVideoUrl ? 1 : 0, active: false },
-                  { label: 'Đang xử lý', count: queueStats.myVideoProcessing, active: false },
-                  { label: 'Lỗi', count: 0, active: false },
-                ].map((st) => (
-                  <span
-                    key={st.label}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${
-                      st.active ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'
-                    }`}
-                  >
-                    {st.label} {st.count}
-                  </span>
-                ))}
-              </div>
+          {/* Row 2: Status Filter Bar + Chọn & Grid Slider */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center p-1 gap-1 rounded-xl bg-[#f3f6f9] border border-[#cfd9e2]">
+              {[
+                { label: 'Tất cả', count: latestVideoUrl ? 1 : 0, active: true },
+                { label: 'Hoàn thành', count: latestVideoUrl ? 1 : 0, active: false },
+                { label: 'Đang xử lý', count: queueStats.myVideoProcessing, active: false },
+                { label: 'Lỗi', count: 0, active: false },
+              ].map((st) => (
+                <span
+                  key={st.label}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 ${
+                    st.active ? 'bg-[#d6f0f3] text-[#076f77]' : 'text-[#4e687b]'
+                  }`}
+                >
+                  <span>{st.label}</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/70 font-semibold">{st.count}</span>
+                </span>
+              ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => onNavigateView?.('gallery')}
-                className="px-3 py-1.5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] text-xs font-bold text-[var(--pv-text)] hover:border-[var(--pv-accent)]"
+                className="h-[34px] px-3 rounded-xl bg-[#f3f6f9] border border-[#cfd9e2] text-xs font-medium text-[#4e687b] hover:text-[#263043] inline-flex items-center gap-1.5"
               >
-                ✦ Chọn / Lịch sử
+                <PvIcon name="sparkles" previewId="preview10" size={14} />
+                <span>Chọn</span>
               </button>
-              <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
-                <PvIcon name="grid" previewId="preview10" size={13} className="text-[var(--pv-muted)]" />
-                <div className="w-16 h-1 rounded-full bg-[var(--pv-border-strong)] relative">
-                  <span className="absolute left-1/2 -top-1 w-3 h-3 rounded-full bg-[var(--pv-accent)]" />
-                </div>
+              <div className="hidden md:flex items-center gap-2.5 h-[34px] px-3 rounded-xl bg-[#f3f6f9] border border-[#cfd9e2]">
+                <PvIcon name="grid" previewId="preview10" size={14} className="text-[#4e687b]" />
+                <input
+                  type="range"
+                  min={2}
+                  max={6}
+                  defaultValue={4}
+                  aria-label="Kích thước lưới"
+                  className="w-24 h-1 accent-[#22D3EE] cursor-pointer"
+                />
               </div>
             </div>
           </div>
 
           {latestVideoUrl ? (
-            <div className="tst-card rounded-3xl p-5 flex flex-col items-center gap-4">
-              <video src={latestVideoUrl} controls className="max-h-[460px] rounded-2xl border border-[var(--pv-border)]" />
+            <div className="rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2] p-5 flex flex-col items-center gap-4">
+              <video src={latestVideoUrl} controls className="max-h-[460px] rounded-xl border border-[#cfd9e2]" />
               <button
                 type="button"
                 onClick={() => onNavigateView?.('gallery')}
-                className="px-5 py-2.5 rounded-full border border-[var(--pv-border)] bg-[var(--pv-panel)] text-xs font-bold text-[var(--pv-text)]"
+                className="px-5 py-2.5 rounded-xl border border-[#cfd9e2] bg-[#f3f6f9] text-xs font-bold text-[#263043]"
               >
                 Mở Lịch sử Video
               </button>
             </div>
           ) : (
-            <div className="flex-1 min-h-[340px] flex flex-col items-center justify-center text-center p-6 space-y-4">
-              <div className="w-16 h-16 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] flex items-center justify-center">
-                <PvIcon name="video" previewId="preview10" size={28} />
+            <div className="flex-1 min-h-[340px] flex flex-col items-center justify-center text-center p-6">
+              <div className="w-20 h-20 rounded-full bg-[#d6f0f3] border border-[#076f77]/30 text-[#076f77] flex items-center justify-center mb-5">
+                <PvIcon name="video" previewId="preview10" size={36} />
               </div>
-              <div className="space-y-1">
-                <h3 className="pv-display text-base font-extrabold text-[var(--pv-text)]">Chưa có video nào</h3>
-                <p className="text-xs text-[var(--pv-muted)]">
-                  {isMotion
-                    ? 'Tải lên video vũ đạo mẫu (3–30s) và ảnh nhân vật ở bên trái rồi bấm Tạo video.'
-                    : 'Tải ảnh Keyframe và mô tả chuyển động ở bên trái rồi bấm Tạo video.'}
+              <h3 className="pv-display text-base font-semibold text-[#263043] mb-2">Chưa có video nào</h3>
+              <p className="text-sm text-[#4e687b]">
+                Tải ảnh Keyframe và mô tả chuyển động ở bên trái rồi bấm Tạo video.
+              </p>
+              <div className="w-[384px] max-w-full px-3.5 py-3 mt-6 rounded-xl border border-dashed border-[#b8c6d2] bg-[#d6f0f3]/40 text-left space-y-1.5">
+                <div className="text-[13.5px] font-bold text-[#263043]">Mới dùng? Xem 1 phút</div>
+                <p className="text-[12.5px] leading-5 text-[#4e687b]">
+                  Dùng Đạo diễn Claude AI để tự động viết kịch bản quay phim chuyên nghiệp.
                 </p>
-              </div>
-              <div className="tst-card rounded-2xl p-4 max-w-sm text-left space-y-2 bg-[var(--pv-accent-soft)]/35">
-                <div className="text-xs font-extrabold text-[var(--pv-text)]">Mới dùng? Xem 1 phút</div>
-                <p className="text-[11px] text-[var(--pv-muted)]">
-                  {isMotion
-                    ? 'Dán một video trend TikTok, thêm một ảnh nhân vật Audition để tạo video nhảy khớp từng nhịp.'
-                    : 'Dùng Đạo diễn Claude AI để tự động viết kịch bản quay phim chuyên nghiệp.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onNavigateView?.('guide')}
-                  className="text-xs font-bold text-[var(--pv-accent-deep)] hover:underline"
-                >
-                  Xem hướng dẫn →
-                </button>
+                <div className="flex items-center gap-4 pt-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateView?.('guide')}
+                    className="font-semibold text-[#076f77] hover:underline flex items-center gap-1"
+                  >
+                    <PvIcon name="play" previewId="preview10" size={12} />
+                    <span>Xem video · 1:11</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}

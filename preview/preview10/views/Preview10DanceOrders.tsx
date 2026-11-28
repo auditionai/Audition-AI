@@ -98,88 +98,101 @@ export const Preview10DanceOrders: React.FC = () => {
       </div>
 
       <div className="tst-studio-layout">
-        {/* Left Order Configuration Panel (matching tramsangtao.com timeline steps) */}
-        <aside className={`tst-config-aside ${mobileTab === 'order' ? 'flex' : 'hidden lg:flex'} flex-col justify-between bg-[var(--pv-panel)] border-r border-[var(--pv-border)]`}>
-          <div className="p-4 sm:p-5 space-y-5 overflow-y-auto flex-1">
-            <div className="relative pl-6 space-y-5 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-[var(--pv-accent)]/45">
+        {/* Left Order Configuration Panel (exact ImageStudio 1:1) */}
+        <aside className={`tst-config-aside ${mobileTab === 'order' ? 'flex' : 'hidden lg:flex'} flex-col justify-between relative bg-[#f3f6f9] border-r border-[#cfd9e2]`}>
+          <div className="p-4 lg:p-6 flex flex-col gap-4 overflow-y-auto flex-1 relative">
+            <div className="hidden sm:block pointer-events-none absolute left-3 top-[38px] bottom-0 w-px bg-[#b8c6d2]" />
+
+            <div className="flex-1 flex flex-col justify-between gap-4 min-h-0">
               {/* Step 1: Mẫu đã chọn */}
-              <div className="relative space-y-2">
-                <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
-                  1
-                </span>
-                <span className="text-xs font-extrabold text-[var(--pv-text)] block">Mẫu video đã chọn</span>
-                <div className="p-3 rounded-2xl bg-[var(--pv-surface)] border border-[var(--pv-border)] text-xs">
+              <div className="relative space-y-2 shrink-0">
+                <div className="flex items-center">
+                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                    1
+                  </span>
+                  <span className="text-sm font-medium text-[#4e687b]">Mẫu video đã chọn</span>
+                </div>
+                <div className="p-3 rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] text-xs">
                   {selected ? (
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[var(--pv-text)] truncate">{selected.title}</span>
-                      <span className="pv-mono font-extrabold text-[var(--pv-accent-deep)] shrink-0">
+                      <span className="font-semibold text-[#263043] truncate">{selected.title}</span>
+                      <span className="pv-mono font-bold text-[#076f77] shrink-0">
                         {Number((selected as any).price_vnd ?? (selected as any).price ?? (selected as any).vcoin_price ?? 0).toLocaleString('vi-VN')}đ
                       </span>
                     </div>
                   ) : (
-                    <span className="text-[var(--pv-muted)]">Chọn 1 mẫu video ở danh sách bên phải</span>
+                    <span className="text-[#8a98a9]">Chọn 1 mẫu video ở danh sách bên phải</span>
                   )}
                 </div>
               </div>
 
               {/* Step 2: Ảnh nhân vật */}
-              <div className="relative space-y-2">
-                <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
-                  2
-                </span>
-                <span className="text-xs font-extrabold text-[var(--pv-text)] block">Ảnh nhân vật Audition</span>
+              <div className="relative space-y-2 shrink-0">
+                <div className="flex items-center">
+                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                    2
+                  </span>
+                  <span className="text-sm font-medium text-[#4e687b]">Ảnh nhân vật Audition</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="w-full py-3 px-4 rounded-2xl bg-[var(--pv-surface)] border border-dashed border-[var(--pv-border-strong)] hover:border-[var(--pv-accent)] flex items-center justify-between text-xs font-semibold text-[var(--pv-muted)]"
+                  className="w-full min-h-[80px] py-3 px-4 rounded-lg bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between text-xs font-medium text-[#4e687b]"
                 >
-                  <span className="flex items-center gap-2">
-                    <PvIcon name="image" previewId="preview10" size={16} className="text-[var(--pv-accent-deep)]" />
-                    {charImage ? '✓ Đã tải ảnh nhân vật' : 'Tải ảnh nhân vật rõ nét'}
+                  <span className="flex items-center gap-3">
+                    <span className="w-9 h-9 rounded-full bg-[#dce4ec] flex items-center justify-center text-[#4e687b]">
+                      <PvIcon name="image" previewId="preview10" size={18} />
+                    </span>
+                    <span className="text-[13px] text-[#263043]">
+                      {charImage ? '✓ Đã tải ảnh nhân vật' : 'Tải ảnh nhân vật rõ nét'}
+                    </span>
                   </span>
-                  <span>+</span>
+                  <span className="text-xl font-light">+</span>
                 </button>
-                {charImage && <img src={charImage} alt="Nhân vật" className="w-full h-28 object-cover rounded-xl border border-[var(--pv-border)]" />}
+                {charImage && <img src={charImage} alt="Nhân vật" className="w-full h-28 object-cover rounded-lg border border-[#cfd9e2]" />}
               </div>
 
               {/* Step 3: Thông tin liên hệ */}
-              <div className="relative space-y-2">
-                <span className="absolute -left-6 top-0.5 w-5 h-5 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-accent)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold flex items-center justify-center">
-                  3
-                </span>
-                <span className="text-xs font-extrabold text-[var(--pv-text)] block">Zalo / SĐT nhận video &amp; Ghi chú</span>
+              <div className="relative flex-1 flex flex-col gap-2 min-h-[140px]">
+                <div className="flex items-center shrink-0">
+                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                    3
+                  </span>
+                  <span className="text-sm font-medium text-[#4e687b]">Zalo / SĐT nhận video &amp; Ghi chú</span>
+                </div>
                 <input
                   type="text"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
                   placeholder="Số Zalo / Điện thoại..."
-                  className="w-full rounded-xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] px-3.5 py-2.5 text-xs text-[var(--pv-text)] outline-none"
+                  className="w-full h-[40px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] px-3.5 text-sm text-[#263043] outline-none shrink-0"
                 />
                 <textarea
                   value={contactNote}
                   onChange={(e) => setContactNote(e.target.value)}
-                  rows={2}
+                  rows={3}
                   placeholder="Yêu cầu thêm (nhạc nền, hiệu ứng...)..."
-                  className="w-full rounded-xl bg-[var(--pv-surface)] border border-[var(--pv-border-strong)] p-3 text-xs text-[var(--pv-text)] outline-none resize-none"
+                  className="w-full flex-1 min-h-[96px] rounded-lg bg-[#fcfdfe] border border-[#b8c6d2] p-3 text-sm text-[#263043] outline-none resize-none"
                 />
               </div>
             </div>
           </div>
 
-          <div className="sticky bottom-[61px] lg:static z-20 p-4 border-t border-[var(--pv-border)] bg-[var(--pv-panel)]">
+          <div className="sticky bottom-[61px] lg:static z-20 p-4 lg:px-5 lg:py-3 border-t border-[#cfd9e2] bg-[#f3f6f9]">
             <button
               type="button"
               disabled={submitting}
               onClick={() => void handleSubmit()}
-              className="tst-btn-cyan w-full py-3.5 text-sm disabled:opacity-60"
+              className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2"
             >
-              {submitting ? 'Đang gửi đơn...' : 'Đặt Làm Video Ngay →'}
+              <PvIcon name="film" previewId="preview10" size={18} />
+              <span>{submitting ? 'Đang gửi đơn...' : 'Đặt Làm Video Ngay →'}</span>
             </button>
           </div>
         </aside>
 
         {/* Right Video Templates Showcase Grid */}
-        <section className={`${mobileTab === 'templates' ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 flex-col p-4 sm:p-6 space-y-4`}>
+        <section className={`${mobileTab === 'templates' ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 flex-col p-4 lg:p-6 gap-4 bg-[#e5ebf1] overflow-y-auto`}>
           <div className="flex items-center justify-between">
             <h2 className="pv-display text-lg font-extrabold text-[var(--pv-text)]">
               Kho mẫu Video Dance AI ({templates.length})

@@ -28,87 +28,68 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
   return (
     <div className="w-full space-y-6">
       {isMaintenance && (
-        <div className="pv-surface p-4 border-l-4 border-amber-400 flex items-center gap-3 text-sm font-semibold text-amber-200">
-          <PvIcon name="activity" previewId="preview10" size={18} className="text-amber-400" />
+        <div className="pv-panel p-4 border-l-4 border-[#FF5C00] flex items-center gap-3 text-sm text-amber-200">
+          <PvIcon name="activity" previewId="preview10" size={18} className="text-[#FF5C00]" />
           <span>{maintenanceMessage || 'Hệ thống đang bảo trì một số tính năng.'}</span>
         </div>
       )}
 
-      {/* 1. OS Spatial Hero Stage + Integrated Video Guide */}
-      <section data-pv-animate className="w-full grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-8 pv-os-window pv-prism-ring p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      {/* 1. Director's Stage + Video Manual */}
+      <section data-pv-animate className="w-full grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div className="xl:col-span-8 pv-panel p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-[11px] font-mono font-bold">
-                {slide.eyebrow}
-              </span>
-              <span className="text-xs font-mono text-slate-400">{slideIdx + 1}/{HERO_SLIDES.length}</span>
+            <div className="flex items-center justify-between pv-mono text-[11px]">
+              <span className="text-[#FF5C00] font-bold">{slide.eyebrow}</span>
+              <span className="text-[#6B7280]">0{slideIdx + 1} / 0{HERO_SLIDES.length}</span>
             </div>
-            <h1 className="pv-display text-2xl sm:text-4xl xl:text-5xl font-extrabold leading-tight text-white">
-              {slide.title}{' '}
-              <span className="bg-gradient-to-r from-[#818CF8] to-[#F472B6] bg-clip-text text-transparent">
-                {slide.highlight}
-              </span>
+            <h1 className="pv-display text-2xl sm:text-4xl font-extrabold leading-tight text-white">
+              {slide.title} — <span className="text-[#FF5C00]">{slide.highlight}</span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{slide.description}</p>
+            <p className="text-xs sm:text-sm text-[#9CA3AF] leading-relaxed">{slide.description}</p>
             <div className="flex flex-wrap gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => onNavigate(slide.view)}
-                className="pv-btn-3d px-5 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2"
-              >
-                <span>{slide.buttonLabel}</span>
-                <PvIcon name="arrowRight" previewId="preview10" size={14} />
+              <button type="button" onClick={() => onNavigate(slide.view)} className="pv-btn-primary px-5 py-2.5 text-xs">
+                {slide.buttonLabel} →
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('prompt_library')}
-                className="px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-white hover:bg-white/15"
-              >
+              <button type="button" onClick={() => onNavigate('prompt_library')} className="pv-btn-ghost px-4 py-2.5 text-xs font-semibold">
                 Prompt Mẫu
               </button>
-              <button
-                type="button"
-                onClick={onOpenCheckin}
-                className="px-4 py-2.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold"
-              >
-                {isCheckedInToday ? '✓ Đã điểm danh' : 'Điểm danh +5 VC'}
+              <button type="button" onClick={onOpenCheckin} className="pv-btn-ghost px-4 py-2.5 text-xs font-semibold text-emerald-400">
+                {isCheckedInToday ? '✓ Đã điểm danh' : '+5 Vcoin Hằng Ngày'}
               </button>
             </div>
-            <div className="flex gap-2 pt-1">
+            <div className="flex gap-1.5 pt-1">
               {HERO_SLIDES.map((s, i) => (
                 <button
                   key={s.eyebrow}
                   type="button"
                   onClick={() => setSlideIdx(i)}
-                  className={`h-2 rounded-full transition-all ${i === slideIdx ? 'w-8 bg-gradient-to-r from-[#6366F1] to-[#EC4899]' : 'w-2.5 bg-white/20'}`}
+                  className={`h-1.5 transition-all ${i === slideIdx ? 'w-8 bg-[#FF5C00]' : 'w-3 bg-white/15'}`}
                 />
               ))}
             </div>
           </div>
 
           <div className="lg:col-span-5">
-            <img src={slide.imageDark} alt={slide.title} className="w-full aspect-[4/3] object-cover rounded-[18px] border border-white/10 shadow-xl" />
+            <img src={slide.imageDark} alt={slide.title} className="w-full aspect-[4/3] object-cover border border-white/10" />
           </div>
         </div>
 
-        {/* Official Video Guide OS Widget */}
         {tutorialConfig.isActive && (
-          <div className="xl:col-span-4 pv-os-window p-5 flex flex-col justify-between gap-3.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold text-pink-400 uppercase">Video Hướng Dẫn</span>
+          <div className="xl:col-span-4 pv-panel p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between pv-mono text-[11px]">
+              <span className="text-[#FF5C00] font-bold">VIDEO MANUAL</span>
               <button
                 type="button"
                 onClick={() => {
                   setCinemaOpen(true);
-                  requestAnimationFrame(() => animateModalPop(modalRef.current, 'pearl-elastic'));
+                  requestAnimationFrame(() => animateModalPop(modalRef.current, 'monolith-precision'));
                 }}
-                className="text-xs font-bold text-indigo-300 hover:text-white"
+                className="text-[#9CA3AF] hover:text-white"
               >
                 Toàn màn hình ↗
               </button>
             </div>
-            <div className="aspect-video overflow-hidden rounded-[16px] bg-slate-950 relative flex items-center justify-center border border-white/10">
+            <div className="aspect-video overflow-hidden bg-black border border-white/10 relative flex items-center justify-center">
               {isPlayingTutorial ? (
                 <iframe
                   src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`}
@@ -118,78 +99,65 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                   allowFullScreen
                 />
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsPlayingTutorial(true)}
-                  className="w-full h-full relative group flex items-center justify-center"
-                >
+                <button type="button" onClick={() => setIsPlayingTutorial(true)} className="w-full h-full relative flex items-center justify-center">
                   <img src={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`} alt="Tutorial" className="w-full h-full object-cover" />
-                  <span className="pv-btn-3d absolute w-12 h-12 rounded-full flex items-center justify-center">
+                  <span className="pv-btn-accent absolute w-12 h-12 flex items-center justify-center">
                     <PvIcon name="play" previewId="preview10" size={20} />
                   </span>
                 </button>
               )}
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {['01. Chuẩn dáng Au', '02. Tối ưu Vcoin', '03. Cody CN'].map((tag) => (
-                <span key={tag} className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono font-bold text-slate-300">
-                  {tag}
-                </span>
-              ))}
+            <div className="flex flex-wrap gap-1.5 pv-mono text-[10px] text-[#9CA3AF]">
+              <span className="px-2 py-0.5 border border-white/10">01. CHUẨN DÁNG AU</span>
+              <span className="px-2 py-0.5 border border-white/10">02. TỐI ƯU VCOIN</span>
+              <span className="px-2 py-0.5 border border-white/10">03. CODY CN</span>
             </div>
           </div>
         )}
       </section>
 
-      {/* 2. Quick-Launch OS Widgets */}
-      <section data-pv-animate className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 2. Quick-Launch Strip */}
+      <section data-pv-animate className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { title: 'Tạo Ảnh AI 3D', desc: 'Ảnh đơn, Couple & Team 3–8 NV', icon: 'image' as const, view: 'tools' as const, badge: 'Từ 5 VC' },
-          { title: 'Tạo Video AI', desc: 'Grok, Seedance, Kling & Motion', icon: 'video' as const, view: 'video' as const, badge: 'Từ 15 VC' },
-          { title: 'Đặt Làm Video', desc: 'Copy Dance Hot TikTok 15–30p', icon: 'film' as const, view: 'dance_video_orders' as const, badge: '24h SLA' },
-          { title: 'Lịch Sử & Kho 4K', desc: 'Quản lý tác phẩm & giao dịch', icon: 'layers' as const, view: 'gallery' as const, badge: 'Cloud R2' },
+          { title: 'Tạo Ảnh AI 3D', desc: 'Đơn, Couple & Squad 8', icon: 'image' as const, view: 'tools' as const, tag: 'TỪ 5 VC' },
+          { title: 'Tạo Video AI', desc: 'Grok, Seedance & Kling', icon: 'video' as const, view: 'video' as const, tag: 'TỪ 15 VC' },
+          { title: 'Đặt Làm Video', desc: 'Dance TikTok 15–30p', icon: 'film' as const, view: 'dance_video_orders' as const, tag: '24H SLA' },
+          { title: 'Lịch Sử & Kho 4K', desc: 'Tác phẩm & Giao dịch', icon: 'layers' as const, view: 'gallery' as const, tag: 'CLOUD R2' },
         ].map((hub) => (
           <button
             key={hub.title}
             type="button"
             onClick={() => onNavigate(hub.view)}
-            className="pv-surface pv-card-3d p-5 text-left flex flex-col justify-between gap-3"
+            className="pv-panel pv-panel-interactive p-4 text-left flex items-center justify-between gap-3"
           >
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center">
-                <PvIcon name={hub.icon} previewId="preview10" size={18} />
-              </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/30 text-pink-300 text-[10px] font-mono font-bold">
-                {hub.badge}
-              </span>
+            <div className="space-y-1">
+              <div className="pv-mono text-[10px] text-[#FF5C00] font-bold">{hub.tag}</div>
+              <div className="pv-display text-sm font-bold text-white">{hub.title}</div>
+              <div className="text-xs text-[#9CA3AF]">{hub.desc}</div>
             </div>
-            <div>
-              <h2 className="pv-display text-base font-bold text-white">{hub.title}</h2>
-              <p className="text-xs text-slate-400 mt-0.5">{hub.desc}</p>
-            </div>
+            <PvIcon name={hub.icon} previewId="preview10" size={18} className="text-[#9CA3AF] shrink-0" />
           </button>
         ))}
       </section>
 
-      {/* 3. Full Creative Suite App Store Bento */}
-      <section data-pv-animate className="w-full space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-mono font-bold text-indigo-400 uppercase">Creative Suite</div>
-            <h2 className="pv-display text-2xl sm:text-3xl font-extrabold text-white">Toàn bộ {filtered.length} ứng dụng AI</h2>
-          </div>
+      {/* 3. Precision 14-Tool Catalog */}
+      <section data-pv-animate className="w-full space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
+          <h2 className="pv-display text-xl sm:text-2xl font-extrabold text-white">
+            Danh mục công cụ ({filtered.length})
+          </h2>
 
-          <div className="pv-surface p-1 rounded-full flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5 pv-mono text-xs">
             {(['all', 'generation', 'video', 'editing'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => {
                   setCat(t);
-                  requestAnimationFrame(() => animateModuleSwitch(gridRef.current, 'pearl-elastic'));
+                  requestAnimationFrame(() => animateModuleSwitch(gridRef.current, 'monolith-precision'));
                 }}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold ${
-                  cat === t ? 'pv-btn-3d' : 'text-slate-300 hover:text-white'
+                className={`px-3.5 py-1.5 border ${
+                  cat === t ? 'bg-[#F4F4F6] text-[#0A0B0E] border-white font-bold' : 'border-white/15 text-[#9CA3AF] hover:text-white'
                 }`}
               >
                 {t === 'all' ? 'Tất cả' : t === 'generation' ? 'Tạo Ảnh' : t === 'video' ? 'Video AI' : 'Chỉnh Sửa'}
@@ -198,31 +166,27 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
           </div>
         </div>
 
-        <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filtered.map((f) => {
+        <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          {filtered.map((f, idx) => {
             const locked = isFeatureInMaintenance(featureMaintenance, f.id);
             return (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => onSelectFeature(f)}
-                className="pv-surface pv-card-3d p-5 text-left flex flex-col justify-between gap-4"
+                className="pv-panel pv-panel-interactive p-4 text-left flex flex-col justify-between gap-4"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] font-mono font-bold uppercase">
-                      {f.toolType}
-                    </span>
-                    <span className="text-[11px] font-mono font-bold text-pink-400">
-                      {locked ? 'Bảo trì' : f.engine}
-                    </span>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between pv-mono text-[10px]">
+                    <span className="text-[#FF5C00] font-bold">M-{String(idx + 1).padStart(2, '0')}</span>
+                    <span className="text-[#9CA3AF]">{locked ? 'BẢO TRÌ' : f.engine}</span>
                   </div>
-                  <h3 className="pv-display text-base font-bold text-white">{f.name.vi}</h3>
-                  <p className="text-xs text-slate-400 line-clamp-2">{f.description.vi}</p>
+                  <h3 className="pv-display text-sm font-bold text-white">{f.name.vi}</h3>
+                  <p className="text-xs text-[#9CA3AF] line-clamp-2">{f.description.vi}</p>
                 </div>
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-bold text-indigo-300">
-                  <span>{locked ? 'Tạm khóa' : 'Mở ứng dụng'}</span>
-                  <PvIcon name="arrowRight" previewId="preview10" size={14} />
+                <div className="pv-mono text-[11px] text-white/75 flex items-center justify-between pt-2 border-t border-white/10">
+                  <span>{locked ? 'TẠM KHÓA' : 'MỞ WORKBENCH'}</span>
+                  <span>→</span>
                 </div>
               </button>
             );
@@ -232,15 +196,15 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
 
       {cinemaOpen &&
         createPortal(
-          <div className="fixed inset-0 z-[140] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-            <div ref={modalRef} className="pv-root pv-theme-10 pv-os-window w-full max-w-5xl p-5 space-y-4">
+          <div className="fixed inset-0 z-[140] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+            <div ref={modalRef} className="pv-root pv-theme-10 pv-panel w-full max-w-5xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="pv-display text-lg font-bold text-white">Video Hướng Dẫn Audition AI</h3>
-                <button type="button" onClick={() => setCinemaOpen(false)} className="p-2 rounded-full bg-white/10 text-white">
+                <h3 className="pv-display text-base font-bold text-white">Video Hướng Dẫn Audition AI</h3>
+                <button type="button" onClick={() => setCinemaOpen(false)} className="pv-btn-ghost p-2">
                   <PvIcon name="close" previewId="preview10" size={16} />
                 </button>
               </div>
-              <div className="aspect-video overflow-hidden rounded-[18px]">
+              <div className="aspect-video overflow-hidden border border-white/10">
                 <iframe
                   src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`}
                   title="Audition AI Cinema"

@@ -6,62 +6,34 @@ import { ThreeStage } from '../shared/ThreeStage';
 import { animateModuleSwitch, animatePageEntrance } from '../shared/motionEngine';
 import { FAQ_ITEMS, useLandingData } from '../shared/usePreviewData';
 
-const OS_WINDOWS = [
+const FILMSTRIP_REELS = [
   {
-    id: 'render3d',
-    app: 'ImageStudio.app',
-    title: 'Tạo Ảnh Nhân Vật 3D & Squad 8',
-    subtitle: 'GPT Image 2.6 · Nano Banana Pro · 4K UHD',
-    desc: 'Dựng chân dung nhân vật Audition siêu thực, giữ nguyên khuôn mặt & trang phục từ ảnh game, hỗ trợ từ 1 đến 8 nhân vật cùng lúc.',
-    badge: 'Từ 5 Vcoin',
+    code: '01',
+    tag: 'SQUAD 3–8 NV',
+    title: 'Đội hình 3D đồng bộ khuôn mặt & trang phục',
+    specs: 'GPT Image 2.6 · 4K UHD · Từ 5 Vcoin',
     image: '/assets/audition-characters/desktop-hero-squad-v2.webp',
-    metrics: [
-      { label: 'Chế độ', val: 'Đơn / Đôi / Team 8' },
-      { label: 'Độ nét', val: '1K · 2K · 4K' },
-      { label: 'Tỷ lệ', val: '8 Khung hình' },
-    ],
   },
   {
-    id: 'couple',
-    app: 'CoupleMode.app',
-    title: 'Couple Universe & Pose Lock',
-    subtitle: 'Khóa đặc trưng hai nhân vật · Ánh sáng sân khấu',
-    desc: 'Ghép đôi hai nhân vật Audition vào cùng một khung hình lãng mạn hoặc hip-hop đường phố với ảnh mẫu bố cục (Pose Ref).',
-    badge: '10 Vcoin',
+    code: '02',
+    tag: 'COUPLE MODE',
+    title: 'Khung hình đôi chuẩn dáng Audition',
+    specs: 'Pose Ref Lock · Ánh sáng điện ảnh · 10 Vcoin',
     image: '/assets/audition-characters/desktop-hero-couple-v2.webp',
-    metrics: [
-      { label: 'Nhân vật', val: '2 Slots Nam/Nữ' },
-      { label: 'Pose Ref', val: 'Tự động khớp dáng' },
-      { label: 'Prompt', val: 'Kho mẫu có sẵn' },
-    ],
   },
   {
-    id: 'video',
-    app: 'MotionStudio.app',
-    title: 'Video AI & Motion Control Dance',
-    subtitle: 'Grok · Seedance · Kling · Claude Sonnet 4.6',
-    desc: 'Biến ảnh nhân vật thành video vũ đạo mượt mà theo video TikTok mẫu (<30s) hoặc nhờ Đạo diễn Claude AI viết kịch bản điện ảnh.',
-    badge: 'Từ 15 Vcoin',
+    code: '03',
+    tag: 'MOTION DANCE',
+    title: 'Video vũ đạo & Motion Control 3.0',
+    specs: 'Grok · Seedance · Kling · Claude 4.6',
     image: '/assets/audition-characters/desktop-hero-crew.webp',
-    metrics: [
-      { label: 'Đạo diễn AI', val: 'Claude Sonnet 4.6' },
-      { label: 'Motion', val: 'Copy Dance 2.6 / 3.0' },
-      { label: 'Dịch vụ', val: 'Đặt làm 15–30p' },
-    ],
   },
   {
-    id: 'editor',
-    app: 'ProEditor4K.app',
-    title: 'Chỉnh Sửa AI, Tách Nền & Làm Nét 4K',
-    subtitle: '8 Preset nhanh · Character-Lock Upscale',
-    desc: 'Thay trang phục, đổi bối cảnh bằng câu lệnh tiếng Việt, tách nền sạch giữ chi tiết tóc và khôi phục ảnh mờ lên 4K.',
-    badge: '3–5 Vcoin',
+    code: '04',
+    tag: 'PRO EDITOR',
+    title: 'Chỉnh sửa ảnh AI, Tách nền & Làm nét 4K',
+    specs: '8 Preset nhanh · Giữ nguyên nét gốc · 3–5 Vcoin',
     image: '/assets/audition-characters/auth-login-dark.webp',
-    metrics: [
-      { label: 'Magic Edit', val: '8 Preset 1-click' },
-      { label: 'Tách nền', val: '3 Vcoin / ảnh' },
-      { label: 'Làm nét', val: '4K Character-Lock' },
-    ],
   },
 ];
 
@@ -71,58 +43,52 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
   onLogin,
 }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const windowStageRef = useRef<HTMLDivElement | null>(null);
+  const reelRef = useRef<HTMLDivElement | null>(null);
   const { packages, activePromo, showcase, features } = useLandingData();
-  const [activeWinIdx, setActiveWinIdx] = useState(0);
+  const [reelIdx, setReelIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [toolFilter, setToolFilter] = useState<'all' | 'generation' | 'video' | 'editing'>('all');
 
-  useEffect(() => animatePageEntrance(rootRef.current, 'pearl-elastic'), []);
+  useEffect(() => animatePageEntrance(rootRef.current, 'monolith-precision'), []);
 
-  const activeWin = OS_WINDOWS[activeWinIdx];
+  const reel = FILMSTRIP_REELS[reelIdx];
   const filteredTools = features.filter((f) => (toolFilter === 'all' ? true : f.toolType === toolFilter));
 
-  const switchWindow = (idx: number) => {
-    setActiveWinIdx(idx);
-    requestAnimationFrame(() => animateModuleSwitch(windowStageRef.current, 'pearl-elastic'));
-  };
-
   return (
-    <div ref={rootRef} className="pv-root pv-theme-10 min-h-screen relative overflow-x-hidden w-full">
-      <ThreeStage sceneKind="iridescent-pearl-cosmos" intensity={1.15} />
+    <div ref={rootRef} className="pv-root pv-theme-10 min-h-screen w-full relative overflow-x-hidden">
+      <ThreeStage sceneKind="topographic-horizon" intensity={1.1} />
 
-      {/* 1. Slim Apple-style Top OS Menu Bar */}
-      <header className="sticky top-0 z-40 w-full bg-[#060913]/85 backdrop-blur-xl border-b border-white/10 px-4 sm:px-8 py-2.5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-5">
+      {/* 1. Ultra-Clean 48px Architectural Top Hairline Bar */}
+      <header className="sticky top-0 z-40 w-full h-12 bg-[#0A0B0E]/90 backdrop-blur-md border-b border-white/10 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-6">
           <div className="flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#6366F1] via-[#EC4899] to-[#38BDF8] text-white font-extrabold text-[11px] flex items-center justify-center">
-              AU
-            </span>
-            <span className="pv-display font-extrabold text-sm text-white">Audition OS</span>
+            <span className="w-2.5 h-2.5 bg-[#FF5C00]" />
+            <span className="pv-display text-sm font-extrabold tracking-tight text-white">AUDITION // 42.0</span>
           </div>
-          <nav className="hidden md:flex items-center gap-4 text-xs font-semibold text-slate-300">
-            <a href="#os-desktop" className="hover:text-white">Desktop OS</a>
-            <a href="#bento-suite" className="hover:text-white">Hệ sinh thái</a>
-            <a href="#app-store" className="hover:text-white">14 Apps</a>
-            <a href="#wallet" className="hover:text-white">Vcoin &amp; FAQ</a>
+          <nav className="hidden md:flex items-center gap-5 text-[11px] pv-mono uppercase tracking-wider text-[#9CA3AF]">
+            <a href="#stage" className="hover:text-white transition-colors">01. Stage</a>
+            <a href="#engines" className="hover:text-white transition-colors">02. Engines</a>
+            <a href="#directory" className="hover:text-white transition-colors">03. 14 Tools</a>
+            <a href="#shop" className="hover:text-white transition-colors">04. Vcoin &amp; FAQ</a>
           </nav>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <span className="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-1 rounded-full">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            {activePromo ? `PROMO +${activePromo.bonusPercent}% VC` : 'v42.0 READY'}
-          </span>
+          {activePromo && (
+            <span className="hidden lg:inline-block pv-mono text-[10px] text-[#FF5C00] border border-[#FF5C00]/40 px-2.5 py-0.5">
+              +{activePromo.bonusPercent}% VCOIN
+            </span>
+          )}
           {isAuthenticated ? (
-            <button type="button" onClick={onEnterStudio} className="pv-btn-3d px-4 py-1.5 rounded-full text-xs font-bold">
+            <button type="button" onClick={onEnterStudio} className="pv-btn-primary px-4 py-1.5 text-xs">
               Mở Studio →
             </button>
           ) : (
             <>
-              <button type="button" onClick={() => onLogin('login')} className="px-3.5 py-1.5 rounded-full bg-white/10 text-xs font-bold text-white hover:bg-white/15">
+              <button type="button" onClick={() => onLogin('login')} className="pv-btn-ghost px-3.5 py-1.5 text-xs font-semibold">
                 Đăng nhập
               </button>
-              <button type="button" onClick={() => onLogin('register')} className="pv-btn-3d px-4 py-1.5 rounded-full text-xs font-bold">
+              <button type="button" onClick={() => onLogin('register')} className="pv-btn-primary px-4 py-1.5 text-xs">
                 Đăng ký
               </button>
             </>
@@ -130,258 +96,235 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
         </div>
       </header>
 
-      <main className="relative z-10 w-full px-4 sm:px-8 lg:px-12 py-8 lg:py-12 space-y-20">
-        {/* 2. Interactive Spatial OS Desktop Hero (Full-Width Centered Statement + Live Switchable OS Window + Dock) */}
-        <section id="os-desktop" data-pv-animate className="w-full space-y-8">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-3 max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-mono font-bold">
-                SPATIAL CREATIVE OPERATING SYSTEM · AUDITION AI 42.0
+      <main className="relative z-10 w-full">
+        {/* 2. Full-Viewport Architectural Split Hero (55% / 45%) */}
+        <section id="stage" data-pv-animate className="w-full grid grid-cols-1 lg:grid-cols-12 border-b border-white/10">
+          {/* Left Editorial Column */}
+          <div className="lg:col-span-6 p-6 sm:p-10 lg:p-14 flex flex-col justify-between gap-10 border-b lg:border-b-0 lg:border-r border-white/10">
+            <div className="space-y-6">
+              <div className="pv-mono text-[11px] uppercase tracking-[0.2em] text-[#FF5C00]">
+                MONOLITH CREATIVE WORKBENCH · AUDITION AI
               </div>
-              <h1 className="pv-display text-4xl sm:text-5xl xl:text-6xl font-extrabold leading-[1.05] text-white">
-                Phòng thu 3D &amp; Video AI{' '}
-                <span className="bg-gradient-to-r from-[#818CF8] via-[#F472B6] to-[#38BDF8] bg-clip-text text-transparent">
-                  thế hệ hệ điều hành
-                </span>
+
+              <h1 className="pv-display text-4xl sm:text-6xl xl:text-[68px] font-extrabold leading-[0.98] tracking-tight text-white">
+                Xưởng sáng tạo ảnh 3D &amp; video Audition chuẩn 4K.
               </h1>
-            </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))}
-                className="pv-btn-3d px-6 py-3.5 rounded-full text-sm font-extrabold inline-flex items-center gap-2"
-              >
-                <PvIcon name="play" previewId="preview10" size={16} />
-                <span>{isAuthenticated ? 'Vào Không Gian Studio' : 'Khởi chạy Audition OS'}</span>
-              </button>
-            </div>
-          </div>
 
-          {/* Interactive Switchable OS Desktop Window */}
-          <div className="pv-os-window pv-prism-ring overflow-hidden">
-            {/* OS Window Titlebar with Interactive Tabs */}
-            <div className="border-b border-white/10 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 bg-slate-950/60">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-rose-400" />
-                <span className="w-3 h-3 rounded-full bg-amber-400" />
-                <span className="w-3 h-3 rounded-full bg-emerald-400" />
-                <span className="ml-2 text-xs font-mono font-bold text-slate-300">{activeWin.app}</span>
-              </div>
+              <p className="text-sm sm:text-base text-[#9CA3AF] leading-relaxed max-w-xl">
+                Dựng nhân vật đơn, Couple Mode, đội hình Squad 8 người, Đạo diễn kịch bản Video Claude 4.6 và Motion Control copy dance trong một giao diện kỹ thuật tối giản, chính xác.
+              </p>
 
-              <div className="flex flex-wrap gap-1.5">
-                {OS_WINDOWS.map((w, idx) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    onClick={() => switchWindow(idx)}
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all ${
-                      idx === activeWinIdx ? 'pv-btn-3d' : 'bg-white/5 text-slate-300 hover:bg-white/10'
-                    }`}
-                  >
-                    {w.app.replace('.app', '')}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Active Window Body */}
-            <div ref={windowStageRef} className="grid grid-cols-1 lg:grid-cols-12">
-              <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-6 border-b lg:border-b-0 lg:border-r border-white/10">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold text-indigo-300">{activeWin.subtitle}</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 text-[11px] font-mono font-bold">
-                      {activeWin.badge}
-                    </span>
-                  </div>
-                  <h2 className="pv-display text-2xl sm:text-3xl font-extrabold text-white">{activeWin.title}</h2>
-                  <p className="text-sm text-slate-300 leading-relaxed">{activeWin.desc}</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="grid grid-cols-3 gap-2.5">
-                    {activeWin.metrics.map((m) => (
-                      <div key={m.label} className="rounded-xl bg-white/5 border border-white/10 p-3">
-                        <div className="text-[10px] text-slate-400 font-mono">{m.label}</div>
-                        <div className="text-xs font-bold text-white mt-0.5">{m.val}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))}
-                    className="pv-btn-3d w-full py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider"
-                  >
-                    Mở {activeWin.app} Ngay →
-                  </button>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 relative bg-slate-950 min-h-[300px] sm:min-h-[380px]">
-                <img src={activeWin.image} alt={activeWin.title} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent" />
-                <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="px-3.5 py-2 rounded-xl bg-slate-950/80 backdrop-blur border border-white/10 text-xs text-white font-semibold">
-                    Render 4K · Khóa đặc trưng nhân vật Audition
-                  </div>
-                  <div className="px-3.5 py-2 rounded-xl bg-indigo-500/25 backdrop-blur border border-indigo-400/30 text-xs font-mono text-indigo-200 font-bold">
-                    Realtime Queue 24/7
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 3. Asymmetric Bento Showcase & Specs Collage */}
-        <section id="bento-suite" data-pv-animate className="w-full grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 pv-surface p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-mono text-pink-400 font-bold">COMMUNITY GALLERY</div>
-                <h2 className="pv-display text-2xl font-extrabold text-white">Tác phẩm nổi bật từ cộng đồng</h2>
-              </div>
-              <button type="button" onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))} className="text-xs font-bold text-indigo-300 hover:text-white">
-                Tạo ảnh ngay →
-              </button>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {showcase.slice(0, 4).map((item, idx) => (
-                <div key={`${item.author}-${idx}`} className="rounded-2xl overflow-hidden bg-slate-950 border border-white/10">
-                  <img src={item.url} alt={item.author} className="w-full aspect-[3/4] object-cover" loading="lazy" />
-                  <div className="px-2.5 py-2 text-[11px] font-bold text-indigo-300 truncate">{item.author}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5">
-            <div className="pv-surface p-6 flex flex-col justify-between gap-4">
-              <div className="text-xs font-mono text-sky-400 font-bold">WORKFLOW 4 BƯỚC</div>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                {[
-                  { n: '01', t: 'Chọn Studio App' },
-                  { n: '02', t: 'Tải ảnh & Pose' },
-                  { n: '03', t: 'Render Realtime' },
-                  { n: '04', t: 'Lưu ảnh 4K' },
-                ].map((s) => (
-                  <div key={s.n} className="rounded-xl bg-white/5 border border-white/10 p-3">
-                    <span className="font-mono text-indigo-400 font-bold">{s.n}</span>
-                    <div className="font-bold text-white mt-0.5">{s.t}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="pv-surface p-6 flex items-center justify-between gap-4 bg-gradient-to-r from-indigo-950/80 to-fuchsia-950/70">
-              <div>
-                <div className="text-xs font-mono text-emerald-300 font-bold">ĐẶT LÀM VIDEO DANCE</div>
-                <div className="pv-display text-lg font-extrabold text-white mt-1">Trả video trong 15–30 phút</div>
-                <div className="text-xs text-slate-300 mt-1">Cam kết 24h · Hoàn Vcoin tự động nếu lỗi</div>
-              </div>
-              <button
-                type="button"
-                onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))}
-                className="pv-btn-3d px-4 py-2.5 rounded-full text-xs font-bold shrink-0"
-              >
-                Xem mẫu
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. OS App Store Directory (Filterable) */}
-        <section id="app-store" data-pv-animate className="w-full space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <div className="text-xs font-mono text-indigo-400 font-bold">APP STORE // 14 MODULES</div>
-              <h2 className="pv-display text-2xl sm:text-3xl font-extrabold text-white">Tất cả ứng dụng trong Audition OS</h2>
-            </div>
-            <div className="pv-surface p-1 rounded-full flex flex-wrap gap-1">
-              {(['all', 'generation', 'video', 'editing'] as const).map((t) => (
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
-                  key={t}
                   type="button"
-                  onClick={() => setToolFilter(t)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold ${
-                    toolFilter === t ? 'pv-btn-3d' : 'text-slate-300 hover:text-white'
-                  }`}
+                  onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))}
+                  className="pv-btn-primary px-6 py-3.5 text-xs sm:text-sm uppercase tracking-wider inline-flex items-center gap-2.5"
                 >
-                  {t === 'all' ? 'Tất cả' : t === 'generation' ? 'Tạo Ảnh' : t === 'video' ? 'Video AI' : 'Chỉnh Sửa'}
+                  <span>{isAuthenticated ? 'Vào Studio Ngay' : 'Khởi chạy Studio'}</span>
+                  <PvIcon name="arrowRight" previewId="preview10" size={16} />
                 </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filteredTools.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))}
-                className="pv-surface pv-card-3d p-4 text-left flex items-start justify-between gap-3"
-              >
-                <div className="space-y-1">
-                  <div className="text-[10px] font-mono text-pink-400 font-bold">{f.engine}</div>
-                  <div className="pv-display text-sm font-bold text-white">{f.name.vi}</div>
-                  <div className="text-xs text-slate-400 line-clamp-2">{f.description.vi}</div>
-                </div>
-                <PvIcon name="arrowRight" previewId="preview10" size={16} className="text-indigo-400 shrink-0 mt-1" />
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* 5. Split Wallet & FAQ */}
-        <section id="wallet" data-pv-animate className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 pv-surface p-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-xs font-mono text-sky-400 font-bold">VCOIN SHOP · SEPAY QR 24/7</div>
-                <h2 className="pv-display text-2xl font-extrabold text-white">Bảng gói nạp tự động</h2>
+                <a href="#directory" className="pv-btn-ghost px-5 py-3.5 text-xs sm:text-sm font-semibold">
+                  Xem 14 công cụ
+                </a>
               </div>
-              <span className="text-xs text-emerald-300 font-semibold">Cộng Vcoin tức thì</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {packages.slice(0, 8).map((pkg: any) => {
-                const vcoinAmount = pkg.vcoin ?? pkg.credits ?? 0;
-                const vndPrice = pkg.price ?? pkg.price_vnd ?? 0;
+
+            {/* Bottom 3-Column Technical Telemetry Strip */}
+            <div className="grid grid-cols-3 border-t border-white/10 pt-6 gap-4 pv-mono">
+              <div>
+                <div className="text-xl sm:text-2xl font-bold text-white">14</div>
+                <div className="text-[10px] text-[#6B7280] uppercase mt-0.5">AI Studio Apps</div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-bold text-[#FF5C00]">4K</div>
+                <div className="text-[10px] text-[#6B7280] uppercase mt-0.5">UHD Render</div>
+              </div>
+              <div>
+                <div className="text-xl sm:text-2xl font-bold text-white">24/7</div>
+                <div className="text-[10px] text-[#6B7280] uppercase mt-0.5">SePay Auto QR</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Interactive Filmstrip Frame Switcher */}
+          <div className="lg:col-span-6 p-6 sm:p-10 flex flex-col justify-between gap-5 bg-[#0D0E12]/70">
+            <div ref={reelRef} className="relative aspect-[16/10] w-full overflow-hidden border border-white/10 bg-[#07080A]">
+              <img src={reel.image} alt={reel.title} className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B0E] via-transparent to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-4">
+                <div>
+                  <span className="pv-mono text-[10px] text-[#FF5C00] uppercase font-bold">{reel.code} // {reel.tag}</span>
+                  <div className="pv-display text-lg sm:text-xl font-bold text-white mt-0.5">{reel.title}</div>
+                  <div className="pv-mono text-[11px] text-[#9CA3AF] mt-0.5">{reel.specs}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Clickable 4-Reel Filmstrip Selector */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {FILMSTRIP_REELS.map((item, idx) => {
+                const active = idx === reelIdx;
                 return (
                   <button
-                    key={pkg.id}
+                    key={item.code}
                     type="button"
-                    onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))}
-                    className="rounded-2xl bg-white/5 border border-white/10 hover:border-indigo-400 p-3.5 text-left transition-all"
+                    onClick={() => {
+                      setReelIdx(idx);
+                      requestAnimationFrame(() => animateModuleSwitch(reelRef.current, 'monolith-precision'));
+                    }}
+                    className={`p-3 text-left border transition-colors ${
+                      active
+                        ? 'border-[#FF5C00] bg-[#181B23]'
+                        : 'border-white/10 bg-[#12141A] hover:border-white/25'
+                    }`}
                   >
-                    <div className="pv-display text-lg font-extrabold text-indigo-300">
-                      {Number(vcoinAmount).toLocaleString('vi-VN')} VC
+                    <div className={`pv-mono text-[10px] font-bold ${active ? 'text-[#FF5C00]' : 'text-[#6B7280]'}`}>
+                      {item.code}
                     </div>
-                    <div className="text-xs font-mono text-slate-300 mt-1">
-                      {Number(vndPrice).toLocaleString('vi-VN')}đ
-                    </div>
+                    <div className="text-xs font-bold text-white mt-1 truncate">{item.tag}</div>
                   </button>
                 );
               })}
             </div>
           </div>
+        </section>
 
-          <div className="lg:col-span-5 pv-surface p-6 space-y-3">
-            <div className="text-xs font-mono text-pink-400 font-bold">FAQ</div>
-            <h2 className="pv-display text-2xl font-extrabold text-white">Câu hỏi thường gặp</h2>
-            <div className="space-y-2">
+        {/* 3. Architectural 4-Column Engine Specification Strip */}
+        <section id="engines" data-pv-animate className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-b border-white/10">
+          {[
+            { code: 'ENG-01', title: 'Ảnh 3D Đơn & Squad 8', desc: 'GPT Image 2.5/2.6 & Nano Banana Pro. Giữ nét khuôn mặt & trang phục từ ảnh game.', price: 'Từ 5 Vcoin' },
+            { code: 'ENG-02', title: 'Video AI & Đạo Diễn', desc: 'Grok, Seedance 1080P, Kling AI tích hợp viết kịch bản Claude Sonnet 4.6.', price: 'Từ 15 Vcoin' },
+            { code: 'ENG-03', title: 'Motion Control Dance', desc: 'Sao chép chuyển động từ video TikTok (<30s) hoặc đặt làm trả trong 15–30 phút.', price: '3–25 Vcoin' },
+            { code: 'ENG-04', title: 'Hậu Kỳ & Làm Nét 4K', desc: 'Chỉnh sửa ảnh bằng câu lệnh, tách nền sạch và nâng cấp ảnh mờ lên 4K.', price: '3–5 Vcoin' },
+          ].map((eng, idx) => (
+            <div key={eng.code} className={`p-6 sm:p-8 space-y-3 ${idx < 3 ? 'border-b lg:border-b-0 lg:border-r border-white/10' : ''}`}>
+              <div className="flex items-center justify-between pv-mono text-[11px]">
+                <span className="text-[#FF5C00] font-bold">{eng.code}</span>
+                <span className="text-[#9CA3AF]">{eng.price}</span>
+              </div>
+              <h2 className="pv-display text-xl font-bold text-white">{eng.title}</h2>
+              <p className="text-xs text-[#9CA3AF] leading-relaxed">{eng.desc}</p>
+            </div>
+          ))}
+        </section>
+
+        {/* 4. Edge-to-Edge Community Filmstrip */}
+        <section data-pv-animate className="w-full px-6 sm:px-10 py-12 border-b border-white/10 space-y-6">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <div className="pv-mono text-[11px] text-[#FF5C00] uppercase">AI SHOWCASE</div>
+              <h2 className="pv-display text-2xl sm:text-3xl font-extrabold text-white mt-1">Tác phẩm từ cộng đồng</h2>
+            </div>
+            <button type="button" onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))} className="pv-mono text-xs text-white hover:text-[#FF5C00]">
+              MỞ STUDIO →
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {showcase.slice(0, 4).map((item, idx) => (
+              <div key={`${item.author}-${idx}`} className="border border-white/10 bg-[#12141A]">
+                <img src={item.url} alt={item.author} className="w-full aspect-[3/4] object-cover" loading="lazy" />
+                <div className="px-3 py-2.5 pv-mono text-[11px] text-[#9CA3AF] border-t border-white/10 truncate">{item.author}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 5. Filterable 14-Tool Directory */}
+        <section id="directory" data-pv-animate className="w-full px-6 sm:px-10 py-12 border-b border-white/10 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="pv-mono text-[11px] text-[#FF5C00] uppercase">SYSTEM MODULES ({filteredTools.length})</div>
+              <h2 className="pv-display text-2xl sm:text-3xl font-extrabold text-white mt-1">Danh mục 14 công cụ</h2>
+            </div>
+            <div className="flex flex-wrap gap-1.5 pv-mono text-xs">
+              {(['all', 'generation', 'video', 'editing'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setToolFilter(t)}
+                  className={`px-3.5 py-1.5 border ${
+                    toolFilter === t ? 'bg-[#F4F4F6] text-[#0A0B0E] border-white font-bold' : 'border-white/15 text-[#9CA3AF] hover:text-white'
+                  }`}
+                >
+                  {t === 'all' ? 'ALL' : t.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            {filteredTools.map((f, i) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))}
+                className="pv-panel pv-panel-interactive p-4 text-left flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between pv-mono text-[10px]">
+                    <span className="text-[#FF5C00] font-bold">M-{String(i + 1).padStart(2, '0')}</span>
+                    <span className="text-[#9CA3AF]">{f.engine}</span>
+                  </div>
+                  <div className="pv-display text-sm font-bold text-white">{f.name.vi}</div>
+                  <div className="text-xs text-[#9CA3AF] line-clamp-2">{f.description.vi}</div>
+                </div>
+                <div className="pv-mono text-[11px] text-white/70">KHỞI CHẠY →</div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* 6. Precision Vcoin Shop & FAQ Split */}
+        <section id="shop" data-pv-animate className="w-full grid grid-cols-1 lg:grid-cols-12 border-b border-white/10">
+          <div className="lg:col-span-6 p-6 sm:p-10 border-b lg:border-b-0 lg:border-r border-white/10 space-y-5">
+            <div>
+              <div className="pv-mono text-[11px] text-[#FF5C00] uppercase">SEPAY QR 24/7</div>
+              <h2 className="pv-display text-2xl sm:text-3xl font-extrabold text-white mt-1">Bảng gói Vcoin</h2>
+            </div>
+            <div className="divide-y divide-white/10 border border-white/10 bg-[#12141A]">
+              {packages.slice(0, 8).map((pkg: any) => {
+                const vcoinAmount = pkg.vcoin ?? pkg.credits ?? 0;
+                const vndPrice = pkg.price ?? pkg.price_vnd ?? 0;
+                return (
+                  <div key={pkg.id} className="px-4 py-3 flex items-center justify-between gap-4">
+                    <div className="pv-mono text-sm font-bold text-white">
+                      {Number(vcoinAmount).toLocaleString('vi-VN')} Vcoin
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="pv-mono text-xs text-[#9CA3AF]">{Number(vndPrice).toLocaleString('vi-VN')}đ</span>
+                      <button
+                        type="button"
+                        onClick={() => (isAuthenticated ? onEnterStudio() : onLogin('login'))}
+                        className="pv-btn-ghost px-3 py-1 text-xs font-bold text-white"
+                      >
+                        Nạp
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 p-6 sm:p-10 space-y-5">
+            <div>
+              <div className="pv-mono text-[11px] text-[#FF5C00] uppercase">DOCUMENTATION</div>
+              <h2 className="pv-display text-2xl sm:text-3xl font-extrabold text-white mt-1">Câu hỏi thường gặp</h2>
+            </div>
+            <div className="divide-y divide-white/10 border border-white/10 bg-[#12141A]">
               {FAQ_ITEMS.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
-                  <div key={item.q} className="rounded-xl bg-white/5 border border-white/10 px-4 py-3">
+                  <div key={item.q} className="px-5 py-4">
                     <button
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="w-full text-left font-bold text-xs sm:text-sm text-white flex items-center justify-between gap-3"
+                      className="w-full text-left font-bold text-sm text-white flex items-center justify-between gap-3"
                     >
                       <span>{item.q}</span>
-                      <PvIcon name="chevronDown" previewId="preview10" size={16} className={isOpen ? 'rotate-180 text-indigo-400' : ''} />
+                      <span className="pv-mono text-[#FF5C00]">{isOpen ? '−' : '+'}</span>
                     </button>
-                    {isOpen && <p className="text-xs text-slate-300 pt-2 leading-relaxed">{item.a}</p>}
+                    {isOpen && <p className="text-xs text-[#9CA3AF] pt-2.5 leading-relaxed">{item.a}</p>}
                   </div>
                 );
               })}
@@ -390,9 +333,9 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
         </section>
       </main>
 
-      <footer className="relative z-10 w-full border-t border-white/10 bg-slate-950/70 px-4 sm:px-8 lg:px-12 py-6 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <span className="font-bold text-white">{APP_CONFIG.app.name} — {APP_CONFIG.app.copyright}</span>
-        <span>Audition Spatial OS · SePay QR 24/7</span>
+      <footer className="relative z-10 w-full px-6 sm:px-10 py-6 text-xs text-[#6B7280] flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#0A0B0E]">
+        <span className="font-semibold text-white">{APP_CONFIG.app.name} — {APP_CONFIG.app.copyright}</span>
+        <span className="pv-mono">MONOLITH STUDIO OS · SEPAY QR 24/7</span>
       </footer>
     </div>
   );

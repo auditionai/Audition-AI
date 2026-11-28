@@ -6,7 +6,7 @@ const isReducedMotion = () =>
   window.matchMedia &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function animatePageEntrance(container: HTMLElement | null, _preset: MotionPresetKind = 'pearl-elastic') {
+export function animatePageEntrance(container: HTMLElement | null, _preset: MotionPresetKind = 'monolith-precision') {
   if (!container || isReducedMotion()) return;
   const ctx = gsap.context(() => {
     gsap.fromTo(
@@ -35,7 +35,7 @@ export function animatePageEntrance(container: HTMLElement | null, _preset: Moti
   return () => ctx.revert();
 }
 
-export function animateModuleSwitch(container: HTMLElement | null, _preset: MotionPresetKind = 'pearl-elastic') {
+export function animateModuleSwitch(container: HTMLElement | null, _preset: MotionPresetKind = 'monolith-precision') {
   if (!container || isReducedMotion()) return;
   gsap.fromTo(
     container,
@@ -44,7 +44,7 @@ export function animateModuleSwitch(container: HTMLElement | null, _preset: Moti
   );
 }
 
-export function animateModalPop(element: HTMLElement | null, _preset: MotionPresetKind = 'pearl-elastic') {
+export function animateModalPop(element: HTMLElement | null, _preset: MotionPresetKind = 'monolith-precision') {
   if (!element || isReducedMotion()) return;
   gsap.fromTo(
     element,
@@ -55,7 +55,7 @@ export function animateModalPop(element: HTMLElement | null, _preset: MotionPres
 
 export function animateAuthFormSwap(
   panel: HTMLElement | null,
-  _kind: AuthTransitionKind = 'prism-refract',
+  _kind: AuthTransitionKind = 'shutter-slide',
   direction: 1 | -1 = 1
 ) {
   if (!panel || isReducedMotion()) return;
@@ -66,7 +66,7 @@ export function animateAuthFormSwap(
   );
 }
 
-export function triggerClickRipple(event: React.MouseEvent<HTMLElement>, accentColor = '#6366F1') {
+export function triggerClickRipple(event: React.MouseEvent<HTMLElement>, accentColor = '#FF5C00') {
   if (isReducedMotion()) return;
   const target = event.currentTarget;
   const rect = target.getBoundingClientRect();

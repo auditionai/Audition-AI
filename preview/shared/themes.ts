@@ -1,10 +1,10 @@
 export type PreviewId = 'preview10';
 
-export type ThreeSceneKind = 'iridescent-pearl-cosmos';
+export type ThreeSceneKind = 'topographic-horizon';
 
-export type MotionPresetKind = 'pearl-elastic';
+export type MotionPresetKind = 'monolith-precision';
 
-export type AuthTransitionKind = 'prism-refract';
+export type AuthTransitionKind = 'shutter-slide';
 
 export interface PreviewThemeMeta {
   id: PreviewId;
@@ -12,7 +12,7 @@ export interface PreviewThemeMeta {
   name: string;
   tagline: string;
   mode: 'light' | 'dark';
-  layoutKind: 'pearl-island';
+  layoutKind: 'monolith-os';
   threeScene: ThreeSceneKind;
   motionPreset: MotionPresetKind;
   authTransition: AuthTransitionKind;
@@ -31,23 +31,23 @@ export const PREVIEW_THEMES: Record<PreviewId, PreviewThemeMeta> = {
   preview10: {
     id: 'preview10',
     number: 10,
-    name: 'Iridescent Pearl 3D Studio',
-    tagline: 'Ngọc trai ánh sắc 3D · Đẳng cấp tương lai & Trải rộng toàn màn hình',
+    name: 'Monolith Studio OS',
+    tagline: 'Kiến trúc Carbon tối giản · Chính xác & Độc bản',
     mode: 'dark',
-    layoutKind: 'pearl-island',
-    threeScene: 'iridescent-pearl-cosmos',
-    motionPreset: 'pearl-elastic',
-    authTransition: 'prism-refract',
+    layoutKind: 'monolith-os',
+    threeScene: 'topographic-horizon',
+    motionPreset: 'monolith-precision',
+    authTransition: 'shutter-slide',
     fontsUrl:
-      'https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap',
-    fontDisplay: '"Sora", system-ui, sans-serif',
-    fontBody: '"Nunito Sans", system-ui, sans-serif',
+      'https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap',
+    fontDisplay: '"Syne", "Plus Jakarta Sans", sans-serif',
+    fontBody: '"Plus Jakarta Sans", system-ui, sans-serif',
     fontMono: '"JetBrains Mono", monospace',
-    accent: '#6366F1',
-    accentSecondary: '#EC4899',
-    bgPrimary: '#060913',
-    bgSurface: 'rgba(15, 23, 42, 0.78)',
-    textPrimary: '#F8FAFC',
+    accent: '#FF5C00',
+    accentSecondary: '#FFFFFF',
+    bgPrimary: '#0A0B0E',
+    bgSurface: '#12141A',
+    textPrimary: '#F4F4F6',
   },
 };
 

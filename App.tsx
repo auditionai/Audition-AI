@@ -186,6 +186,7 @@ function AppContent() {
   const [theme, setTheme] = useState<Theme>('light');
   const [currentView, setCurrentView] = useState<ViewId>('home');
   const [selectedFeature, setSelectedFeature] = useState<Feature | null>(null);
+  const [routePathname, setRoutePathname] = useState(() => window.location.pathname);
   
   // State for Payment Flow
   const [pendingTransaction, setPendingTransaction] = useState<any>(null);
@@ -249,6 +250,7 @@ function AppContent() {
   }, []);
 
   const applyDesktopRouteFromLocation = useCallback(() => {
+    setRoutePathname(window.location.pathname);
     const resolved = resolveDesktopRoute();
     setCurrentView(resolved.view);
     if (resolved.feature) {
@@ -657,6 +659,8 @@ function AppContent() {
   };
 
   const navigateToLogin = () => {
+    if (isAuthPath(window.location.pathname)) return;
+
     const currentPath = `${window.location.pathname}${window.location.search}`;
     const next = isLandingPath(window.location.pathname) ? '/home' : currentPath;
     window.history.pushState({}, '', `/login?next=${encodeURIComponent(next)}`);
@@ -673,11 +677,11 @@ function AppContent() {
     applyDesktopRouteFromLocation();
   };
 
-  if (isAuthPath(window.location.pathname)) {
-    return <Auth initialMode={normalizeDesktopPathname(window.location.pathname) === '/register' ? 'register' : 'login'} onAuthenticated={completeAuthentication} />;
+  if (isAuthPath(routePathname)) {
+    return <Auth initialMode={normalizeDesktopPathname(routePathname) === '/register' ? 'register' : 'login'} onAuthenticated={completeAuthentication} />;
   }
 
-  if (isLandingPath(window.location.pathname)) {
+  if (isLandingPath(routePathname)) {
     return <Landing onLogin={navigateToLogin} />;
   }
 

@@ -4,10 +4,8 @@ import { AppTour } from '../../components/AppTour';
 import { useNotification } from '../../components/NotificationSystem';
 import { Icons } from '../../components/Icons';
 import { APP_CONFIG } from '../../constants';
-import { PreviewAuth } from './PreviewAuth';
-import { PreviewHome } from './PreviewHome';
-import { PreviewLanding } from './PreviewLanding';
-import { PreviewShell } from './PreviewShell';
+import { Feature, ViewId } from '../../types';
+import { type FeatureMaintenanceConfig } from '../../services/economyService';
 import { PREVIEW_THEMES, PreviewId } from './themes';
 import { dismissSystemAnnouncement, usePreviewApp } from './usePreviewApp';
 import './PreviewThemeBase.css';
@@ -32,8 +30,47 @@ const ManualPaymentGateway = lazy(() =>
   import('../../views/ManualPaymentGateway').then((m) => ({ default: m.ManualPaymentGateway }))
 );
 
+export interface PreviewLandingComponentProps {
+  isAuthenticated: boolean;
+  onEnterStudio: () => void;
+  onLogin: (mode?: 'login' | 'register') => void;
+}
+
+export interface PreviewAuthComponentProps {
+  initialMode: 'login' | 'register';
+  onAuthenticated: () => void;
+  onBackToLanding: () => void;
+}
+
+export interface PreviewShellComponentProps {
+  currentView: ViewId;
+  selectedFeature: Feature | null;
+  isAuthenticated: boolean;
+  userRole: 'user' | 'admin';
+  showCheckin: boolean;
+  setShowCheckin: (v: boolean) => void;
+  onNavigate: (view: ViewId) => void;
+  onLogin: (mode?: 'login' | 'register') => void;
+  onLogout: () => void | Promise<void>;
+  onBackToLanding: () => void;
+  children: React.ReactNode;
+}
+
+export interface PreviewHomeComponentProps {
+  onSelectFeature: (feature: Feature) => void;
+  onNavigate: (view: ViewId) => void;
+  onOpenCheckin: () => void;
+  isMaintenance?: boolean;
+  maintenanceMessage?: string;
+  featureMaintenance?: FeatureMaintenanceConfig | null;
+}
+
 interface PreviewInstanceProps {
   previewId: PreviewId;
+  LandingComponent: React.ComponentType<PreviewLandingComponentProps>;
+  AuthComponent: React.ComponentType<PreviewAuthComponentProps>;
+  ShellComponent: React.ComponentType<PreviewShellComponentProps>;
+  HomeComponent: React.ComponentType<PreviewHomeComponentProps>;
 }
 
 const WorkspaceFallback = () => (
@@ -42,12 +79,17 @@ const WorkspaceFallback = () => (
   </div>
 );
 
-export const PreviewInstance: React.FC<PreviewInstanceProps> = ({ previewId }) => {
+export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
+  previewId,
+  LandingComponent,
+  AuthComponent,
+  ShellComponent,
+  HomeComponent,
+}) => {
   const theme = PREVIEW_THEMES[previewId];
   const { notify } = useNotification();
   const app = usePreviewApp(previewId);
 
-  // Dynamically load preview's Google Fonts & sync dark/light class for Tailwind dark: utilities
   useEffect(() => {
     const linkId = `pv-font-${previewId}`;
     if (!document.getElementById(linkId)) {
@@ -73,8 +115,7 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({ previewId }) =
 
   if (app.isAuthRoute) {
     return (
-      <PreviewAuth
-        previewId={previewId}
+      <AuthComponent
         initialMode={app.subPath === '/register' ? 'register' : 'login'}
         onAuthenticated={app.completeAuthentication}
         onBackToLanding={app.navigateToLanding}
@@ -84,8 +125,7 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({ previewId }) =
 
   if (app.isLandingRoute) {
     return (
-      <PreviewLanding
-        previewId={previewId}
+      <LandingComponent
         isAuthenticated={app.isAuthenticated}
         onEnterStudio={() => app.handleNavigate('home')}
         onLogin={app.navigateToLogin}
@@ -97,8 +137,7 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({ previewId }) =
     switch (app.currentView) {
       case 'home':
         return (
-          <PreviewHome
-            previewId={previewId}
+          <HomeComponent
             onSelectFeature={app.handleSelectFeature}
             onNavigate={app.handleNavigate}
             onOpenCheckin={() => app.setShowCheckin(true)}
@@ -157,8 +196,7 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({ previewId }) =
   };
 
   return (
-    <PreviewShell
-      previewId={previewId}
+    <ShellComponent
       currentView={app.currentView}
       selectedFeature={app.selectedFeature}
       isAuthenticated={app.isAuthenticated}
@@ -231,6 +269,6 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({ previewId }) =
         featureId={app.currentView === 'tool_workspace' ? app.selectedFeature?.id : undefined}
         disabled={!app.isAuthenticated || app.currentView === 'admin'}
       />
-    </PreviewShell>
+    </ShellComponent>
   );
 };

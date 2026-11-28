@@ -704,10 +704,10 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
         {workspaceTab === 'templates' ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
             {[
-              { title: 'Sân khấu Neon Audition', model: 'GPT IMAGE 2', img: '/assets/audition-characters/desktop-hero-squad-v2.webp' },
-              { title: 'Couple Mode Lãng Mạn', model: 'GPT 2.6 FLARE', img: '/assets/audition-characters/desktop-hero-couple-v2.webp' },
-              { title: 'Crew Hip-Hop Street', model: 'NANO BANANA PRO', img: '/assets/audition-characters/desktop-hero-crew.webp' },
-              { title: 'Studio Portrait 4K', model: 'GPT 2.6 SUNBURST', img: '/assets/audition-characters/auth-login-dark.webp' },
+              { title: 'Chân dung Studio ánh sáng mềm', model: 'NANO BANANA 2.1', img: 'https://tramsangtao.com/latest-model/nano-banana-2.1/hero-portrait.webp' },
+              { title: 'Ảnh sản phẩm chuyên nghiệp', model: 'GPT IMAGE 2', img: 'https://cdn.tramsangtao.com/tools/covers/tao-anh-san-pham-after.png?v=1775206619' },
+              { title: 'Thời trang Lookbook 4K', model: 'SEEDREAM 5 PRO', img: 'https://tramsangtao.com/hero/hero-card-tryon.webp' },
+              { title: 'Tạo nền sản phẩm tự nhiên', model: 'FLUX PRO', img: 'https://cdn.tramsangtao.com/tools/covers/tao-nen-san-pham-after.png?v=1775206619' },
             ].map((tpl) => (
               <button
                 key={tpl.title}

@@ -82,10 +82,14 @@ export const Preview10Auth: React.FC<PreviewAuthComponentProps> = ({
       {/* Left 58% Cinematic Showcase Card (Desktop only — matching tramsangtao.com/login) */}
       <div className="hidden lg:block lg:w-[58%] p-5">
         <div className="relative w-full h-full min-h-[640px] rounded-3xl overflow-hidden bg-[#0f1318] shadow-2xl">
-          <img
-            src="/assets/audition-characters/desktop-hero-squad-v2.webp"
-            alt="Audition AI Studio"
-            className="w-full h-full object-cover opacity-85"
+          <video
+            src="https://tramsangtao.com/video-studio/seedance-demo.mp4"
+            poster="https://tramsangtao.com/video-studio/seedance-demo-poster.webp"
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="w-full h-full object-cover opacity-90"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#080b10] via-[#080b10]/25 to-[#080b10]/45" />
 

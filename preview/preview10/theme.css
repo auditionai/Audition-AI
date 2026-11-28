@@ -1,34 +1,33 @@
 /* ==========================================================================
-   Preview 10: Audition Spatial OS 2.0 — 3D Pearl & Obsidian Glass System
+   Preview 10: Audition Spatial OS 3.0 — Deep Obsidian & Luminous Pearl Glass
    ========================================================================== */
 
 .pv-theme-10 {
-  --pv-bg: #EEF2FA;
-  --pv-surface: rgba(255, 255, 255, 0.84);
-  --pv-surface-strong: rgba(255, 255, 255, 0.94);
-  --pv-os-dark: rgba(15, 23, 42, 0.92);
-  --pv-subcard: rgba(99, 102, 241, 0.06);
-  --pv-border: rgba(99, 102, 241, 0.18);
-  --pv-text: #0F172A;
-  --pv-muted: #475569;
+  --pv-bg: #060913;
+  --pv-surface: rgba(15, 23, 42, 0.78);
+  --pv-surface-elevated: rgba(22, 32, 56, 0.88);
+  --pv-subcard: rgba(255, 255, 255, 0.045);
+  --pv-border: rgba(148, 163, 184, 0.16);
+  --pv-border-strong: rgba(129, 140, 248, 0.38);
+  --pv-text: #F8FAFC;
+  --pv-muted: #94A3B8;
   --pv-accent: #6366F1;
   --pv-accent-2: #EC4899;
-  --pv-accent-3: #0EA5E9;
-  --pv-radius: 24px;
+  --pv-accent-3: #38BDF8;
+  --pv-radius: 22px;
   --pv-radius-sm: 14px;
   --pv-shadow:
-    0 24px 56px -22px rgba(79, 70, 229, 0.25),
-    0 6px 18px -6px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    0 24px 60px -20px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --pv-font-display: 'Sora', system-ui, sans-serif;
   --pv-font-body: 'Nunito Sans', system-ui, sans-serif;
   --pv-font-mono: 'JetBrains Mono', monospace;
 
   background-color: var(--pv-bg);
   background-image:
-    radial-gradient(circle at 8% 8%, rgba(99, 102, 241, 0.16), transparent 36%),
-    radial-gradient(circle at 92% 14%, rgba(236, 72, 153, 0.14), transparent 38%),
-    radial-gradient(circle at 50% 92%, rgba(14, 165, 233, 0.14), transparent 42%);
+    radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.18), transparent 36%),
+    radial-gradient(circle at 88% 16%, rgba(236, 72, 153, 0.15), transparent 38%),
+    radial-gradient(circle at 50% 92%, rgba(56, 189, 248, 0.12), transparent 42%);
   color: var(--pv-text);
   font-family: var(--pv-font-body);
 }
@@ -46,58 +45,51 @@
   -webkit-backdrop-filter: blur(24px) saturate(160%);
 }
 
-/* Spatial OS App Window Chrome */
 .pv-theme-10 .pv-os-window {
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(99, 102, 241, 0.22);
-  border-radius: 28px;
+  background: var(--pv-surface-elevated);
+  border: 1px solid var(--pv-border-strong);
+  border-radius: 26px;
   box-shadow:
-    0 32px 72px -24px rgba(15, 23, 42, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    0 32px 72px -24px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(26px) saturate(165%);
   -webkit-backdrop-filter: blur(26px) saturate(165%);
 }
 
-/* 3D Perspective Card Lift */
 .pv-theme-10 .pv-card-3d {
   transition:
-    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.25s ease;
-  transform-style: preserve-3d;
 }
 
 .pv-theme-10 .pv-card-3d:hover {
-  transform: translateY(-6px) scale(1.012);
-  border-color: rgba(236, 72, 153, 0.48);
+  transform: translateY(-4px);
+  border-color: rgba(236, 72, 153, 0.5);
   box-shadow:
-    0 30px 64px -20px rgba(99, 102, 241, 0.34),
-    0 12px 28px -10px rgba(236, 72, 153, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+    0 28px 60px -20px rgba(99, 102, 241, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-/* 3D Tactile Gradient Button */
 .pv-theme-10 .pv-btn-3d {
   position: relative;
   overflow: hidden;
   background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 48%, #EC4899 100%);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow:
-    0 14px 28px -10px rgba(99, 102, 241, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.48),
-    inset 0 -3px 0 rgba(49, 46, 129, 0.34);
+    0 12px 28px -10px rgba(99, 102, 241, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
   cursor: pointer;
 }
 
 .pv-theme-10 .pv-btn-3d:hover {
   transform: translateY(-2px);
-  filter: brightness(1.06);
+  filter: brightness(1.08);
   box-shadow:
-    0 18px 36px -10px rgba(236, 72, 153, 0.52),
-    inset 0 1px 0 rgba(255, 255, 255, 0.58),
-    inset 0 -3px 0 rgba(49, 46, 129, 0.38);
+    0 16px 34px -10px rgba(236, 72, 153, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .pv-theme-10 .pv-btn-3d:active {
@@ -113,36 +105,32 @@
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  padding: 1.5px;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.6), rgba(236, 72, 153, 0.55), rgba(14, 165, 233, 0.55));
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.65), rgba(236, 72, 153, 0.55), rgba(56, 189, 248, 0.55));
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
 
-/* Spatial OS Dock Item Hover Magnification */
 .pv-theme-10 .pv-dock-item {
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
 }
 
 .pv-theme-10 .pv-dock-item:hover {
-  transform: translateY(-3px) scale(1.06);
+  transform: translateX(3px);
 }
 
-/* ==========================================================================
-   Spatial OS Transformation for Embedded Studios & App Views (Image, Video,
-   Editing, Gallery, TopUp, DanceVideoOrders, PromptLibrary, Settings, Admin)
-   ========================================================================== */
-
+/* Embedded legacy views (Admin, Gallery, TopUp, DanceVideoOrders, EditingTool, etc.) */
 .pv-theme-10 .pv-workspace {
   width: 100%;
+  position: relative;
+  z-index: 10;
   border-radius: 26px;
-  background: linear-gradient(160deg, rgba(15, 23, 42, 0.94) 0%, rgba(23, 27, 46, 0.96) 100%);
-  border: 1px solid rgba(129, 140, 248, 0.28);
-  box-shadow:
-    0 32px 72px -24px rgba(15, 23, 42, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: rgba(10, 15, 30, 0.96);
+  border: 1px solid var(--pv-border-strong);
+  box-shadow: var(--pv-shadow);
+  backdrop-filter: blur(22px);
   color: #F8FAFC;
   padding: 1.25rem;
   overflow-x: hidden;
@@ -150,40 +138,16 @@
 
 @media (min-width: 768px) {
   .pv-theme-10 .pv-workspace {
-    padding: 1.75rem;
+    padding: 1.5rem;
   }
 }
 
 .pv-theme-10 .pv-workspace .neu-card,
 .pv-theme-10 .pv-workspace .studio-card {
   background: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(129, 140, 248, 0.2) !important;
-  border-radius: 22px !important;
-  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-  backdrop-filter: blur(16px);
-}
-
-/* Ensure light-mode utility classes inside dark Spatial OS App Window remain high-contrast */
-.pv-theme-10 .pv-workspace .text-slate-900,
-.pv-theme-10 .pv-workspace .text-slate-800,
-.pv-theme-10 .pv-workspace .text-gray-900,
-.pv-theme-10 .pv-workspace .text-gray-800,
-.pv-theme-10 .pv-workspace .text-zinc-900 {
-  color: #F8FAFC !important;
-}
-
-.pv-theme-10 .pv-workspace .text-slate-700,
-.pv-theme-10 .pv-workspace .text-slate-600,
-.pv-theme-10 .pv-workspace .text-gray-700,
-.pv-theme-10 .pv-workspace .text-gray-600 {
-  color: #CBD5E1 !important;
-}
-
-.pv-theme-10 .pv-workspace .bg-white,
-.pv-theme-10 .pv-workspace .bg-slate-50,
-.pv-theme-10 .pv-workspace .bg-gray-50 {
-  background-color: rgba(255, 255, 255, 0.06) !important;
-  color: #F8FAFC !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.5) !important;
 }
 
 .pv-theme-10 .pv-workspace ::-webkit-scrollbar {
@@ -192,7 +156,7 @@
 }
 
 .pv-theme-10 .pv-workspace ::-webkit-scrollbar-thumb {
-  background: rgba(129, 140, 248, 0.4);
+  background: rgba(129, 140, 248, 0.45);
   border-radius: 9999px;
 }
 

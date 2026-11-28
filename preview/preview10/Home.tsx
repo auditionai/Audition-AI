@@ -28,8 +28,8 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
   return (
     <div className="w-full space-y-6">
       {isMaintenance && (
-        <div className="pv-surface p-4 border-l-4 border-amber-500 flex items-center gap-3 text-sm font-semibold">
-          <PvIcon name="activity" previewId="preview10" size={18} className="text-amber-500" />
+        <div className="pv-surface p-4 border-l-4 border-amber-400 flex items-center gap-3 text-sm font-semibold text-amber-200">
+          <PvIcon name="activity" previewId="preview10" size={18} className="text-amber-400" />
           <span>{maintenanceMessage || 'Hệ thống đang bảo trì một số tính năng.'}</span>
         </div>
       )}
@@ -39,18 +39,18 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
         <div className="xl:col-span-8 pv-os-window pv-prism-ring p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-indigo-50 text-[#6366F1] text-[11px] font-mono font-bold">
+              <span className="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-[11px] font-mono font-bold">
                 {slide.eyebrow}
               </span>
-              <span className="text-xs font-mono text-[#64748B]">{slideIdx + 1}/{HERO_SLIDES.length}</span>
+              <span className="text-xs font-mono text-slate-400">{slideIdx + 1}/{HERO_SLIDES.length}</span>
             </div>
-            <h1 className="pv-display text-2xl sm:text-4xl xl:text-5xl font-extrabold leading-tight">
+            <h1 className="pv-display text-2xl sm:text-4xl xl:text-5xl font-extrabold leading-tight text-white">
               {slide.title}{' '}
-              <span className="bg-gradient-to-r from-[#6366F1] to-[#EC4899] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#818CF8] to-[#F472B6] bg-clip-text text-transparent">
                 {slide.highlight}
               </span>
             </h1>
-            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">{slide.description}</p>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{slide.description}</p>
             <div className="flex flex-wrap gap-2.5 pt-1">
               <button
                 type="button"
@@ -63,14 +63,14 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('prompt_library')}
-                className="px-4 py-2.5 rounded-full bg-white border border-indigo-200 text-xs font-bold text-[#0F172A]"
+                className="px-4 py-2.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-white hover:bg-white/15"
               >
                 Prompt Mẫu
               </button>
               <button
                 type="button"
                 onClick={onOpenCheckin}
-                className="px-4 py-2.5 rounded-full bg-indigo-50 text-[#6366F1] text-xs font-bold"
+                className="px-4 py-2.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold"
               >
                 {isCheckedInToday ? '✓ Đã điểm danh' : 'Điểm danh +5 VC'}
               </button>
@@ -81,14 +81,14 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                   key={s.eyebrow}
                   type="button"
                   onClick={() => setSlideIdx(i)}
-                  className={`h-2 rounded-full transition-all ${i === slideIdx ? 'w-8 bg-gradient-to-r from-[#6366F1] to-[#EC4899]' : 'w-2.5 bg-indigo-200'}`}
+                  className={`h-2 rounded-full transition-all ${i === slideIdx ? 'w-8 bg-gradient-to-r from-[#6366F1] to-[#EC4899]' : 'w-2.5 bg-white/20'}`}
                 />
               ))}
             </div>
           </div>
 
           <div className="lg:col-span-5">
-            <img src={slide.imageLight} alt={slide.title} className="w-full aspect-[4/3] object-cover rounded-[20px] shadow-lg" />
+            <img src={slide.imageDark} alt={slide.title} className="w-full aspect-[4/3] object-cover rounded-[18px] border border-white/10 shadow-xl" />
           </div>
         </div>
 
@@ -96,19 +96,19 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
         {tutorialConfig.isActive && (
           <div className="xl:col-span-4 pv-os-window p-5 flex flex-col justify-between gap-3.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold text-[#EC4899] uppercase">Video Hướng Dẫn</span>
+              <span className="text-xs font-mono font-bold text-pink-400 uppercase">Video Hướng Dẫn</span>
               <button
                 type="button"
                 onClick={() => {
                   setCinemaOpen(true);
                   requestAnimationFrame(() => animateModalPop(modalRef.current, 'pearl-elastic'));
                 }}
-                className="text-xs font-bold text-[#6366F1] hover:underline"
+                className="text-xs font-bold text-indigo-300 hover:text-white"
               >
                 Toàn màn hình ↗
               </button>
             </div>
-            <div className="aspect-video overflow-hidden rounded-[18px] bg-slate-900 relative flex items-center justify-center">
+            <div className="aspect-video overflow-hidden rounded-[16px] bg-slate-950 relative flex items-center justify-center border border-white/10">
               {isPlayingTutorial ? (
                 <iframe
                   src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&rel=0`}
@@ -132,7 +132,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {['01. Chuẩn dáng Au', '02. Tối ưu Vcoin', '03. Cody CN'].map((tag) => (
-                <span key={tag} className="px-2.5 py-1 rounded-full bg-indigo-50 text-[10px] font-mono font-bold text-[#475569]">
+                <span key={tag} className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono font-bold text-slate-300">
                   {tag}
                 </span>
               ))}
@@ -156,25 +156,27 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
             className="pv-surface pv-card-3d p-5 text-left flex flex-col justify-between gap-3"
           >
             <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-[#6366F1] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center">
                 <PvIcon name={hub.icon} previewId="preview10" size={18} />
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-pink-50 text-[#EC4899] text-[10px] font-mono font-bold">{hub.badge}</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/30 text-pink-300 text-[10px] font-mono font-bold">
+                {hub.badge}
+              </span>
             </div>
             <div>
-              <h2 className="pv-display text-base font-bold">{hub.title}</h2>
-              <p className="text-xs text-[#64748B] mt-0.5">{hub.desc}</p>
+              <h2 className="pv-display text-base font-bold text-white">{hub.title}</h2>
+              <p className="text-xs text-slate-400 mt-0.5">{hub.desc}</p>
             </div>
           </button>
         ))}
       </section>
 
-      {/* 3. Full App Store Bento Catalog */}
+      {/* 3. Full Creative Suite App Store Bento */}
       <section data-pv-animate className="w-full space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="text-xs font-mono font-bold text-[#6366F1] uppercase">Creative Suite</div>
-            <h2 className="pv-display text-2xl sm:text-3xl font-extrabold">Toàn bộ {filtered.length} ứng dụng AI</h2>
+            <div className="text-xs font-mono font-bold text-indigo-400 uppercase">Creative Suite</div>
+            <h2 className="pv-display text-2xl sm:text-3xl font-extrabold text-white">Toàn bộ {filtered.length} ứng dụng AI</h2>
           </div>
 
           <div className="pv-surface p-1 rounded-full flex flex-wrap gap-1">
@@ -187,7 +189,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                   requestAnimationFrame(() => animateModuleSwitch(gridRef.current, 'pearl-elastic'));
                 }}
                 className={`px-4 py-1.5 rounded-full text-xs font-bold ${
-                  cat === t ? 'pv-btn-3d' : 'text-[#64748B] hover:text-[#0F172A]'
+                  cat === t ? 'pv-btn-3d' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {t === 'all' ? 'Tất cả' : t === 'generation' ? 'Tạo Ảnh' : t === 'video' ? 'Video AI' : 'Chỉnh Sửa'}
@@ -208,17 +210,17 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#6366F1] text-[10px] font-mono font-bold uppercase">
+                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] font-mono font-bold uppercase">
                       {f.toolType}
                     </span>
-                    <span className="text-[11px] font-mono font-bold text-[#EC4899]">
+                    <span className="text-[11px] font-mono font-bold text-pink-400">
                       {locked ? 'Bảo trì' : f.engine}
                     </span>
                   </div>
-                  <h3 className="pv-display text-base font-bold">{f.name.vi}</h3>
-                  <p className="text-xs text-[#64748B] line-clamp-2">{f.description.vi}</p>
+                  <h3 className="pv-display text-base font-bold text-white">{f.name.vi}</h3>
+                  <p className="text-xs text-slate-400 line-clamp-2">{f.description.vi}</p>
                 </div>
-                <div className="pt-2 border-t border-indigo-100 flex items-center justify-between text-xs font-bold text-[#6366F1]">
+                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs font-bold text-indigo-300">
                   <span>{locked ? 'Tạm khóa' : 'Mở ứng dụng'}</span>
                   <PvIcon name="arrowRight" previewId="preview10" size={14} />
                 </div>
@@ -231,10 +233,10 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       {cinemaOpen &&
         createPortal(
           <div className="fixed inset-0 z-[140] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-            <div ref={modalRef} className="pv-root pv-theme-10 pv-surface w-full max-w-5xl p-5 space-y-4">
+            <div ref={modalRef} className="pv-root pv-theme-10 pv-os-window w-full max-w-5xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="pv-display text-lg font-bold">Video Hướng Dẫn Audition AI</h3>
-                <button type="button" onClick={() => setCinemaOpen(false)} className="p-2 rounded-full bg-indigo-50">
+                <h3 className="pv-display text-lg font-bold text-white">Video Hướng Dẫn Audition AI</h3>
+                <button type="button" onClick={() => setCinemaOpen(false)} className="p-2 rounded-full bg-white/10 text-white">
                   <PvIcon name="close" previewId="preview10" size={16} />
                 </button>
               </div>

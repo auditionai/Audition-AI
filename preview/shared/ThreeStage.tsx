@@ -53,12 +53,12 @@ export const ThreeStage: React.FC<ThreeStageProps> = ({
     };
 
     // Studio 3-point prismatic lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 1.15);
-    const keyLight = new THREE.DirectionalLight(0xe0e7ff, 2.1);
+    const ambient = new THREE.AmbientLight(0xc7d2fe, 0.85);
+    const keyLight = new THREE.DirectionalLight(0xe0e7ff, 2.2);
     keyLight.position.set(5, 7, 6);
-    const pinkRim = new THREE.PointLight(0xf472b6, 2.4, 24);
+    const pinkRim = new THREE.PointLight(0xec4899, 2.8, 26);
     pinkRim.position.set(-5, -2, 4);
-    const cyanFill = new THREE.PointLight(0x38bdf8, 2.0, 24);
+    const cyanFill = new THREE.PointLight(0x38bdf8, 2.4, 26);
     cyanFill.position.set(5, -3, 3);
     scene.add(ambient, keyLight, pinkRim, cyanFill);
 

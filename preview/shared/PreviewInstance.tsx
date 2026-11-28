@@ -13,6 +13,12 @@ import './PreviewThemeBase.css';
 const ToolWorkspace = lazy(() =>
   import('../../views/ToolWorkspace').then((m) => ({ default: m.ToolWorkspace }))
 );
+const Preview10ImageStudio = lazy(() =>
+  import('../preview10/studios/Preview10ImageStudio').then((m) => ({ default: m.Preview10ImageStudio }))
+);
+const Preview10VideoStudio = lazy(() =>
+  import('../preview10/studios/Preview10VideoStudio').then((m) => ({ default: m.Preview10VideoStudio }))
+);
 const Admin = lazy(() => import('../../views/Admin').then((m) => ({ default: m.Admin })));
 const Gallery = lazy(() => import('../../views/Gallery').then((m) => ({ default: m.Gallery })));
 const Settings = lazy(() => import('../../views/Settings').then((m) => ({ default: m.Settings })));
@@ -273,12 +279,26 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
           </div>
           <Suspense fallback={<WorkspaceFallback />}>
             {app.currentView === 'tool_workspace' && app.selectedFeature ? (
-              <ToolWorkspace
-                feature={app.selectedFeature}
-                lang={app.lang}
-                onNavigateToFeature={app.handleNavigateToFeature}
-                onNavigateView={app.handleNavigate}
-              />
+              app.selectedFeature.toolType === 'generation' && app.selectedFeature.id !== 'ai_image_tool' ? (
+                <Preview10ImageStudio
+                  feature={app.selectedFeature}
+                  onNavigateToFeature={app.handleNavigateToFeature}
+                  onNavigateView={app.handleNavigate}
+                />
+              ) : app.selectedFeature.toolType === 'video' ? (
+                <Preview10VideoStudio
+                  feature={app.selectedFeature}
+                  onNavigateToFeature={app.handleNavigateToFeature}
+                  onNavigateView={app.handleNavigate}
+                />
+              ) : (
+                <ToolWorkspace
+                  feature={app.selectedFeature}
+                  lang={app.lang}
+                  onNavigateToFeature={app.handleNavigateToFeature}
+                  onNavigateView={app.handleNavigate}
+                />
+              )
             ) : (
               renderView()
             )}

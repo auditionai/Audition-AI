@@ -33,7 +33,7 @@ export const PREVIEW_THEMES: Record<PreviewId, PreviewThemeMeta> = {
     number: 10,
     name: 'Iridescent Pearl 3D Studio',
     tagline: 'Ngọc trai ánh sắc 3D · Đẳng cấp tương lai & Trải rộng toàn màn hình',
-    mode: 'light',
+    mode: 'dark',
     layoutKind: 'pearl-island',
     threeScene: 'iridescent-pearl-cosmos',
     motionPreset: 'pearl-elastic',
@@ -45,9 +45,9 @@ export const PREVIEW_THEMES: Record<PreviewId, PreviewThemeMeta> = {
     fontMono: '"JetBrains Mono", monospace',
     accent: '#6366F1',
     accentSecondary: '#EC4899',
-    bgPrimary: '#F4F7FC',
-    bgSurface: 'rgba(255, 255, 255, 0.86)',
-    textPrimary: '#0F172A',
+    bgPrimary: '#060913',
+    bgSurface: 'rgba(15, 23, 42, 0.78)',
+    textPrimary: '#F8FAFC',
   },
 };
 

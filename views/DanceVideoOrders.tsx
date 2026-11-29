@@ -22,21 +22,6 @@ const socialLinks = [
   { label: 'Kênh TikTok', href: 'https://www.tiktok.com/@auditionai.io.vn', Icon: Icons.Video, color: 'text-[#FF007F]' },
 ];
 
-// Fallback safe notification helper to prevent any crashes outside NotificationProvider (especially mobile-app)
-const useSafeNotify = () => {
-  try {
-    const { notify } = useNotification();
-    return notify;
-  } catch {
-    return (message: string, type: 'success' | 'error' | 'info' | 'warning' = 'info') => {
-      if (typeof window !== 'undefined') {
-        if (type === 'error') alert(message);
-        else console.log(`[Notification ${type}]:`, message);
-      }
-    };
-  }
-};
-
 // --- VIDEO TEMPLATE CARD ---
 const VideoTemplateCard: React.FC<{
   template: DanceVideoTemplate;
@@ -185,7 +170,7 @@ const VideoTemplateCard: React.FC<{
 };
 
 export const DanceVideoOrders: React.FC = () => {
-  const notify = useSafeNotify();
+  const { notify } = useNotification();
   const [templates, setTemplates] = useState<DanceVideoTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');

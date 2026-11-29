@@ -164,12 +164,12 @@ export const checkSupabaseConnection = async (): Promise<{ db: boolean; storage:
     }
 };
 
-export const signInWithGoogle = async () => {
+export const signInWithGoogle = async (redirectTo = window.location.origin) => {
     if (!supabase) return { error: { message: "Chức năng yêu cầu kết nối Database." } };
     return await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-            redirectTo: window.location.origin,
+            redirectTo,
         },
     });
 };

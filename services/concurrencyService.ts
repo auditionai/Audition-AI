@@ -21,11 +21,10 @@ export interface QueueStats {
   systemVideoProcessing: number;
   systemQueued: number;
   tst: ProviderQueueStats;
-  gommo: ProviderQueueStats;
   gpti2: ProviderQueueStats;
 }
 
-export type QueueProvider = 'tst' | 'gommo' | 'gpti2';
+export type QueueProvider = 'tst' | 'gpti2';
 
 export interface ProviderQueueStats {
   myImageProcessing: number;
@@ -37,19 +36,6 @@ export interface ProviderQueueStats {
 }
 
 const TST_CONCURRENCY_LIMITS = {
-  user: {
-    imageProcessing: 3,
-    videoProcessing: 3,
-    queued: 3,
-  },
-  system: {
-    imageProcessing: Number.POSITIVE_INFINITY,
-    videoProcessing: Number.POSITIVE_INFINITY,
-    queued: Number.POSITIVE_INFINITY,
-  },
-} as const;
-
-const GOMMO_CONCURRENCY_LIMITS = {
   user: {
     imageProcessing: 3,
     videoProcessing: 3,
@@ -77,7 +63,6 @@ const GPTI2_CONCURRENCY_LIMITS = {
 
 export const PROVIDER_CONCURRENCY_LIMITS = {
   tst: TST_CONCURRENCY_LIMITS,
-  gommo: GOMMO_CONCURRENCY_LIMITS,
   gpti2: GPTI2_CONCURRENCY_LIMITS,
 } as const;
 
@@ -97,7 +82,7 @@ const ACTIVE_QUEUE_PROVIDER_STORAGE_KEY = 'audition_active_queue_provider';
 const getInitialActiveQueueProvider = (): QueueProvider => {
   if (typeof window === 'undefined') return 'tst';
   try {
-    return window.localStorage.getItem(ACTIVE_QUEUE_PROVIDER_STORAGE_KEY) === 'gommo' ? 'gommo' : 'tst';
+    return window.localStorage.getItem(ACTIVE_QUEUE_PROVIDER_STORAGE_KEY) === 'gpti2' ? 'gpti2' : 'tst';
   } catch {
     return 'tst';
   }
@@ -148,7 +133,6 @@ const EMPTY_QUEUE_STATS: QueueStats = {
   systemVideoProcessing: 0,
   systemQueued: 0,
   tst: { ...EMPTY_PROVIDER_QUEUE_STATS },
-  gommo: { ...EMPTY_PROVIDER_QUEUE_STATS },
   gpti2: { ...EMPTY_PROVIDER_QUEUE_STATS },
 };
 
@@ -335,7 +319,6 @@ const fetchSharedQueueStats = async (force = false) => {
 
       const row = Array.isArray(data) ? data[0] : data;
       const hasProviderStats = row?.system_tst_image_processing !== undefined
-        || row?.system_gommo_image_processing !== undefined
         || row?.system_gpti2_image_processing !== undefined;
       const tstStats: ProviderQueueStats = hasProviderStats
         ? {
@@ -354,16 +337,6 @@ const fetchSharedQueueStats = async (force = false) => {
             systemVideoProcessing: Number(row?.system_video_processing || 0),
             systemQueued: Number(row?.system_queued || 0),
           };
-      const gommoStats: ProviderQueueStats = hasProviderStats
-        ? {
-            myImageProcessing: Number(row?.my_gommo_image_processing || 0),
-            myVideoProcessing: Number(row?.my_gommo_video_processing || 0),
-            myQueued: Number(row?.my_gommo_queued || 0),
-            systemImageProcessing: Number(row?.system_gommo_image_processing || 0),
-            systemVideoProcessing: Number(row?.system_gommo_video_processing || 0),
-            systemQueued: Number(row?.system_gommo_queued || 0),
-          }
-        : { ...EMPTY_PROVIDER_QUEUE_STATS };
       const gpti2Stats: ProviderQueueStats = hasProviderStats
         ? {
             myImageProcessing: Number(row?.my_gpti2_image_processing || 0),
@@ -382,7 +355,6 @@ const fetchSharedQueueStats = async (force = false) => {
         systemVideoProcessing: Number(row?.system_video_processing || 0),
         systemQueued: Number(row?.system_queued || 0),
         tst: tstStats,
-  gommo: gommoStats,
         gpti2: gpti2Stats,
       };
       notifyQueueStatsSubscribers();

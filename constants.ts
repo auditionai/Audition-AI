@@ -103,8 +103,8 @@ export const APP_CONFIG: AppConfig = {
     {
       id: "group_6_gen",
       name: {vi: "Team 6 Người", en: "Group of 6"},
-      description: {vi: "Tạo ảnh nhóm 6 nhân vật bằng luồng Gommo nhiều ảnh tham chiếu.", en: "Generate six referenced characters through Gommo."},
-      engine: "Gommo · 6 nhân vật",
+      description: {vi: "Tạo ảnh nhóm 6 nhân vật bằng AI với nhiều ảnh tham chiếu.", en: "Generate six referenced characters with multiple references."},
+      engine: "GPT Image · 6 nhân vật",
       preview_image: "https://picsum.photos/400/306?grayscale",
       toolType: 'generation',
       defaultPrompt: "A high quality 3D render of exactly 6 game characters in one balanced group composition: ",
@@ -114,8 +114,8 @@ export const APP_CONFIG: AppConfig = {
     {
       id: "group_7_gen",
       name: {vi: "Team 7 Người", en: "Group of 7"},
-      description: {vi: "Tạo ảnh nhóm 7 nhân vật bằng luồng Gommo nhiều ảnh tham chiếu.", en: "Generate seven referenced characters through Gommo."},
-      engine: "Gommo · 7 nhân vật",
+      description: {vi: "Tạo ảnh nhóm 7 nhân vật bằng AI với nhiều ảnh tham chiếu.", en: "Generate seven referenced characters with multiple references."},
+      engine: "GPT Image · 7 nhân vật",
       preview_image: "https://picsum.photos/400/307?grayscale",
       toolType: 'generation',
       defaultPrompt: "A high quality 3D render of exactly 7 game characters in one balanced group composition: ",
@@ -125,8 +125,8 @@ export const APP_CONFIG: AppConfig = {
     {
       id: "group_8_gen",
       name: {vi: "Team 8 Người", en: "Group of 8"},
-      description: {vi: "Tạo ảnh nhóm 8 nhân vật qua Gommo, không sử dụng ảnh mẫu bố cục.", en: "Generate eight referenced characters through Gommo without a sample image."},
-      engine: "Gommo · 8 nhân vật",
+      description: {vi: "Tạo ảnh nhóm 8 nhân vật, không sử dụng ảnh mẫu bố cục.", en: "Generate eight referenced characters without a sample image."},
+      engine: "GPT Image · 8 nhân vật",
       preview_image: "https://picsum.photos/400/309?grayscale",
       toolType: 'generation',
       defaultPrompt: "A high quality 3D render of exactly 8 game characters in one balanced group composition without a sample scene image: ",

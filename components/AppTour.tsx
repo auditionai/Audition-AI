@@ -244,7 +244,7 @@ export const AppTour: React.FC<AppTourProps> = ({ surface, screen, featureId, di
         className={`absolute pointer-events-auto animate-fade-in ${
           isMobile
             ? 'rounded-[22px] border border-gray-200 bg-white p-4 text-gray-950 shadow-[0_14px_42px_rgba(0,0,0,0.18)] dark:border-zinc-800 dark:bg-[#18181B] dark:text-white'
-            : 'overflow-hidden rounded-2xl border border-white/15 bg-[#101018]/96 p-4 text-white shadow-[0_18px_54px_rgba(0,0,0,0.56)] backdrop-blur-xl'
+            : 'overflow-hidden rounded-2xl border border-white/15 bg-[#101018]/95 p-4 text-white shadow-[0_18px_54px_rgba(0,0,0,0.56)] backdrop-blur-xl'
         }`}
         style={tooltipStyle}
       >

@@ -33,8 +33,7 @@ import type { GeneratedImage } from '../../types';
 import type { ModelPricing } from '../../services/economyService';
 import type { PromptImageGenerateRecipePayload } from '../../../../shared/queueRecipes';
 import { canonicalGenerationModelId, isModelAllowedForFeature } from '../../../../shared/providerRouting';
-import { fetchProviderCatalog, getAuditionProviderPricing, getGommoPricingInput, getGommoModelForAudition, isGommoCatalogModelAvailable, isSelectableGommoImageResolution, resolveProviderForModel, GPTI2_SERVER_ID, GPTI2_SERVER_LABEL, type GommoProviderCatalog } from '../../services/providerCatalog';
-import { getPreferredGommoBasicMode } from '../../../../shared/gommoServerRouting';
+import { getAuditionProviderPricing, resolveProviderForModel, GPTI2_SERVER_ID, GPTI2_SERVER_LABEL } from '../../services/providerCatalog';
 
 const DEFAULT_REFERENCE_IMAGE_LIMIT = 4;
 const GPT_REFERENCE_IMAGE_LIMIT = 5;
@@ -124,12 +123,9 @@ export function WorkspacePromptImage() {
   const [speed, setSpeed] = useState('Nhanh');
   const [server, setServer] = useState('VIP 1');
   const [gptQuality, setGptQuality] = useState<'low' | 'medium' | 'high'>('low');
-  const [providerMode, setProviderMode] = useState('');
-  const gommoDefaultSelectionKeyRef = useRef('');
   const [pricingEntries, setPricingEntries] = useState<TstPricingEntry[]>([]);
   const [runtimeModels, setRuntimeModels] = useState<TstRuntimeModel[]>([]);
   const [pricingOverrides, setPricingOverrides] = useState<ModelPricing[]>([]);
-  const [gommoCatalog, setGommoCatalog] = useState<GommoProviderCatalog | null>(null);
   const [providerConfig, setProviderConfig] = useState<GenerationProviderConfig | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { queueStats } = useConcurrency();
@@ -151,15 +147,13 @@ export function WorkspacePromptImage() {
       fetchTstModels().catch(() => []),
       getModelPricing().catch(() => []),
       getTstServerAvailabilityConfig().catch(() => null),
-      fetchProviderCatalog(true).catch(() => null),
       getGenerationProviderConfig().catch(() => null),
-    ]).then(([tstPricing, runtimeModels, adminPricing, serverAvailabilityConfig, providerCatalog, routingConfig]) => {
+    ]).then(([tstPricing, runtimeModels, adminPricing, serverAvailabilityConfig, routingConfig]) => {
       if (!alive) return;
       const filteredModels = applyServerAvailabilityToRuntimeModels(runtimeModels, serverAvailabilityConfig);
       setRuntimeModels(filteredModels);
       setPricingEntries(sanitizePricingEntriesWithRuntimeModels(tstPricing, filteredModels, serverAvailabilityConfig));
       setPricingOverrides(adminPricing);
-      setGommoCatalog(providerCatalog);
       setProviderConfig(routingConfig);
     }).catch(() => {
       if (!alive) return;
@@ -184,21 +178,14 @@ export function WorkspacePromptImage() {
   const selectedProvider = resolveProviderForModel(providerConfig, selectedModelId, 'image_prompt');
   const generationServerId = selectedProvider === 'gpti2' ? GPTI2_SERVER_ID : uiServerToTst(server) || 'fast';
   const isSelectedModelAllowed = isModelAllowedForFeature(providerConfig, 'image_prompt', selectedModelId);
-  const isGommoSelected = selectedProvider === 'gommo';
   const isGpti2Selected = selectedProvider === 'gpti2';
-  const selectedGommoModel = getGommoModelForAudition(gommoCatalog, selectedModelId);
   const isGptImageTier = ['gpt', 'gpt_flare', 'gpt_sunburst', 'gpt_26_flare', 'gpt_26_sunburst'].includes(aiModel);
   const tstReferenceImageLimit = isGptImageTier ? GPT_REFERENCE_IMAGE_LIMIT : DEFAULT_REFERENCE_IMAGE_LIMIT;
-  const maxReferenceImages = isGommoSelected && Number(selectedGommoModel?.maxReferenceImages) > 0
-    ? Number(selectedGommoModel?.maxReferenceImages)
-    : tstReferenceImageLimit;
+  const maxReferenceImages = tstReferenceImageLimit;
   const modeCountForPrice = Math.max(1, Math.min(maxReferenceImages, uploadedCount));
   const tstAspectRatios = useMemo(() => getGenerationAspectRatios(aiModel, runtimeModels), [aiModel, runtimeModels]);
 
   const availableResolutions = useMemo(() => {
-    if (isGommoSelected) return (selectedGommoModel?.resolutions || [])
-      .filter((option) => isSelectableGommoImageResolution(selectedModelId, option.type))
-      .map((option) => option.type.toUpperCase());
     const values = getCompatibleGenerationResolutions({
       tier: aiModel,
       pricingEntries,
@@ -207,10 +194,9 @@ export function WorkspacePromptImage() {
       quality: aiModel === 'gpt' ? gptQuality : undefined,
     });
     return isGpti2Selected ? GPTI2_RESOLUTIONS : values;
-  }, [aiModel, generationServerId, generationSpeedId, gptQuality, isGommoSelected, isGpti2Selected, pricingEntries, selectedGommoModel]);
+  }, [aiModel, generationServerId, generationSpeedId, gptQuality, isGpti2Selected, pricingEntries]);
 
   const availableServers = useMemo(() => {
-    if (isGommoSelected) return [];
     if (isGpti2Selected) return [GPTI2_SERVER_ID];
     const values = getCompatibleGenerationServers({
       tier: aiModel,
@@ -220,10 +206,9 @@ export function WorkspacePromptImage() {
       quality: aiModel === 'gpt' ? gptQuality : undefined,
     });
     return values;
-  }, [aiModel, generationSpeedId, gptQuality, isGommoSelected, isGpti2Selected, pricingEntries, resolution]);
+  }, [aiModel, generationSpeedId, gptQuality, isGpti2Selected, pricingEntries, resolution]);
 
   const availableSpeeds = useMemo(() => {
-    if (isGommoSelected) return [];
     const values = getCompatibleGenerationSpeeds({
       tier: aiModel,
       pricingEntries,
@@ -232,27 +217,9 @@ export function WorkspacePromptImage() {
       quality: aiModel === 'gpt' ? gptQuality : undefined,
     });
     return values;
-  }, [aiModel, generationServerId, gptQuality, isGommoSelected, pricingEntries, resolution]);
+  }, [aiModel, generationServerId, gptQuality, pricingEntries, resolution]);
 
   useEffect(() => {
-    if (isGommoSelected) {
-      const resolutions = (selectedGommoModel?.resolutions || [])
-        .filter((option) => isSelectableGommoImageResolution(selectedModelId, option.type))
-        .map((option) => option.type.toUpperCase());
-      const ratios = (selectedGommoModel?.ratios || []).map((option) => option.type);
-      const modes = (selectedGommoModel?.modes || []).map((option) => option.type);
-      const gommoSelectionKey = `${selectedModelId}:${modes.join('|')}`;
-      if (resolutions.length && !resolutions.includes(resolution)) setResolution(resolutions[0]);
-      if (ratios.length && !ratios.includes(aspectRatio)) setAspectRatio(ratios[0]);
-      if (modes.length && gommoDefaultSelectionKeyRef.current !== gommoSelectionKey) {
-        gommoDefaultSelectionKeyRef.current = gommoSelectionKey;
-        setProviderMode(getPreferredGommoBasicMode(modes, gptQuality) || modes[0]);
-      } else if (modes.length && !modes.includes(providerMode)) {
-        setProviderMode(getPreferredGommoBasicMode(modes, gptQuality) || modes[0]);
-      }
-      return;
-    }
-    gommoDefaultSelectionKeyRef.current = '';
     if (isGpti2Selected) {
       if (server !== GPTI2_SERVER_LABEL) setServer(GPTI2_SERVER_LABEL);
       const gpti2Ratios = selectedModelId.startsWith('nano-banana') ? GPTI2_NANO_ASPECT_RATIOS : GPTI2_ASPECT_RATIOS;
@@ -287,7 +254,7 @@ export function WorkspacePromptImage() {
     if (nextSpeedLabel !== speed) {
       setSpeed(nextSpeedLabel);
     }
-  }, [aiModel, aspectRatio, generationServerId, generationSpeedId, gptQuality, isGommoSelected, isGpti2Selected, pricingEntries, providerMode, resolution, selectedGommoModel, server, speed, tstAspectRatios]);
+  }, [aiModel, aspectRatio, generationServerId, generationSpeedId, gptQuality, isGpti2Selected, pricingEntries, resolution, server, speed, tstAspectRatios]);
 
   useEffect(() => {
     setReferenceImages((prev) => {
@@ -305,20 +272,23 @@ export function WorkspacePromptImage() {
     pricingEntries,
     pricingOverrides: pricingOverrideRows,
   });
-  const gommoPricingInput = getGommoPricingInput(selectedModelId, { resolution, quality: aiModel === 'gpt' ? gptQuality : undefined, speed: generationSpeedId, providerMode });
-  const gommoPricing = getAuditionProviderPricing(pricingOverrides, selectedModelId, gommoPricingInput, { allowGenericFallback: true });
-  const selectedCost = isGommoSelected
-    ? { available: gommoPricing !== null && isGommoCatalogModelAvailable(selectedGommoModel), vcoin: gommoPricing?.vcoin || 0 }
+  const gpti2Pricing = isGpti2Selected
+    ? getAuditionProviderPricing(pricingOverrides, selectedModelId, {
+        resolution,
+        quality: isGptImageTier ? gptQuality : undefined,
+        speed: generationSpeedId,
+      }, { allowGenericFallback: true })
+    : null;
+  const selectedCost = isGpti2Selected
+    ? { available: gpti2Pricing !== null, vcoin: gpti2Pricing?.vcoin || 0 }
     : tstSelectedCost;
   const totalCost = selectedCost.available ? selectedCost.vcoin * modeCountForPrice : 0;
-  const availableSpeedLabels = isGommoSelected || isGpti2Selected ? [] : availableSpeeds.map((value) => speedIdToLabel(value));
-  const availableServerLabels = isGommoSelected ? [] : isGpti2Selected ? [{ id: GPTI2_SERVER_ID, label: GPTI2_SERVER_LABEL }] : availableServers.map((value) => ({
+  const availableSpeedLabels = isGpti2Selected ? [] : availableSpeeds.map((value) => speedIdToLabel(value));
+  const availableServerLabels = isGpti2Selected ? [{ id: GPTI2_SERVER_ID, label: GPTI2_SERVER_LABEL }] : availableServers.map((value) => ({
     id: value,
     label: tstServerToUi(value),
   }));
-  const aspectRatioOptions = isGommoSelected && selectedGommoModel?.ratios.length
-    ? selectedGommoModel.ratios.map((option) => option.type)
-    : isGpti2Selected ? (selectedModelId.startsWith('nano-banana') ? GPTI2_NANO_ASPECT_RATIOS : GPTI2_ASPECT_RATIOS) : (tstAspectRatios.length ? tstAspectRatios : ASPECT_RATIOS);
+  const aspectRatioOptions = isGpti2Selected ? (selectedModelId.startsWith('nano-banana') ? GPTI2_NANO_ASPECT_RATIOS : GPTI2_ASPECT_RATIOS) : (tstAspectRatios.length ? tstAspectRatios : ASPECT_RATIOS);
 
   useEffect(() => {
     if (isSelectedModelAllowed) return;
@@ -327,7 +297,6 @@ export function WorkspacePromptImage() {
     );
     if (next) setAiModel(next.tier);
   }, [isSelectedModelAllowed, providerConfig]);
-  const gommoModes = isGommoSelected ? (selectedGommoModel?.modes || []) : [];
   const costDisplay = selectedCost.available ? totalCost : '?';
   const isGenerateDisabled = isSubmitting || !isSelectedModelAllowed || !prompt.trim() || !selectedCost.available || totalCost <= 0;
 
@@ -413,11 +382,10 @@ export function WorkspacePromptImage() {
         referenceImages: stagedImages,
         resolution,
         aspectRatio,
-        speed: isGommoSelected ? gommoPricingInput.speed : generationSpeedId,
-        serverId: isGommoSelected ? undefined : generationServerId,
-        providerMode: isGommoSelected ? providerMode : undefined,
-        pricingOptionId: isGommoSelected ? gommoPricing?.optionId : undefined,
-        quality: isGommoSelected ? gommoPricingInput.quality : isGptImageTier ? gptQuality : undefined,
+        speed: generationSpeedId,
+        serverId: generationServerId,
+        pricingOptionId: isGpti2Selected ? gpti2Pricing?.optionId : undefined,
+        quality: isGptImageTier ? gptQuality : undefined,
         __billingUnits: modeCountForPrice,
       };
       const queuedImage: GeneratedImage = {
@@ -609,7 +577,7 @@ export function WorkspacePromptImage() {
           </div>
         )}
 
-        {aiModel === 'gpt' && !isGommoSelected && (
+        {aiModel === 'gpt' && (
           <div className="space-y-2">
             <h3 className="ml-1 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-zinc-500">CHẤT LƯỢNG ẢNH GPT</h3>
             <div className="grid grid-cols-3 gap-2">
@@ -629,25 +597,6 @@ export function WorkspacePromptImage() {
               ))}
             </div>
           </div>
-        )}
-
-        {isGommoSelected && gommoModes.length > 0 && (
-          <section className="space-y-2">
-            <h3 className="ml-1 text-xs font-semibold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">MÁY CHỦ / CHẾ ĐỘ · REALTIME</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {gommoModes.map((option) => (
-                <button
-                  key={option.type}
-                  type="button"
-                  onClick={() => setProviderMode(option.type)}
-                  className={`rounded-xl border p-3 text-left text-xs font-bold ${providerMode === option.type ? 'border-cyan-300 bg-cyan-50 text-cyan-700 dark:border-cyan-500/40 dark:bg-cyan-500/10 dark:text-cyan-300' : 'border-gray-100 bg-white text-gray-500 dark:border-zinc-800 dark:bg-[#18181B] dark:text-zinc-400'}`}
-                >
-                  <span className="block">{option.name || option.type}</span>
-                  {option.group && <span className="block text-[9px] opacity-70">{option.group}</span>}
-                </button>
-              ))}
-            </div>
-          </section>
         )}
 
         {availableSpeedLabels.length > 0 && (

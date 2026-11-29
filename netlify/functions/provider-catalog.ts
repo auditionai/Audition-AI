@@ -25,10 +25,10 @@ export const handler: Handler = async (event) => {
     return {
       statusCode: 200,
       headers: { ...headers, 'Cache-Control': 'public, max-age=60', 'Netlify-CDN-Cache-Control': 'public, durable, max-age=300' },
-      body: JSON.stringify({ gommo: null, fetchedAt: new Date().toISOString() }),
+      body: JSON.stringify({ fetchedAt: new Date().toISOString() }),
     };
   } catch (error: any) {
-    console.error('[provider-catalog] Gommo catalog error:', error);
+    console.error('[provider-catalog] Catalog error:', error);
     return {
       statusCode: 502,
       headers: { ...headers, 'Cache-Control': 'no-store' },

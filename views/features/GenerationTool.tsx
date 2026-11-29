@@ -365,7 +365,7 @@ export const GenerationTool: React.FC<GenerationToolProps> = ({ feature, lang, o
   const providerQueueStats = getProviderQueueStats(queueStats, selectedProvider);
   const providerConcurrencyLimits = getProviderConcurrencyLimits(selectedProvider);
   const selectedGommoModel = getGommoModelForAudition(gommoCatalog, selectedModelId);
-  const isGommoSelected = selectedProvider === 'gommo';
+  const isGommoSelected = false;
   const isGpti2Selected = selectedProvider === 'gpti2';
   const pricingServerId = isGpti2Selected ? undefined : generationServerId;
   const tstAspectRatios = useMemo(
@@ -498,9 +498,6 @@ export const GenerationTool: React.FC<GenerationToolProps> = ({ feature, lang, o
   const isTierAvailable = (tier: TstGenerationTier) => {
       const modelId = getGenerationModelId(tier);
       if (!isModelAllowedForFeature(providerConfig, providerRouteKey, modelId)) return false;
-      if (resolveProviderForModel(providerConfig, modelId, providerRouteKey) === 'gommo') {
-          return isGommoCatalogModelAvailable(getGommoModelForAudition(gommoCatalog, modelId));
-      }
       if (resolveProviderForModel(providerConfig, modelId, providerRouteKey) === 'gpti2') {
           return ['image-gpt-2', 'gpt-image-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro'].includes(modelId);
       }

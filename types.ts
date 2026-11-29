@@ -130,7 +130,7 @@ export interface AdminQueueJob {
   status: 'queued' | 'processing' | 'completed' | 'failed';
   displayStatus?: 'queued' | 'processing' | 'completed' | 'failed' | 'rescuing';
   assetType: 'image' | 'video';
-  provider?: 'tst' | 'gommo';
+  provider?: 'tst' | 'gpti2';
   queueKind?: string;
   toolName?: string;
   prompt?: string;

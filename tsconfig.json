@@ -17,5 +17,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "netlify", "mobile-app/vite.config.ts"]
+  "exclude": ["node_modules", "netlify", "preview", "mobile-app/vite.config.ts"]
 }

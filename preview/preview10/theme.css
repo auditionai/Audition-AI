@@ -187,11 +187,28 @@
   transform: scale(0.975);
 }
 
-/* Smooth Page Transition */
+/* Smooth Page Transition (slide + scale + blur reveal) */
 @keyframes pv-page-enter {
   0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.996);
+    transform: translateY(14px) scale(0.988);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+.pv-theme-10 .pv-page-enter {
+  animation: pv-page-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pv-modal-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
   }
   100% {
     opacity: 1;
@@ -199,8 +216,78 @@
   }
 }
 
-.pv-theme-10 .pv-page-enter {
-  animation: pv-page-enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.pv-theme-10 .pv-modal-pop {
+  animation: pv-modal-pop 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pv-slide-down {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pv-theme-10 .pv-slide-down {
+  animation: pv-slide-down 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pv-badge-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.pv-theme-10 .pv-badge-float {
+  animation: pv-badge-float 2.8s ease-in-out infinite;
+}
+
+/* Sidebar & Button Icon Spring Motion */
+.pv-theme-10 .pv-nav-btn svg {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), color 180ms ease;
+}
+
+.pv-theme-10 .pv-nav-btn:hover svg {
+  transform: scale(1.16) translateY(-1px);
+}
+
+.pv-theme-10 .pv-nav-btn:active svg {
+  transform: scale(0.92);
+}
+
+/* Interactive 3D Mouse-Tracking Card Tilt & Spotlight */
+.pv-theme-10 .tst-3d-tilt {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px))
+    scale(var(--sc, 1));
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms ease, border-color 260ms ease;
+  will-change: transform;
+}
+
+.pv-theme-10 .tst-3d-tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--glow-opacity, 0);
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 30%),
+    rgba(34, 211, 238, 0.16),
+    transparent 65%
+  );
+  transition: opacity 260ms ease;
+  z-index: 0;
+}
+
+.pv-theme-10 .tst-3d-tilt:hover::after {
+  opacity: 1;
 }
 
 /* Pricing Card Animations (1:1 tramsangtao.com/pricing) */

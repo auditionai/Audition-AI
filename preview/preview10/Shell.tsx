@@ -108,7 +108,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                     type="button"
                     onClick={item.onClick}
                     title={item.label}
-                    className={`relative w-full rounded-xl transition-all flex ${
+                    className={`pv-nav-btn relative w-full rounded-xl transition-all flex ${
                       railExpanded
                         ? 'flex-row items-center gap-3 px-3 h-10 text-[13px]'
                         : 'flex-col items-center justify-center gap-1 h-[49px] px-0.5 py-[6px] text-[10.5px] leading-none'

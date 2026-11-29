@@ -323,17 +323,37 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
                   <div
                     key={tierKey}
                     style={{ '--i': tierIdx } as React.CSSProperties}
-                    className={`group/card relative isolate plan-rise rounded-2xl p-5 flex flex-col transition-[transform,translate,box-shadow,border-color] duration-300 ease-out hover:-translate-y-2 hover:scale-[1.01] ${
-                      isPro
-                        ? 'plan-beam border-2 border-[var(--pv-accent)]/75 bg-[var(--pv-surface)] bg-[linear-gradient(180deg,rgba(34,211,238,0.18)_0%,rgba(34,211,238,0.06)_38%,transparent_68%)] shadow-[0_0_0_4px_rgba(34,211,238,0.14),0_24px_56px_-16px_rgba(34,211,238,0.48),inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-[var(--pv-accent)] hover:shadow-[0_0_0_5px_rgba(34,211,238,0.22),0_34px_76px_-18px_rgba(34,211,238,0.7)]'
-                        : isRecommended
-                        ? 'tst-3d-frame border-amber-400 bg-[var(--pv-surface)] shadow-[0_12px_32px_-8px_rgba(245,184,51,0.28)] hover:border-amber-400 hover:shadow-[0_28px_60px_-18px_rgba(245,184,51,0.55)]'
-                        : 'tst-3d-frame bg-[var(--pv-surface)] hover:shadow-[0_30px_64px_-22px_rgba(34,211,238,0.58),0_12px_26px_-8px_rgba(15,23,42,0.16)]'
-                    }`}
+                    className="plan-rise flex"
                   >
+                    <div
+                      onMouseMove={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const x = (e.clientX - rect.left) / rect.width;
+                        const y = (e.clientY - rect.top) / rect.height;
+                        e.currentTarget.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+                        e.currentTarget.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+                        e.currentTarget.style.setProperty('--rx', `${((0.5 - y) * 7).toFixed(2)}deg`);
+                        e.currentTarget.style.setProperty('--ry', `${((x - 0.5) * 7).toFixed(2)}deg`);
+                        e.currentTarget.style.setProperty('--ty', '-8px');
+                        e.currentTarget.style.setProperty('--sc', '1.012');
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.setProperty('--rx', '0deg');
+                        e.currentTarget.style.setProperty('--ry', '0deg');
+                        e.currentTarget.style.setProperty('--ty', '0px');
+                        e.currentTarget.style.setProperty('--sc', '1');
+                      }}
+                      className={`group/card relative isolate w-full tst-3d-tilt rounded-2xl p-5 flex flex-col ${
+                        isPro
+                          ? 'plan-beam border-2 border-[var(--pv-accent)]/75 bg-[var(--pv-surface)] bg-[linear-gradient(180deg,rgba(34,211,238,0.18)_0%,rgba(34,211,238,0.06)_38%,transparent_68%)] shadow-[0_0_0_4px_rgba(34,211,238,0.14),0_24px_56px_-16px_rgba(34,211,238,0.48),inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-[var(--pv-accent)] hover:shadow-[0_0_0_5px_rgba(34,211,238,0.22),0_34px_76px_-18px_rgba(34,211,238,0.7)]'
+                          : isRecommended
+                          ? 'tst-3d-frame border-amber-400 bg-[var(--pv-surface)] shadow-[0_12px_32px_-8px_rgba(245,184,51,0.28)] hover:border-amber-400 hover:shadow-[0_28px_60px_-18px_rgba(245,184,51,0.55)]'
+                          : 'tst-3d-frame bg-[var(--pv-surface)] hover:shadow-[0_30px_64px_-22px_rgba(34,211,238,0.58),0_12px_26px_-8px_rgba(15,23,42,0.16)]'
+                      }`}
+                    >
                     {/* Top-left badge ONLY on Pro (exact 12px font, leading-4, py-1 px-3) */}
                     {isPro && (
-                      <span className="absolute -top-3 left-5 rounded-full bg-[var(--pv-accent)] text-[#03151c] px-3 py-1 text-xs font-semibold leading-4 shadow-sm">
+                      <span className="pv-badge-float absolute -top-3 left-5 rounded-full bg-[var(--pv-accent)] text-[#03151c] px-3 py-1 text-xs font-semibold leading-4 shadow-sm z-10">
                         Được chọn nhiều nhất
                       </span>
                     )}
@@ -514,6 +534,7 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
                     >
                       Mua ngay
                     </button>
+                    </div>
                   </div>
                 );
               })}
@@ -727,7 +748,7 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
               </button>
 
               {modelAccordionOpen && (
-                <div className="border-t border-[var(--pv-border)] p-5 space-y-4">
+                <div className="pv-slide-down border-t border-[var(--pv-border)] p-5 space-y-4">
                   <div className="inline-flex gap-1 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-1">
                     {[
                       { id: 'image' as const, label: 'Ảnh 3D' },
@@ -902,7 +923,7 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
             onClick={() => setSelectedPackage(null)}
           >
             <div
-              className="pv-root pv-theme-10 rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-surface)] w-full max-w-md p-6 space-y-4 shadow-2xl"
+              className="pv-root pv-theme-10 pv-modal-pop rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-surface)] w-full max-w-md p-6 space-y-4 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-[var(--pv-border)] pb-3">

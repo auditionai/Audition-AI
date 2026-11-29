@@ -34,7 +34,7 @@ import {
 import type { ModelPricing } from '../../services/economyService';
 import type { GeneratedImage } from '../../types';
 import { compileVideoScriptForDuration } from '../../../../shared/videoScriptCompiler';
-import { fetchProviderCatalog, getAuditionProviderPricing, getGommoPricingInput, getMinimumAuditionModelPrice, getGommoModelForAudition, isGommoCatalogModelAvailable, resolveProviderForModel, type GommoCatalogModel, type GommoProviderCatalog } from '../../services/providerCatalog';
+import { getMinimumAuditionModelPrice, resolveProviderForModel } from '../../services/providerCatalog';
 import { isModelAllowedForFeature, VEO3_VIDEO_MODELS } from '../../../../shared/providerRouting';
 import { VIDEO_GENERATION_TIPS } from '../../../../shared/videoGenerationTips';
 import { getVideoModelPresentation } from '../../../../shared/videoModelPresentation';
@@ -131,29 +131,6 @@ const getVideoModelHint = (model: AIModelOption) => {
   return 'Cân bằng chất lượng và chi phí.';
 };
 
-const getGommoModeDescription = (mode: string) => {
-  const value = mode.toLowerCase();
-  if (value.includes('relax')) return 'Chậm hơn, ưu tiên tiết kiệm chi phí.';
-  if (value.includes('lite')) return 'Nhẹ và tiết kiệm, phù hợp thử nhanh.';
-  if (value.includes('quality') || value.includes('professional')) return value.includes('audio')
-    ? 'Chất lượng cao và có âm thanh.'
-    : 'Ưu tiên chất lượng, chi tiết và độ ổn định.';
-  if (value.includes('fast')) return 'Xử lý nhanh, cân bằng chất lượng và chi phí.';
-  if (value.includes('standard')) return 'Cân bằng tốc độ, chất lượng và chi phí.';
-  return 'Chế độ xử lý do nhà cung cấp hỗ trợ.';
-};
-
-const getGommoModePriceLabel = (model: GommoCatalogModel | null | undefined, mode: string) => {
-  const prices = (model?.prices || [])
-    .filter((price) => String(price.mode || '').toLowerCase() === mode.toLowerCase())
-    .map((price) => Number(price.price))
-    .filter((price) => Number.isFinite(price) && price > 0);
-  if (!prices.length) return '';
-  const min = Math.min(...prices).toLocaleString('vi-VN');
-  const max = Math.max(...prices).toLocaleString('vi-VN');
-  return min === max ? min : `${min}–${max}`;
-};
-
 const getTstServerDescription = (serverId: string) => {
   const value = serverId.toLowerCase();
   if (value === 'cheap') return 'Tiết kiệm chi phí, có thể chờ lâu hơn.';
@@ -213,7 +190,6 @@ export function WorkspaceVideo() {
   const [videoModelFamily, setVideoModelFamily] = useState<VideoModelFamily>('grok');
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [gommoCatalog, setGommoCatalog] = useState<GommoProviderCatalog | null>(null);
   const [providerConfig, setProviderConfig] = useState<GenerationProviderConfig | null>(null);
   const [currentTipIdx, setCurrentTipIdx] = useState(0);
   const [isGeneratingScript, setIsGeneratingScript] = useState(false);
@@ -250,12 +226,11 @@ export function WorkspaceVideo() {
   useEffect(() => {
     const loadCatalog = async (forceRefresh = false) => {
       try {
-        const [pricing, models, pricingConfig, serverAvailabilityConfig, providerCatalog, routingConfig] = await Promise.all([
+        const [pricing, models, pricingConfig, serverAvailabilityConfig, routingConfig] = await Promise.all([
           fetchTstPricing(forceRefresh).catch(() => []),
           fetchTstModels(forceRefresh).catch(() => []),
           getModelPricing({ force: true }),
           getTstServerAvailabilityConfig().catch(() => null),
-          fetchProviderCatalog(true),
           getGenerationProviderConfig(),
         ]);
         const filteredModels = applyServerAvailabilityToRuntimeModels(models, serverAvailabilityConfig);
@@ -263,7 +238,6 @@ export function WorkspaceVideo() {
         setPricingEntries(livePricing);
         setRuntimeModels(filteredModels);
         setAuditionPricing(pricingConfig || []);
-        setGommoCatalog(providerCatalog);
         setProviderConfig(routingConfig);
 
         const overrideRows: AuditionPricingOverride[] = (pricingConfig || []).map((row) => ({
@@ -346,35 +320,13 @@ export function WorkspaceVideo() {
   const showVeoFamily = VEO3_VIDEO_MODELS.some((modelId) =>
     isModelAllowedForFeature(providerConfig, 'video_generation', modelId),
   );
-  const isGommoVideoSelected = activeMode === 'video_ai' && resolveProviderForModel(providerConfig, videoModel, 'video_generation') === 'gommo';
-  const isGommoMotionSelected = activeMode === 'motion_control' && resolveProviderForModel(providerConfig, motionModel, 'motion_control') === 'gommo';
-  const isGommoSelected = isGommoVideoSelected || isGommoMotionSelected;
-  const selectedGommoVideoModel = getGommoModelForAudition(gommoCatalog, videoModel);
-  const selectedGommoMotionModel = getGommoModelForAudition(gommoCatalog, motionModel);
-  const selectedGommoModel = isGommoMotionSelected ? selectedGommoMotionModel : selectedGommoVideoModel;
-  const supportsVideoEndFrame = isGommoVideoSelected
-    ? Boolean(selectedGommoVideoModel?.supportsEndFrame)
-    : Boolean(selectedVideoSpec?.supportsEndFrame);
+  const supportsVideoEndFrame = Boolean(selectedVideoSpec?.supportsEndFrame);
   useEffect(() => {
     if (!supportsVideoEndFrame) setEndFrameImage(null);
   }, [supportsVideoEndFrame]);
-  const gommoSupportsAudio = Boolean(selectedGommoVideoModel?.modes.some((mode) => mode.type.includes('audio')));
-  const effectiveVideoAudio = activeMode === 'video_ai' && (isGommoVideoSelected ? gommoSupportsAudio : Boolean(selectedVideoSpec?.supportsAudio)) && sound;
+  const effectiveVideoAudio = activeMode === 'video_ai' && Boolean(selectedVideoSpec?.supportsAudio) && sound;
   const defaultVideoServerId = videoModel.toLowerCase().startsWith('grok') ? 'default' : 'fast';
   const getVideoModelRuntimeMeta = (model: AIModelOption) => {
-    const provider = resolveProviderForModel(providerConfig, model.id, 'video_generation');
-    if (provider === 'gommo') {
-      const catalogModel = getGommoModelForAudition(gommoCatalog, model.id);
-      return {
-        description: catalogModel?.description || getVideoModelHint(model),
-        server: `Máy chủ · ${catalogModel?.server || 'Realtime'}`,
-        capabilities: [
-          catalogModel?.resolutions.length ? catalogModel.resolutions.map((item) => item.type.toUpperCase()).join('/') : '',
-          catalogModel?.durations.length ? `${catalogModel.durations[0].type}–${catalogModel.durations[catalogModel.durations.length - 1]?.type}s` : '',
-          catalogModel?.supportsEndFrame ? 'Ảnh đầu + ảnh cuối' : '',
-        ].filter(Boolean).join(' · '),
-      };
-    }
     const spec = getVideoModelSpecs(pricingEntries, runtimeModels).find((entry: any) => entry.modelId === model.id);
     return {
       description: getVideoModelHint(model),
@@ -407,36 +359,13 @@ export function WorkspaceVideo() {
         pricingEntries,
         pricingOverrides
       });
-  const gommoPricingInput = getGommoPricingInput(videoModel, { resolution: quality, duration, audio: effectiveVideoAudio, providerMode });
-  const gommoPricing = getAuditionProviderPricing(auditionPricing, videoModel, gommoPricingInput, { allowGenericFallback: true });
-  const gommoMotionPricingInput = getGommoPricingInput(motionModel, { providerMode });
-  const gommoMotionPricing = getAuditionProviderPricing(auditionPricing, motionModel, gommoMotionPricingInput, { allowGenericFallback: true });
-  const gommoMotionSeconds = Math.max(1, Math.ceil(motionVideoDurationSeconds || 1));
-  const selectedGommoPricing = isGommoMotionSelected ? gommoMotionPricing : gommoPricing;
-  const currentCostBreakdown = isGommoSelected
-    ? {
-        available: selectedGommoPricing !== null && isGommoCatalogModelAvailable(selectedGommoModel),
-        vcoin: isGommoMotionSelected ? (selectedGommoPricing?.vcoin || 0) * gommoMotionSeconds : (selectedGommoPricing?.vcoin || 0),
-        billingUnit: (isGommoMotionSelected ? 'second' : 'job') as 'second' | 'job',
-        unitVcoin: isGommoMotionSelected ? (selectedGommoPricing?.vcoin || 0) : null,
-        billedSeconds: isGommoMotionSelected ? gommoMotionSeconds : null,
-      }
-    : tstCostBreakdown;
+  const currentCostBreakdown = tstCostBreakdown;
   const perSecondCostLabel = currentCostBreakdown.billingUnit === 'second'
     ? `${currentCostBreakdown.unitVcoin || 0} Vcoin/s x ${currentCostBreakdown.billedSeconds || 0}s = ${currentCostBreakdown.vcoin || 0} Vcoin`
     : '';
 
   const getModelOptions = () => {
     if (activeMode === 'motion_control') {
-      if (isGommoMotionSelected) {
-        return {
-          showAspectRatio: false,
-          aspectRatios: [] as string[],
-          qualities: (selectedGommoMotionModel?.resolutions || []).map((option) => option.type.toUpperCase()),
-          durations: [] as string[],
-          supportsAudio: false,
-        };
-      }
       const motionSpec = getMotionModelSpecs(pricingEntries, runtimeModels).find((spec: any) => spec.modelId === motionModel);
       return {
         showAspectRatio: false,
@@ -447,15 +376,6 @@ export function WorkspaceVideo() {
       };
     }
 
-    if (isGommoVideoSelected) {
-      return {
-        showAspectRatio: Boolean(selectedGommoVideoModel?.ratios.length),
-        aspectRatios: (selectedGommoVideoModel?.ratios || []).map((option) => option.type),
-        qualities: (selectedGommoVideoModel?.resolutions || []).map((option) => option.type.toUpperCase()),
-        durations: (selectedGommoVideoModel?.durations || []).map((option) => `${option.type}S`.toUpperCase()),
-        supportsAudio: gommoSupportsAudio,
-      };
-    }
 
     const videoSpec = selectedVideoSpec;
     const compatibleResolutions = getVideoCompatibleResolutions({
@@ -477,7 +397,7 @@ export function WorkspaceVideo() {
 
   const modelOptions = getModelOptions();
 
-  const serverOptions = isGommoSelected ? [] : (activeMode === 'video_ai'
+  const serverOptions = (activeMode === 'video_ai'
     ? getVideoCompatibleServers({
         modelId: videoModel, pricingEntries, resolution: quality.toLowerCase(),
         duration: duration.toLowerCase(), speed: uiSpeedToTst(speed) || 'fast', audio: effectiveVideoAudio
@@ -487,7 +407,7 @@ export function WorkspaceVideo() {
       })
   ).map((serverId: string) => ({ label: tstServerToUi(serverId) || serverId, value: tstServerToUi(serverId) || serverId, description: getTstServerDescription(serverId) }));
 
-  const speedOptions = isGommoSelected ? [] : activeMode === 'video_ai'
+  const speedOptions = activeMode === 'video_ai'
     ? getVideoCompatibleSpeeds({
         modelId: videoModel, pricingEntries, serverId: uiServerToTst(server),
         resolution: quality.toLowerCase(), duration: duration.toLowerCase(), audio: effectiveVideoAudio
@@ -516,11 +436,7 @@ export function WorkspaceVideo() {
     if (!modelOptions.supportsAudio && sound) {
       setSound(false);
     }
-    if (isGommoSelected) {
-      const modes = (selectedGommoModel?.modes || []).map((option) => option.type);
-      if (modes.length && !modes.includes(providerMode)) setProviderMode(modes[0]);
-    }
-  }, [activeMode, aspectRatio, duration, isGommoSelected, modelOptions, providerMode, quality, selectedGommoModel, server, serverOptions, sound, speed, speedOptions]);
+  }, [activeMode, aspectRatio, duration, modelOptions, quality, server, serverOptions, sound, speed, speedOptions]);
 
   // --- Cooldown & Tips ---
   useEffect(() => {
@@ -541,9 +457,7 @@ export function WorkspaceVideo() {
   }, []);
 
   // --- Validation ---
-  const isCatalogReady = !catalogLoading && (isGommoSelected
-    ? isGommoCatalogModelAvailable(selectedGommoModel)
-    : !catalogError && pricingEntries.length > 0 && runtimeModels.length > 0)
+  const isCatalogReady = !catalogLoading && (!catalogError && pricingEntries.length > 0 && runtimeModels.length > 0)
     && (activeMode === 'video_ai' ? videoModelOptions.length > 0 : motionModelOptions.length > 0);
 
   const calculateCost = () => currentCostBreakdown.vcoin;
@@ -554,15 +468,6 @@ export function WorkspaceVideo() {
   }, [videoModel, videoModelOptions]);
 
   const applyVideoModelConfig = (modelId: string) => {
-    if (resolveProviderForModel(providerConfig, modelId, 'video_generation') === 'gommo') {
-      const model = getGommoModelForAudition(gommoCatalog, modelId);
-      if (model?.resolutions[0]) setQuality(model.resolutions[0].type.toUpperCase());
-      if (model?.durations[0]) setDuration(`${model.durations[0].type}S`.toUpperCase());
-      if (model?.ratios[0]) setAspectRatio(model.ratios[0].type);
-      if (model?.modes[0]) setProviderMode(model.modes[0].type);
-      setSound(false);
-      return;
-    }
     const entries = pricingEntries.filter((entry) => entry.model === modelId);
     const preferredEntry = entries.find((entry) => entry.audio !== true) || entries[0];
     if (!preferredEntry) return;
@@ -706,7 +611,7 @@ export function WorkspaceVideo() {
   const handleGenerate = async () => {
     if (stage === 'submitting') return;
     if (cooldownRemaining > 0) { notify(`Vui lòng đợi ${cooldownRemaining}s`, 'warning'); return; }
-    if (!isCatalogReady) { notify(isGommoSelected ? 'Nguồn tạo video đang bảo trì hoặc chưa có giá Vcoin.' : 'Dịch vụ tạo video đang bảo trì.', 'error'); return; }
+    if (!isCatalogReady) { notify('Dịch vụ tạo video đang bảo trì.', 'error'); return; }
     if (!currentCostBreakdown.available) { notify('Cấu hình không khả dụng.', 'error'); return; }
 
     if (activeMode === 'video_ai' && !keyframeImage) {
@@ -760,10 +665,10 @@ export function WorkspaceVideo() {
       try {
         const requestedServerId = uiServerToTst(server) || (activeMode === 'video_ai' ? defaultVideoServerId : 'vip2');
         const requestedSpeedId = uiSpeedToTst(speed) || 'fast';
-        const effectiveServerId = isGommoSelected ? undefined : activeMode === 'video_ai'
+        const effectiveServerId = activeMode === 'video_ai'
           ? (getVideoCompatibleServers({ modelId: videoModel, pricingEntries, resolution: quality.toLowerCase(), duration: duration.toLowerCase(), speed: requestedSpeedId, audio: effectiveVideoAudio }).includes(requestedServerId) ? requestedServerId : (getVideoCompatibleServers({ modelId: videoModel, pricingEntries, resolution: quality.toLowerCase(), duration: duration.toLowerCase(), speed: requestedSpeedId, audio: effectiveVideoAudio })[0] || requestedServerId))
           : (getMotionCompatibleServers({ modelId: motionModel, pricingEntries, resolution: quality.toLowerCase(), speed: requestedSpeedId }).includes(requestedServerId) ? requestedServerId : (getMotionCompatibleServers({ modelId: motionModel, pricingEntries, resolution: quality.toLowerCase(), speed: requestedSpeedId })[0] || requestedServerId));
-        const effectiveSpeedId = isGommoSelected ? undefined : activeMode === 'video_ai'
+        const effectiveSpeedId = activeMode === 'video_ai'
           ? (getVideoCompatibleSpeeds({ modelId: videoModel, pricingEntries, serverId: effectiveServerId, resolution: quality.toLowerCase(), duration: duration.toLowerCase(), audio: effectiveVideoAudio }).includes(requestedSpeedId) ? requestedSpeedId : (getVideoCompatibleSpeeds({ modelId: videoModel, pricingEntries, serverId: effectiveServerId, resolution: quality.toLowerCase(), duration: duration.toLowerCase(), audio: effectiveVideoAudio })[0] || requestedSpeedId))
           : (getMotionCompatibleSpeeds({ modelId: motionModel, pricingEntries, serverId: effectiveServerId, resolution: quality.toLowerCase() }).includes(requestedSpeedId) ? requestedSpeedId : (getMotionCompatibleSpeeds({ modelId: motionModel, pricingEntries, serverId: effectiveServerId, resolution: quality.toLowerCase() })[0] || requestedSpeedId));
 
@@ -787,18 +692,14 @@ export function WorkspaceVideo() {
         const queuePayload = activeMode === 'video_ai'
           ? {
               recipeType: 'video_generate_recipe_v1', modelId: videoModel, prompt: compiledVideoPrompt || queuedPrompt,
-              duration: duration.toLowerCase(), resolution: isGommoVideoSelected ? gommoPricingInput.resolution : quality.toLowerCase(), aspectRatio,
-              speed: isGommoVideoSelected ? gommoPricingInput.speed : effectiveSpeedId, serverId: effectiveServerId, providerMode: isGommoVideoSelected ? providerMode : undefined, pricingOptionId: isGommoVideoSelected ? gommoPricing?.optionId : undefined, keyframeImage: stagedKeyframeImage, endFrameImage: stagedEndFrameImage, audio: isGommoVideoSelected ? gommoPricingInput.audio : effectiveVideoAudio,
+              duration: duration.toLowerCase(), resolution: quality.toLowerCase(), aspectRatio,
+              speed: effectiveSpeedId, serverId: effectiveServerId, keyframeImage: stagedKeyframeImage, endFrameImage: stagedEndFrameImage, audio: effectiveVideoAudio,
             }
           : {
               recipeType: 'motion_generate_recipe_v1', modelId: motionModel, prompt: effectiveMotionPrompt,
-              resolution: isGommoMotionSelected
-                ? (selectedGommoMotionModel?.resolutions.length ? quality.toLowerCase() : providerMode === 'professional' ? '1080p' : '720p')
-                : quality.toLowerCase(),
+              resolution: quality.toLowerCase(),
               speed: effectiveSpeedId, serverId: effectiveServerId,
-              providerMode: isGommoMotionSelected ? providerMode : undefined,
-              pricingOptionId: isGommoMotionSelected ? gommoMotionPricing?.optionId : undefined,
-              backgroundSource: isGommoMotionSelected ? 'input_image' : undefined,
+              backgroundSource: 'input_image',
               characterImage: stagedCharacterImage!, motionVideoDataUrl: stagedMotionVideoUrl!, motionVideoDurationSeconds,
             };
 
@@ -1135,31 +1036,6 @@ export function WorkspaceVideo() {
                 </div>
               </div>}
 
-              {isGommoSelected && (selectedGommoModel?.modes || []).length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-[10px] font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider ml-1">Máy chủ / chế độ · giá API</h3>
-                  <div className="flex flex-col gap-2">
-                    {(selectedGommoModel?.modes || []).map((option) => (
-                      <button
-                        key={option.type}
-                        onClick={() => setProviderMode(option.type)}
-                        className={`rounded-[12px] border p-2.5 text-left text-xs font-bold ${providerMode === option.type ? 'border-cyan-300 bg-cyan-50 text-cyan-700 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300' : 'border-gray-100 bg-white text-gray-500 dark:border-zinc-800 dark:bg-[#18181B] dark:text-zinc-400'}`}
-                      >
-                        <span className="flex items-start justify-between gap-2">
-                          <span className="block">{option.name || option.type}</span>
-                          {getGommoModePriceLabel(selectedGommoModel, option.type) && (
-                            <span className="shrink-0 text-[9px] font-black text-amber-500">{getGommoModePriceLabel(selectedGommoModel, option.type)}</span>
-                          )}
-                        </span>
-                        <span className="mt-1 block text-[9px] font-medium leading-relaxed opacity-70">
-                          {[option.description || getGommoModeDescription(option.type), option.group || '', option.groupSubtitle || ''].filter(Boolean).join(' · ')}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {speedOptions.length > 0 && <div className="space-y-2">
                 <h3 className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider ml-1">Tốc độ xử lý</h3>
                 <div className="flex flex-col gap-2">
@@ -1197,7 +1073,7 @@ export function WorkspaceVideo() {
             </div>
 
             {/* Audio Toggle */}
-            {!isGommoVideoSelected && modelOptions.supportsAudio && (
+            {modelOptions.supportsAudio && (
               <div className="flex items-center justify-between p-3.5 bg-white dark:bg-[#18181B] rounded-2xl border border-gray-100 dark:border-zinc-800 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className={`p-2 rounded-xl ${sound ? 'bg-purple-50 dark:bg-purple-500/10 text-purple-600' : 'bg-gray-50 dark:bg-[#27272A] text-gray-400 dark:text-zinc-500'}`}>

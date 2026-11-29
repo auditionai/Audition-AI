@@ -478,10 +478,10 @@ export const VideoTool: React.FC<VideoToolProps> = ({ feature, lang, onNavigateT
   const showVeoFamily = VEO3_VIDEO_MODELS.some((modelId) =>
       isModelAllowedForFeature(providerConfig, 'video_generation', modelId),
   );
-  const isGommoVideoSelected = activeMode === 'video_ai' && selectedVideoProvider === 'gommo';
+  const isGommoVideoSelected = false;
   const selectedGommoVideoModel = getGommoModelForAudition(gommoCatalog, videoModel);
   const selectedMotionProvider = resolveProviderForModel(providerConfig, motionModel, 'motion_control');
-  const isGommoMotionSelected = activeMode === 'motion_control' && selectedMotionProvider === 'gommo';
+  const isGommoMotionSelected = false;
   const selectedGommoMotionModel = getGommoModelForAudition(gommoCatalog, motionModel);
   const isGommoSelected = isGommoVideoSelected || isGommoMotionSelected;
   const activeQueueProvider = activeMode === 'motion_control' ? selectedMotionProvider : selectedVideoProvider;
@@ -516,20 +516,6 @@ export const VideoTool: React.FC<VideoToolProps> = ({ feature, lang, onNavigateT
   const effectiveVideoAudio = activeMode === 'video_ai' && (isGommoVideoSelected ? gommoSupportsAudio : Boolean(selectedVideoSpec?.supportsAudio)) && sound;
   const defaultVideoServerId = videoModel.toLowerCase().startsWith('grok') ? 'default' : 'fast';
   const getVideoModelRuntimeMeta = (model: AIModelOption) => {
-      const provider = resolveProviderForModel(providerConfig, model.id, 'video_generation');
-      if (provider === 'gommo') {
-          const catalogModel = getGommoModelForAudition(gommoCatalog, model.id);
-          const capabilities = [
-              catalogModel?.resolutions.length ? catalogModel.resolutions.map((item) => item.type.toUpperCase()).join('/') : '',
-              catalogModel?.durations.length ? `${catalogModel.durations[0].type}–${catalogModel.durations[catalogModel.durations.length - 1]?.type}s` : '',
-              catalogModel?.supportsEndFrame ? 'Ảnh đầu + ảnh cuối' : '',
-          ].filter(Boolean).join(' · ');
-          return {
-              description: catalogModel?.description || getVideoModelHint(model),
-              server: `Máy chủ · ${catalogModel?.server || 'Realtime'}`,
-              capabilities,
-          };
-      }
       const spec = getVideoModelSpecs(pricingEntries, runtimeModels).find((entry) => entry.modelId === model.id);
       return {
           description: getVideoModelHint(model),
@@ -618,15 +604,6 @@ export const VideoTool: React.FC<VideoToolProps> = ({ feature, lang, onNavigateT
       : '';
 
   const applyVideoModelConfig = (modelId: string) => {
-      if (resolveProviderForModel(providerConfig, modelId, 'video_generation') === 'gommo') {
-          const gommoModel = getGommoModelForAudition(gommoCatalog, modelId);
-          if (gommoModel?.resolutions[0]) setQuality(gommoModel.resolutions[0].type.toUpperCase());
-          if (gommoModel?.durations[0]) setDuration(`${gommoModel.durations[0].type}S`.toUpperCase());
-          if (gommoModel?.ratios[0]) setAspectRatio(gommoModel.ratios[0].type);
-          if (gommoModel?.modes[0]) setProviderMode(gommoModel.modes[0].type);
-          setSound(false);
-          return;
-      }
       const entries = pricingEntries.filter((entry) => entry.model === modelId);
       const preferredEntry = entries.find((entry) => entry.audio !== true) || entries[0];
       if (!preferredEntry) return;

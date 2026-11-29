@@ -1330,10 +1330,6 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
 
   const handleSwitchGenerationProvider = async (provider: GenerationProviderMode) => {
       if (provider === generationProvider || switchingGenerationProvider) return;
-      if (provider === 'gommo' && !gommoCatalog?.configured) {
-          showToast('API 3 (Gommo) chưa được cấu hình trên máy chủ nên chưa thể kích hoạt.', 'error');
-          return;
-      }
       setSwitchingGenerationProvider(true);
       const result = await saveGenerationProviderConfig({
           provider,
@@ -1350,7 +1346,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
           return;
       }
       setGenerationProvider(provider);
-      showToast(`Đã đổi nguồn mặc định sang ${provider === 'gpti2' ? 'API 1 · GPTi2' : provider === 'tst' ? 'API 2 · TST' : 'API 3 · Gommo'}; các route riêng theo model được giữ nguyên.`, 'success');
+      showToast(`Đã đổi nguồn mặc định sang ${provider === 'gpti2' ? 'API 1 · GPTi2' : 'API 2 · TST'}; các route riêng theo model được giữ nguyên.`, 'success');
   };
 
   const handleToggleSmartProviderFallback = async () => {
@@ -1384,10 +1380,6 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
       provider: GenerationProviderMode | 'default',
   ) => {
       if (switchingGenerationProvider) return;
-      if (provider === 'gommo' && !gommoCatalog?.configured) {
-          showToast('API 3 (Gommo) chưa được cấu hình trên máy chủ.', 'error');
-          return;
-      }
       const nextProviderByFeature = { ...generationProviderByFeature };
       if (provider === 'default') delete nextProviderByFeature[featureKey];
       else nextProviderByFeature[featureKey] = provider;
@@ -2606,7 +2598,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
       });
   };
 
-  const handleRetryQueueJob = async (provider: 'tst' | 'gommo' | 'gpti2') => {
+  const handleRetryQueueJob = async (provider: 'tst' | 'gpti2') => {
       if (!queueJobPendingRetry || retryingQueueJobProvider) return;
       setRetryingQueueJobProvider(provider);
       try {
@@ -4825,16 +4817,16 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                                <div className="text-sm font-bold text-slate-900 dark:text-white">{route.label}</div>
                                                <div className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">{route.description}</div>
                                            </div>
-                                           <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-black uppercase ${effectiveProvider === 'gommo' ? 'bg-violet-500/15 text-violet-300' : 'bg-cyan-500/15 text-cyan-300'}`}>
-                                               {effectiveProvider === 'gpti2' ? 'API 1 · GPTi2' : effectiveProvider === 'tst' ? 'API 2 · TST' : 'API 3 · Gommo'}
+                                           <span className="shrink-0 rounded-full bg-cyan-500/15 px-2 py-1 text-[9px] font-black uppercase text-cyan-300">
+                                               {effectiveProvider === 'gpti2' ? 'API 1 · GPTi2' : 'API 2 · TST'}
                                            </span>
                                        </div>
                                         <div className="mt-3 rounded-xl border border-white/10 p-2">
                                             <div className="mb-2 text-[9px] font-black uppercase tracking-wider text-slate-500">Thứ tự ưu tiên (1 chạy trước)</div>
                                             <div className="space-y-1.5">
                                                 {featurePriority.map((provider, index) => {
-                                                    const disabled = switchingGenerationProvider || (provider === 'gommo' && !gommoCatalog?.configured);
-                                                    const label = provider === 'gpti2' ? 'API 1 · GPTi2' : provider === 'tst' ? 'API 2 · TST' : 'API 3 · Gommo';
+                                                    const disabled = switchingGenerationProvider;
+                                                    const label = provider === 'gpti2' ? 'API 1 · GPTi2' : 'API 2 · TST';
                                                     return (
                                                         <div key={`${route.key}_${provider}`} className={`flex items-center justify-between gap-2 rounded-lg border px-2 py-1.5 ${index === 0 ? 'border-[#FF007F]/40 bg-[#FF007F]/10' : 'border-white/5'}`}>
                                                             <span className="text-[10px] font-black text-slate-800 dark:text-slate-200">{index + 1}. {label}</span>
@@ -4949,9 +4941,6 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                                        <div key={`${route.key}_${effectiveProvider}_${model.id}_servers`} className="rounded-xl border border-white/5 p-2">
                                                            <div className="flex items-center justify-between gap-2">
                                                                <span className="truncate text-[10px] font-bold text-slate-200">{model.name}</span>
-                                                               {effectiveProvider === 'gommo' && gommoModel && (
-                                                                   <span className="text-[8px] font-black uppercase text-violet-300">{gommoModel.status || 'ON'}</span>
-                                                               )}
                                                            </div>
                                                            <div className="mt-1.5 flex flex-wrap gap-1.5">
                                                                {serverOptions.map((serverOption) => {
@@ -6500,15 +6489,6 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                   <span className="block text-sm font-black text-emerald-300">API 1 · GPTi2</span>
                                   <span className="block mt-1 text-xs text-slate-400">Chạy lại job ảnh qua GPTi2</span>
                                   {retryingQueueJobProvider === 'gpti2' && <span className="block mt-2 text-xs text-emerald-200">Đang chạy lại...</span>}
-                              </button>
-                              <button
-                                  onClick={() => handleRetryQueueJob('gommo')}
-                                  disabled={Boolean(retryingQueueJobProvider)}
-                                  className="order-3 rounded-xl border border-fuchsia-400/30 bg-fuchsia-400/10 hover:bg-fuchsia-400/20 p-4 text-left disabled:opacity-50"
-                              >
-                                  <span className="block text-sm font-black text-fuchsia-300">API 3 · Gommo</span>
-                                  <span className="block mt-1 text-xs text-slate-400">Chạy trực tiếp lại qua API 3</span>
-                                  {retryingQueueJobProvider === 'gommo' && <span className="block mt-2 text-xs text-fuchsia-200">Đang tạo job...</span>}
                               </button>
                           </div>
                       </div>

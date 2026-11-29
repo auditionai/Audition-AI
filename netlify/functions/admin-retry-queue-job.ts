@@ -6,7 +6,6 @@ import {
   getCloudflareQueueWorkerSecret,
   getCloudflareRouterUrl,
   getTstApiKey,
-  getGommoAccessToken,
   getGpti2ApiKey,
 } from './_secrets';
 
@@ -17,7 +16,7 @@ const headers = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-export type AdminRetryProvider = 'tst' | 'gommo' | 'gpti2';
+export type AdminRetryProvider = 'tst' | 'gpti2';
 
 const toPayload = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -27,12 +26,6 @@ const toPayload = (value: unknown): Record<string, unknown> =>
 const assertProviderConfigured = (provider: AdminRetryProvider) => {
   if (provider === 'tst' && !String(getTstApiKey() || '').trim()) {
     throw new Error('API 1 chưa được cấu hình TST_API_KEY.');
-  }
-  if (
-    provider === 'gommo' &&
-    !String(getGommoAccessToken() || '').trim()
-  ) {
-    throw new Error('API 2 chưa được cấu hình GOMMO_ACCESS_TOKEN.');
   }
   if (provider === 'gpti2' && !String(getGpti2ApiKey() || '').trim()) throw new Error('API GPTi2 chua duoc cau hinh GPTI2_API_KEY.');
 };
@@ -267,7 +260,7 @@ export const handler: Handler = async (event) => {
     const jobId = String(body?.jobId || '').trim();
     const provider = String(body?.provider || '').trim().toLowerCase();
     if (!jobId) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Thiếu jobId.' }) };
-    if (provider !== 'tst' && provider !== 'gommo' && provider !== 'gpti2') {
+    if (provider !== 'tst' && provider !== 'gpti2') {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Provider phải là API 1 hoặc API 2.' }) };
     }
 

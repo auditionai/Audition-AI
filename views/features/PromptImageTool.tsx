@@ -216,7 +216,7 @@ export const PromptImageTool: React.FC<PromptImageToolProps> = ({ feature, onNav
   useEffect(() => setActiveQueueProvider(selectedProvider), [selectedProvider]);
   const providerQueueStats = getProviderQueueStats(queueStats, selectedProvider);
   const providerConcurrencyLimits = getProviderConcurrencyLimits(selectedProvider);
-  const isGommoSelected = selectedProvider === 'gommo';
+  const isGommoSelected = false;
   const pricingServerId = selectedProvider === 'gpti2' ? undefined : generationServerId;
   const selectedGommoModel = getGommoModelForAudition(gommoCatalog, selectedModelId);
   const isGptImageTier = ['gpt', 'gpt_flare', 'gpt_sunburst', 'gpt_26_flare', 'gpt_26_sunburst'].includes(aiModel);

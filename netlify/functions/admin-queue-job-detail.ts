@@ -94,7 +94,7 @@ const toAdminJob = (row: any, profile?: { email?: string; displayName?: string }
     status: (row.status || 'queued') as AdminQueueJob['status'],
     displayStatus,
     assetType: (row.asset_type || 'image') as AdminQueueJob['assetType'],
-    provider: row.provider === 'gommo' ? 'gommo' : row.provider === 'tst' ? 'tst' : undefined,
+    provider: row.provider === 'gpti2' ? 'gpti2' : row.provider === 'tst' ? 'tst' : undefined,
     queueKind: row.queue_kind || undefined,
     toolName: row.tool_name || undefined,
     prompt: row.prompt || undefined,

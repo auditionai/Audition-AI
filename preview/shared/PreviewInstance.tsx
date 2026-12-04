@@ -299,6 +299,16 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
               dismissSystemAnnouncement(app.systemAnnouncement);
               app.setShowSystemAnnouncement(false);
             }}
+            onNavigateAction={(target) => {
+              dismissSystemAnnouncement(app.systemAnnouncement);
+              app.setShowSystemAnnouncement(false);
+              const viewIds = new Set(['home', 'tools', 'video', 'topup', 'prompt_library', 'dance_video_orders', 'guide', 'support', 'about', 'settings']);
+              if (viewIds.has(target)) {
+                app.handleNavigate(target as ViewId);
+              } else {
+                app.handleNavigateToFeature(target);
+              }
+            }}
           />
           <Preview10EventPopup
             data={app.eventPopup}

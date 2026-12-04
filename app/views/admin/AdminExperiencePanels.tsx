@@ -660,12 +660,24 @@ export const SystemPanel: React.FC = () => {
     disabledFeatureIds: [],
     message: 'Tính năng đang tạm bảo trì.',
   });
-  const [announce, setAnnounce] = useState({
+  const [announce, setAnnounce] = useState<{
+    isActive: boolean;
+    title: string;
+    message: string;
+    variant: 'info' | 'promo' | 'warning';
+    imageUrl?: string;
+    ctaLabel?: string;
+    ctaTarget?: string;
+  }>({
     isActive: false,
     title: '',
     message: '',
-    variant: 'info' as 'info' | 'promo' | 'warning',
+    variant: 'info',
+    imageUrl: '',
+    ctaLabel: '',
+    ctaTarget: '',
   });
+  const [announceImageUploading, setAnnounceImageUploading] = useState(false);
   const [tutorial, setTutorial] = useState({ url: '', isActive: true });
   const [guides, setGuides] = useState({ characterUrl: '', sampleUrl: '' });
   const [paymentGateway, setPaymentGateway] = useState<any>({ isActive: true, bankName: '', accountNumber: '' });
@@ -771,6 +783,92 @@ export const SystemPanel: React.FC = () => {
             placeholder="Nội dung thông báo..."
             className="w-full p-2.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
           />
+
+          {/* Ảnh thông báo */}
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-bold text-[var(--pv-muted)]">Ảnh banner thông báo (tùy chọn)</label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={announce.imageUrl || ''}
+                onChange={(e) => setAnnounce({ ...announce, imageUrl: e.target.value })}
+                placeholder="Dán URL ảnh hoặc bấm Tải ảnh lên..."
+                className="flex-1 min-w-[180px] h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
+              />
+              <label className="h-9 px-3 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)] hover:border-[var(--pv-accent)] text-xs font-bold inline-flex items-center cursor-pointer">
+                {announceImageUploading ? 'Đang tải...' : '+ Tải ảnh'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    setAnnounceImageUploading(true);
+                    try {
+                      const url = await uploadFileToR2(f, 'announcements');
+                      setAnnounce((prev) => ({ ...prev, imageUrl: url }));
+                      notify('Đã tải ảnh thông báo lên.', 'success');
+                    } catch (err: any) {
+                      notify(`Lỗi tải ảnh: ${err?.message || err}`, 'error');
+                    } finally {
+                      setAnnounceImageUploading(false);
+                    }
+                  }}
+                />
+              </label>
+              {announce.imageUrl && (
+                <button
+                  type="button"
+                  onClick={() => setAnnounce({ ...announce, imageUrl: '' })}
+                  className="h-9 px-2.5 rounded-xl border border-rose-500/30 text-xs font-bold text-rose-500 cursor-pointer"
+                >
+                  Xóa ảnh
+                </button>
+              )}
+            </div>
+            {announce.imageUrl && (
+              <img
+                src={announce.imageUrl}
+                alt="Preview thông báo"
+                className="w-full max-h-28 object-cover rounded-xl border border-[var(--pv-border)]"
+              />
+            )}
+          </div>
+
+          {/* Nút tắt Trải nghiệm chức năng */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-[var(--pv-muted)]">Nút tắt &quot;Trải nghiệm&quot; chức năng</label>
+              <select
+                value={announce.ctaTarget || ''}
+                onChange={(e) => setAnnounce({ ...announce, ctaTarget: e.target.value })}
+                className="w-full h-9 px-2.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs font-bold"
+              >
+                <option value="">Không hiển thị nút trải nghiệm</option>
+                {APP_CONFIG.main_features.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name.vi}
+                  </option>
+                ))}
+                <option value="topup">Nạp Vcoin</option>
+                <option value="prompt_library">Thư viện Prompt</option>
+                <option value="dance_video_orders">Đặt làm Video Dance</option>
+                <option value="guide">Hướng dẫn sử dụng</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] font-bold text-[var(--pv-muted)]">Nhãn nút (mặc định: Trải nghiệm ngay!)</label>
+              <input
+                value={announce.ctaLabel || ''}
+                onChange={(e) => setAnnounce({ ...announce, ctaLabel: e.target.value })}
+                placeholder="Trải nghiệm ngay!"
+                disabled={!announce.ctaTarget}
+                className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs disabled:opacity-50"
+              />
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={async () => {

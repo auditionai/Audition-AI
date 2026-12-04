@@ -127,6 +127,9 @@ export type SystemAnnouncementConfig = {
     title: string;
     message: string;
     variant: 'info' | 'promo' | 'warning';
+    imageUrl?: string;
+    ctaLabel?: string;
+    ctaTarget?: string;
     updatedAt?: string;
 };
 
@@ -3439,6 +3442,9 @@ const normalizeSystemAnnouncement = (value: any): SystemAnnouncementConfig => {
         title: String(value?.title || DEFAULT_SYSTEM_ANNOUNCEMENT_CONFIG.title).trim() || DEFAULT_SYSTEM_ANNOUNCEMENT_CONFIG.title,
         message: String(value?.message || DEFAULT_SYSTEM_ANNOUNCEMENT_CONFIG.message).trim() || DEFAULT_SYSTEM_ANNOUNCEMENT_CONFIG.message,
         variant: variant === 'promo' || variant === 'warning' ? variant : 'info',
+        imageUrl: typeof value?.imageUrl === 'string' && value.imageUrl.trim() ? value.imageUrl.trim() : undefined,
+        ctaLabel: typeof value?.ctaLabel === 'string' && value.ctaLabel.trim() ? value.ctaLabel.trim() : undefined,
+        ctaTarget: typeof value?.ctaTarget === 'string' && value.ctaTarget.trim() ? value.ctaTarget.trim() : undefined,
         updatedAt: typeof value?.updatedAt === 'string' ? value.updatedAt : undefined,
     };
 };

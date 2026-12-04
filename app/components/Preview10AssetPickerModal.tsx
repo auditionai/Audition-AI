@@ -102,11 +102,12 @@ export const Preview10AssetPickerModal: React.FC<Preview10AssetPickerModalProps>
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[880px] rounded-2xl overflow-hidden flex flex-col max-h-[86vh] pv-surface"
+        className="w-full max-w-[880px] rounded-[24px] overflow-hidden flex flex-col max-h-[86vh] pv-surface"
         style={{
           background: 'var(--pv-surface, #ffffff)',
           color: 'var(--pv-text, #163244)',
           border: '1px solid var(--pv-border, #e2e8f0)',
+          borderRadius: '24px',
           boxShadow: '0 24px 64px rgba(15, 23, 42, 0.24)',
         }}
         onClick={(e) => e.stopPropagation()}

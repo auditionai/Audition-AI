@@ -14,11 +14,13 @@ const getCurrentPvMode = (): 'light' | 'dark' => {
 interface Preview10AnnouncementModalProps {
   config: SystemAnnouncementConfig | null;
   onClose: () => void;
+  onNavigateAction?: (target: string) => void;
 }
 
 export const Preview10AnnouncementModal: React.FC<Preview10AnnouncementModalProps> = ({
   config,
   onClose,
+  onNavigateAction,
 }) => {
   useModalViewportLock(Boolean(config));
 
@@ -118,6 +120,17 @@ export const Preview10AnnouncementModal: React.FC<Preview10AnnouncementModalProp
           </button>
         </div>
 
+        {/* Optional Banner Image */}
+        {config.imageUrl && (
+          <div className="relative w-full max-h-[260px] overflow-hidden border-b border-black/10 dark:border-white/10 bg-[#0b111c]">
+            <img
+              src={config.imageUrl}
+              alt={config.title || 'Thông báo Audition AI'}
+              className="w-full max-h-[260px] object-cover"
+            />
+          </div>
+        )}
+
         {/* Body */}
         <div className="p-6 space-y-4">
           <div
@@ -183,15 +196,38 @@ export const Preview10AnnouncementModal: React.FC<Preview10AnnouncementModalProp
             </div>
           </div>
 
-          {/* Primary Confirm Button */}
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full h-11 rounded-xl bg-[#0ea5ad] hover:bg-[#06b6d4] text-[#04212a] text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(14,165,173,0.5)] transition cursor-pointer"
-          >
-            <PvIcon name="check" previewId="preview10" size={16} />
-            <span>Tôi đã hiểu</span>
-          </button>
+          {/* Primary Confirm / CTA Buttons */}
+          {config.ctaTarget && onNavigateAction ? (
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className={`h-11 rounded-xl text-sm font-bold inline-flex items-center justify-center border transition cursor-pointer ${
+                  isLight
+                    ? 'bg-[#f1f5f9] hover:bg-[#e2e8f0] border-[#cbd5e1] text-[#334155]'
+                    : 'bg-white/8 hover:bg-white/14 border-white/15 text-[#cbd5e1]'
+                }`}
+              >
+                Để sau
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateAction(config.ctaTarget!)}
+                className="h-11 rounded-xl bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] hover:brightness-105 text-[#04212a] text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(14,165,173,0.5)] transition cursor-pointer"
+              >
+                <span>{config.ctaLabel || 'Trải nghiệm ngay!'}</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full h-11 rounded-xl bg-[#0ea5ad] hover:bg-[#06b6d4] text-[#04212a] text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(14,165,173,0.5)] transition cursor-pointer"
+            >
+              <PvIcon name="check" previewId="preview10" size={16} />
+              <span>Tôi đã hiểu</span>
+            </button>
+          )}
         </div>
       </div>
     </div>,

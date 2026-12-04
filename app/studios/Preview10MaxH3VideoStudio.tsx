@@ -80,7 +80,7 @@ const ASPECT_RATIO_OPTIONS = ['16:9', '9:16', '1:1'];
 
 const MODE_LABELS: Record<MaxH3VideoMode, string> = {
   text: 'Từ chữ',
-  image: 'Từ 1 ảnh',
+  image: 'Từ ảnh',
   reference: 'Nhiều ảnh',
 };
 
@@ -664,7 +664,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
             <div className="flex items-center justify-between gap-2 shrink-0">
               <div
                 className={`flex-1 grid p-0.5 gap-1 rounded-full bg-[#dce4ec] ${
-                  spec.modes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'
+                  spec.modes.length >= 2 ? 'grid-cols-2' : 'grid-cols-1'
                 }`}
               >
                 {spec.modes.map((m) => {

@@ -4,7 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../components/NotificationSystem';
-import { getUserProfile, getModelPricing } from '../../services/economyService';
+import { getUserProfile, getModelPricing, getGenerationProviderConfig, type GenerationProviderConfig } from '../../services/economyService';
+import { canonicalGenerationModelId, getAllowedModelsForFeature, type GenerationProviderRouteKey } from '../../../../shared/providerRouting';
 import { useConcurrency, CONCURRENCY_LIMITS } from '../../services/concurrencyService';
 import { saveImageToLocalCache, uploadFileToR2 } from '../../services/storageService';
 import {
@@ -94,6 +95,7 @@ export function WorkspaceEdit() {
   const [aiModel, setAiModel] = useState<'flash' | 'pro'>('flash');
 
   const [auditionPricing, setAuditionPricing] = useState<any[]>([]);
+  const [providerConfig, setProviderConfig] = useState<GenerationProviderConfig | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -111,6 +113,8 @@ export function WorkspaceEdit() {
     const loadCatalog = async () => {
       try {
         const pricingConfig = await getModelPricing();
+        const pCfg = await getGenerationProviderConfig().catch(() => null);
+        if (pCfg) setProviderConfig(pCfg);
         setAuditionPricing(pricingConfig || []);
       } catch (error) {
         setAuditionPricing([]);
@@ -127,7 +131,15 @@ export function WorkspaceEdit() {
     auditionPriceVcoin: row.audition_price_vcoin,
   }));
 
-  const activeTier = isMagicEditor ? aiModel : 'flash';
+  const activeTier = 'flash' as const;
+  const routeKey = featureId as GenerationProviderRouteKey;
+  const configuredEditModelId = canonicalGenerationModelId(
+    providerConfig?.defaultModelByFeature?.[routeKey]?.mobile ||
+      providerConfig?.defaultModelByFeature?.[routeKey]?.desktop ||
+      getAllowedModelsForFeature(providerConfig, routeKey)?.[0] ||
+      'gpt-image-2.5-flare',
+  );
+  const configuredEditModelLabel = configuredEditModelId.replace(/[-_]+/g, ' ').toUpperCase();
   const selectedCost = getVertexEditToolCostBreakdown({
     toolId: featureId,
     tier: activeTier,
@@ -238,7 +250,7 @@ export function WorkspaceEdit() {
 
       const queuePayload: ImageEditRecipePayload = {
         recipeType: 'image_edit_recipe_v1',
-        modelId: 'gpt-image-2',
+        modelId: configuredEditModelId,
         prompt: buildInstructionPrompt(featureId, prompt, resolution),
         sourceImage: stagedSource,
         mimeType: extractMimeType(stagedSource) || extractMimeType(sourceImage),
@@ -348,7 +360,14 @@ export function WorkspaceEdit() {
 
           {/* Configs */}
           <div data-tour-id="mobile.edit.settings" className="space-y-5">
-            {isMagicEditor && (
+            <div data-tour-id="mobile.edit.model" className="space-y-2">
+              <label className="text-[11px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider">Engine AI</label>
+              <div className="px-4 py-3 rounded-2xl border border-purple-500/40 bg-purple-50 dark:bg-purple-500/10 flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-gray-800 dark:text-zinc-100">Engine AI mặc định</span>
+                <span className="text-xs font-extrabold text-purple-700 dark:text-purple-300">{configuredEditModelLabel}</span>
+              </div>
+            </div>
+            {false && isMagicEditor && (
               <div data-tour-id="mobile.edit.prompt" className="space-y-3">
                 <label className="text-[11px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider">Mô Tả Chỉnh Sửa</label>
                 <textarea
@@ -360,7 +379,14 @@ export function WorkspaceEdit() {
               </div>
             )}
 
-            {isMagicEditor && (
+            <div data-tour-id="mobile.edit.model" className="space-y-2">
+              <label className="text-[11px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider">Engine AI</label>
+              <div className="px-4 py-3 rounded-2xl border border-purple-500/40 bg-purple-50 dark:bg-purple-500/10 flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-gray-800 dark:text-zinc-100">Engine AI mặc định</span>
+                <span className="text-xs font-extrabold text-purple-700 dark:text-purple-300">{configuredEditModelLabel}</span>
+              </div>
+            </div>
+            {false && isMagicEditor && (
               <div data-tour-id="mobile.edit.model" className="space-y-3">
                 <label className="text-[11px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider">Engine Thông Minh</label>
                 <div className="flex gap-2">

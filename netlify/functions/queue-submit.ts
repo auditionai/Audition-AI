@@ -363,7 +363,7 @@ const getImageBillingMultiplier = (queuePayload: Record<string, unknown>) => {
     const referenceCount = Array.isArray((queuePayload as any).referenceImages)
       ? (queuePayload as any).referenceImages.filter(Boolean).length
       : 0;
-    return Math.max(1, Math.min(8, explicitUnits || referenceCount || 1));
+    return Math.max(1, Math.min(8, Math.max(explicitUnits, referenceCount, 1)));
   }
 
   if (recipeType === 'image_generate_recipe_v1') {
@@ -374,7 +374,7 @@ const getImageBillingMultiplier = (queuePayload: Record<string, unknown>) => {
       ? (queuePayload as any).characterImages.length
       : 0;
     const characterCount = Math.floor(Number((queuePayload as any).characterCount || 0));
-    return Math.max(1, Math.min(8, characterCount || groupCount || flatCount || 1));
+    return Math.max(1, Math.min(8, Math.max(characterCount, groupCount, flatCount, 1)));
   }
 
   return 1;
@@ -520,6 +520,9 @@ const resolveServerCostVcoin = async (
       .map((opt) => rows.find((row) => normalizePricingPart(row.option_id) === opt))
       .find((row) => Number(row?.audition_price_vcoin) > 0);
     const baseVcoin = selected ? Math.ceil(Number(selected.audition_price_vcoin)) : spec.defaultVcoinPerVideo;
+    if (!Number.isFinite(baseVcoin) || baseVcoin <= 0) {
+      throw new Error('INVALID_SERVER_PRICE');
+    }
     return {
       costVcoin: baseVcoin,
       pricing: {

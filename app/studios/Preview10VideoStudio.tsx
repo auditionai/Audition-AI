@@ -321,10 +321,6 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
     window.addEventListener(QUEUE_SUBMITTED_EVENT, loadJobs);
     window.addEventListener('storage_updated', loadJobs);
 
-    const timer = window.setInterval(() => {
-      if (mounted) setNowMs(Date.now());
-    }, 1000);
-
     Promise.all([
       fetchTstModels(),
       fetchTstPricing(),
@@ -359,13 +355,18 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
     window.addEventListener('audition:generation-terminal', onTerminal);
     return () => {
       mounted = false;
-      window.clearInterval(timer);
       window.removeEventListener('balance_updated', loadProfile);
       window.removeEventListener(QUEUE_SUBMITTED_EVENT, loadJobs);
       window.removeEventListener('storage_updated', loadJobs);
       window.removeEventListener('audition:generation-terminal', onTerminal);
     };
   }, [loadJobs]);
+
+  useEffect(() => {
+    if (!discountConfig?.isActive) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [discountConfig?.isActive]);
 
   const costBreakdown = useMemo(() => {
     if (isMotion) {

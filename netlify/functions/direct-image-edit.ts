@@ -3,6 +3,7 @@ import type { Handler } from '@netlify/functions';
 import type { ImageEditRecipePayload, QueueProgressLogEntry } from '../../shared/queueRecipes';
 import { REMOVE_BACKGROUND_CHARACTER_LOCK_PROMPT, SHARPEN_UPSCALE_CHARACTER_LOCK_PROMPT } from '../../shared/imageEditPrompts';
 import { DIRECT_IMAGE_EDIT_QUEUE_KIND, isDirectImageEditToolId } from '../../shared/queueKinds';
+import { canonicalGenerationModelId, getAllowedModelsForFeature, type GenerationProviderRouteKey } from '../../shared/providerRouting';
 import { triggerBackgroundFunction } from './_queue-launcher';
 import { createInternalRequestHeaders } from './_internal-request-auth';
 import { getServiceRoleClient, requireAuthenticatedUser } from './_supabase';
@@ -234,7 +235,20 @@ export const handler: Handler = async (event) => {
     const toolId = String(body.toolId || '').trim();
     const toolName = String(body.toolName || toolId || 'Image Edit').trim();
     const prompt = String(body.prompt || '').trim();
-    const engine = 'GPT Image 2';
+    const { data: providerCfgRow } = await admin
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'generation_provider_mode')
+      .maybeSingle();
+    const routeKey = toolId as GenerationProviderRouteKey;
+    const defaultFromAdmin =
+      providerCfgRow?.value?.defaultModelByFeature?.[routeKey]?.desktop ||
+      providerCfgRow?.value?.defaultModelByFeature?.[routeKey]?.mobile;
+    const allowedFromAdmin = getAllowedModelsForFeature(providerCfgRow?.value, routeKey);
+    const resolvedModelId = canonicalGenerationModelId(
+      defaultFromAdmin || allowedFromAdmin?.[0] || queuePayload.modelId || 'gpt-image-2.5-flare',
+    );
+    const engine = resolvedModelId.replace(/[-_]+/g, ' ').toUpperCase();
     const showInGenerationHistory = body.showInGenerationHistory === true;
     let queuePayload = body.queuePayload;
 
@@ -246,7 +260,7 @@ export const handler: Handler = async (event) => {
       throw new Error('Missing direct image edit payload');
     }
 
-    queuePayload = { ...queuePayload, modelId: 'gpt-image-2' };
+    queuePayload = { ...queuePayload, modelId: resolvedModelId };
 
     if (toolId === 'sharpen_upscale') {
       queuePayload = {

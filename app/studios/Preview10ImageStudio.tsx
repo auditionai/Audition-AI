@@ -485,8 +485,6 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
     };
     loadDbJobs();
 
-    const discountTimer = window.setInterval(() => setNowMs(Date.now()), 1000);
-
     const onUpdate = (ev: Event) => {
       const detail = (ev as CustomEvent).detail || {};
       const targetId = String(detail.id || detail.generation_id || '');
@@ -539,7 +537,6 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
     window.addEventListener(QUEUE_SUBMITTED_EVENT, loadDbJobs);
     return () => {
       mounted = false;
-      window.clearInterval(discountTimer);
       window.removeEventListener(PROMPT_LIBRARY_APPLY_EVENT, onApplyPrompt);
       window.removeEventListener('balance_updated', loadProfile);
       window.removeEventListener('audition:generation-update', onUpdate);
@@ -547,6 +544,12 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
       window.removeEventListener(QUEUE_SUBMITTED_EVENT, loadDbJobs);
     };
   }, []);
+
+  useEffect(() => {
+    if (!discountConfig?.isActive) return;
+    const discountTimer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(discountTimer);
+  }, [discountConfig?.isActive]);
 
   const hasActiveJobs = useMemo(
     () => dbJobs.some((j) => j.status === 'processing' || j.status === 'queued'),

@@ -89,6 +89,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
   }, []);
 
   useEffect(() => {
+    if (themeMode !== 'system') return;
     const syncVnTime = () => setSystemPrefersDark(isVietnamNightTime());
     syncVnTime();
     const timer = window.setInterval(syncVnTime, 60_000);
@@ -339,7 +340,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
               myVideoProcessing={queueStats.myVideoProcessing}
               myQueued={queueStats.myQueued}
               maxImage={limits.user.imageProcessing}
-              maxVideo={getProviderConcurrencyLimits('tst').user.videoProcessing}
+              maxVideo={limits.user.videoProcessing}
               maxQueued={limits.user.queued}
               resolvedThemeMode={resolvedThemeMode}
             />

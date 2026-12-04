@@ -107,6 +107,15 @@ const extensionForMime = (contentType: string) => {
     'video/mp4': 'mp4',
     'video/quicktime': 'mov',
     'video/webm': 'webm',
+    'audio/mpeg': 'mp3',
+    'audio/mp3': 'mp3',
+    'audio/wav': 'wav',
+    'audio/x-wav': 'wav',
+    'audio/mp4': 'm4a',
+    'audio/x-m4a': 'm4a',
+    'audio/aac': 'aac',
+    'audio/ogg': 'ogg',
+    'audio/webm': 'webm',
   };
   return known[normalized] || 'bin';
 };
@@ -140,7 +149,7 @@ export const handler: Handler = async (event) => {
 
     const body = JSON.parse(event.body || '{}') as { folder?: string; contentType?: string };
     const contentType = String(body.contentType || '').trim().toLowerCase();
-    if (!/^(image|video)\/[a-z0-9.+-]+$/i.test(contentType)) {
+    if (!/^(image|video|audio)\/[a-z0-9.+-]+$/i.test(contentType)) {
       return {
         statusCode: 400,
         headers,
@@ -232,7 +241,7 @@ export const handler: Handler = async (event) => {
     const message = String(error?.message || 'Internal Server Error');
     const statusCode =
       message === 'Unauthorized' ? 401 :
-      message === 'AccountLocked' ? 403 :
+      message === 'AccountLocked' || message === 'Forbidden' ? 403 :
       500;
     console.error('[storage-upload-url] failed:', message);
     return {

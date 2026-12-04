@@ -1,5 +1,7 @@
 import { uploadFileToR2 } from './storageService';
 import { runDirectImageEdit } from './directImageEditService';
+import { getGenerationProviderConfig } from './economyService';
+import { canonicalGenerationModelId, getAllowedModelsForFeature } from '../shared/providerRouting';
 import type { ImageEditRecipePayload } from '../shared/queueRecipes';
 import { REMOVE_BACKGROUND_CHARACTER_LOCK_PROMPT, SHARPEN_UPSCALE_CHARACTER_LOCK_PROMPT } from '../shared/imageEditPrompts';
 import { calculateAspectRatioString, loadImageWithTimeout } from '../utils/imageProcessor';
@@ -12,11 +14,11 @@ export const CHARACTER_ASSISTANT_RESOLUTION: AssistantResolution = '2K';
 const TOOL_META: Record<CharacterAssistantToolId, { toolName: string; modelId: string }> = {
   remove_bg_pro: {
     toolName: 'Tách Nền',
-    modelId: 'gpt-image-2',
+    modelId: 'gpt-image-2.5-flare',
   },
   sharpen_upscale: {
     toolName: 'Làm Nét',
-    modelId: 'gpt-image-2',
+    modelId: 'gpt-image-2.5-flare',
   },
 };
 
@@ -63,6 +65,14 @@ export const runCharacterAssistantAction = async ({
   showInGenerationHistory?: boolean;
 }) => {
   const metadata = TOOL_META[toolId];
+  const providerCfg = await getGenerationProviderConfig().catch(() => null);
+  const resolvedModelId = canonicalGenerationModelId(
+    providerCfg?.defaultModelByFeature?.[toolId]?.desktop ||
+      providerCfg?.defaultModelByFeature?.[toolId]?.mobile ||
+      getAllowedModelsForFeature(providerCfg, toolId)?.[0] ||
+      metadata.modelId,
+  );
+  const resolvedEngineLabel = resolvedModelId.replace(/[-_]+/g, ' ').toUpperCase();
   const jobId = crypto.randomUUID();
   const displayPrompt = buildCharacterAssistantDisplayPrompt(toolId, resolution);
   const instructionPrompt = buildEnhancedVertexEditInstruction(toolId, resolution);
@@ -78,7 +88,7 @@ export const runCharacterAssistantAction = async ({
 
   const queuePayload: ImageEditRecipePayload = {
     recipeType: 'image_edit_recipe_v1',
-    modelId: metadata.modelId,
+    modelId: resolvedModelId,
     prompt: instructionPrompt,
     sourceImage: stagedSourceImage,
     mimeType: extractMimeType(stagedSourceImage) || extractMimeType(sourceImage),
@@ -91,7 +101,7 @@ export const runCharacterAssistantAction = async ({
     prompt: displayPrompt,
     toolId,
     toolName: metadata.toolName,
-    engine: `GPT Image 2 ${resolution}`,
+    engine: `${resolvedEngineLabel} ${resolution}`,
     costVcoin,
     showInGenerationHistory,
     queuePayload,

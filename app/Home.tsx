@@ -220,11 +220,12 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
     },
     {
       title: 'Motion Control',
-      sub: 'Copy Dance TikTok từ ảnh nhân vật',
-      badge: '24h SLA',
+      sub: 'Nhân vật nhảy theo video mẫu AI',
+      badge: 'HOT',
       imageDark: '/assets/audition-characters/desktop-hero-couple-v2.webp',
       imageLight: '/assets/audition-characters/desktop-hero-couple-light-v2.webp',
-      view: 'dance_video_orders' as const,
+      view: 'video' as const,
+      featureId: 'motion_control_gen',
       accentRing: 'hover:border-amber-400',
       badgeClsDark: 'bg-amber-500/25 text-amber-200 border-amber-400/40',
       badgeClsLight: 'bg-amber-50/95 text-amber-700 border-amber-400/35 shadow-sm',
@@ -636,7 +637,6 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       {/* 4. Minimal Bottom Action Strip */}
       <section
         data-pv-animate
-        data-tour-id="desktop.home.hero"
         className="tst-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-[#0ea5ad]/10 via-transparent to-violet-500/10"
       >
         <div className="space-y-1">

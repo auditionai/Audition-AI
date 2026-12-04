@@ -258,13 +258,14 @@ export const cancelGpti2Job = async () => false;
 export const runGpti2ImageEdit = async (params: {
   sourceImage: string;
   instruction: string;
+  modelId?: string;
   aspectRatio?: string;
 }) => {
   if (!/^https?:\/\//i.test(params.sourceImage)) {
     throw new Error('GPTI2_ERROR: Direct image editing requires an uploaded HTTPS source image.');
   }
   const submission = await submitGpti2Job('image_generate', {
-    model: 'gpt-image-2',
+    model: params.modelId || 'gpt-image-2.5-flare',
     prompt: params.instruction,
     image_urls: [params.sourceImage],
     aspect_ratio: params.aspectRatio || '1:1',

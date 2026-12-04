@@ -111,6 +111,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
   const [tplSearch, setTplSearch] = useState('');
   const [tplModel, setTplModel] = useState('all');
   const [tplSort, setTplSort] = useState<'random' | 'newest'>('random');
+  const [tplSeed] = useState(() => String(Math.floor(Math.random() * 10000)));
   const [activeTemplateModal, setActiveTemplateModal] = useState<VideoTemplateItem | null>(null);
 
   const promptInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -164,61 +165,89 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
 
   useEffect(() => {
     void refreshJobs();
+    const onQueueSubmitted = () => void refreshJobs();
+    window.addEventListener(QUEUE_SUBMITTED_EVENT, onQueueSubmitted);
+    return () => {
+      window.removeEventListener(QUEUE_SUBMITTED_EVENT, onQueueSubmitted);
+    };
+  }, [refreshJobs]);
+
+  const hasActiveMaxH3Jobs = useMemo(
+    () => allJobs.some((j) => j.assetType === 'video' && (j.status === 'queued' || j.status === 'processing')),
+    [allJobs],
+  );
+
+  useEffect(() => {
+    if (!hasActiveMaxH3Jobs) return;
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
       void refreshJobs();
     }, 4000);
-    const onQueueSubmitted = () => void refreshJobs();
-    window.addEventListener(QUEUE_SUBMITTED_EVENT, onQueueSubmitted);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener(QUEUE_SUBMITTED_EVENT, onQueueSubmitted);
-    };
-  }, [refreshJobs]);
+    return () => window.clearInterval(timer);
+  }, [hasActiveMaxH3Jobs, refreshJobs]);
+
+  useEffect(() => {
+    if (!discountConfig?.isActive) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [discountConfig?.isActive]);
+
+  const [videoTemplatesPage, setVideoTemplatesPage] = useState(1);
 
   useEffect(() => {
     if (workspaceTab !== 'templates') return;
     let cancelled = false;
     setVideoTemplatesLoading(true);
-    const params = new URLSearchParams({
-      limit: '20',
-      offset: '0',
-      sort: tplSort,
-      ...(tplModel !== 'all' ? { model: tplModel } : {}),
-      ...(tplSearch.trim() ? { q: tplSearch.trim() } : {}),
-    });
-    fetch(`/api/video-templates?${params.toString()}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        setVideoTemplates(Array.isArray(data.items) ? data.items : []);
-        setVideoTemplatesTotal(Number(data.total || 0));
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setVideoTemplatesLoading(false);
+    setVideoTemplatesPage(1);
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({
+        limit: '20',
+        page: '1',
+        sort: tplSort,
+        ...(tplSort === 'random' ? { seed: tplSeed } : {}),
+        ...(tplModel !== 'all' ? { model: tplModel } : {}),
+        ...(tplSearch.trim() ? { q: tplSearch.trim() } : {}),
       });
+      fetch(`/api/video-templates?${params.toString()}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (cancelled || !data) return;
+          setVideoTemplates(Array.isArray(data.prompts) ? data.prompts : []);
+          setVideoTemplatesTotal(Number(data.total || 0));
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setVideoTemplatesLoading(false);
+        });
+    }, tplSearch ? 300 : 0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [workspaceTab, tplModel, tplSearch, tplSort]);
+  }, [workspaceTab, tplModel, tplSearch, tplSort, tplSeed]);
 
   const handleLoadMoreTemplates = async () => {
     if (videoTemplatesLoadingMore) return;
+    const nextPage = videoTemplatesPage + 1;
     setVideoTemplatesLoadingMore(true);
     try {
       const params = new URLSearchParams({
         limit: '20',
-        offset: String(videoTemplates.length),
+        page: String(nextPage),
         sort: tplSort,
+        ...(tplSort === 'random' ? { seed: tplSeed } : {}),
         ...(tplModel !== 'all' ? { model: tplModel } : {}),
         ...(tplSearch.trim() ? { q: tplSearch.trim() } : {}),
       });
       const res = await fetch(`/api/video-templates?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
-        const items = Array.isArray(data?.items) ? data.items : [];
-        setVideoTemplates((prev) => [...prev, ...items]);
+        const items = Array.isArray(data?.prompts) ? data.prompts : [];
+        setVideoTemplates((prev) => {
+          const seen = new Set(prev.map((x) => x.id));
+          return [...prev, ...items.filter((r: VideoTemplateItem) => !seen.has(r.id))];
+        });
+        setVideoTemplatesPage(nextPage);
       }
     } finally {
       setVideoTemplatesLoadingMore(false);
@@ -442,11 +471,33 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
       const added: ReferenceMediaItem[] = [];
       for (const file of incoming) {
         const mime = String(file.type || '').toLowerCase();
-        const kind: 'image' | 'video' | 'audio' = mime.startsWith('video/')
-          ? 'video'
-          : mime.startsWith('audio/')
-            ? 'audio'
-            : 'image';
+        const ext = String(file.name.split('.').pop() || '').toLowerCase();
+        const kind: 'image' | 'video' | 'audio' =
+          mime.startsWith('video/') || ['mp4', 'mov', 'webm', 'mkv'].includes(ext)
+            ? 'video'
+            : mime.startsWith('audio/') || ['mp3', 'wav', 'm4a', 'aac', 'ogg'].includes(ext)
+              ? 'audio'
+              : 'image';
+
+        const fallbackMime =
+          kind === 'video'
+            ? ext === 'mov'
+              ? 'video/quicktime'
+              : ext === 'webm'
+                ? 'video/webm'
+                : 'video/mp4'
+            : kind === 'audio'
+              ? ext === 'wav'
+                ? 'audio/wav'
+                : ext === 'm4a'
+                  ? 'audio/mp4'
+                  : ext === 'aac'
+                    ? 'audio/aac'
+                    : ext === 'ogg'
+                      ? 'audio/ogg'
+                      : 'audio/mpeg'
+              : 'image/png';
+        const uploadTarget = file.type ? file : new File([file], file.name, { type: fallbackMime });
 
         if (kind === 'image') {
           if (imgCount >= spec.maxReferenceImages) {
@@ -480,7 +531,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
           audCount += 1;
         }
 
-        const url = await uploadFileToR2(file, 'inputs/maxh3-ref');
+        const url = await uploadFileToR2(uploadTarget, 'inputs/maxh3-ref');
         added.push({
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           kind,
@@ -729,9 +780,22 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                     </span>
                     <span className="text-sm font-medium text-[#4e687b]">Mô tả video</span>
                   </div>
-                  <span className="text-[11px] pv-mono text-[#8a98a9]">
-                    {prompt.length.toLocaleString('vi-VN')} / {spec.promptMaxChars.toLocaleString('vi-VN')}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkspaceTab('templates');
+                        setMobileSubTab('results');
+                      }}
+                      className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <PvIcon name="sparkles" previewId="preview10" size={12} />
+                      <span>Chọn video mẫu</span>
+                    </button>
+                    <span className="text-[11px] pv-mono text-[#8a98a9]">
+                      {prompt.length.toLocaleString('vi-VN')} / {spec.promptMaxChars.toLocaleString('vi-VN')}
+                    </span>
+                  </div>
                 </div>
                 <div className="w-full flex-1 flex flex-col rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus-within:border-[#22d3ee] overflow-hidden transition-colors">
                   <textarea
@@ -1151,7 +1215,22 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
             return (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
+                  {workspaceTab === 'templates' && (
+                    <div className="lg:hidden w-full flex items-center justify-between gap-2 pb-1">
+                      <span className="text-sm font-extrabold text-[var(--pv-text)]">Chọn video mẫu</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWorkspaceTab('results');
+                          setMobileSubTab('config');
+                        }}
+                        className="px-3 py-1 rounded-full border border-[var(--pv-border)] bg-[var(--pv-surface)] text-xs font-bold text-[var(--pv-text)] cursor-pointer"
+                      >
+                        ← Quay lại Cấu hình
+                      </button>
+                    </div>
+                  )}
+                  <div className={`${workspaceTab === 'templates' ? 'hidden lg:flex' : 'flex'} flex-wrap items-center gap-2.5`}>
                     <div className="inline-flex p-0.5 gap-0.5 rounded-full bg-[#fcfdfe] border border-[#cfd9e2] shrink-0">
                       {[
                         { id: 'templates' as const, label: 'Xem mẫu' },
@@ -1296,32 +1375,82 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                   ) : (
                     <div className="space-y-5">
                       <div className="columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
-                        {videoTemplates.map((tpl) => (
-                          <div
-                            key={tpl.id}
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => setActiveTemplateModal(tpl)}
-                            className="group relative w-full break-inside-avoid rounded-2xl overflow-hidden bg-[#0f172a] border border-[#cfd9e2] hover:border-[#22d3ee] transition-all cursor-pointer block aspect-[3/4]"
-                          >
-                            <video
-                              src={tpl.output_url}
-                              muted
-                              loop
-                              playsInline
-                              preload="metadata"
-                              onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})}
-                              onMouseLeave={(e) => {
-                                e.currentTarget.pause();
-                                e.currentTarget.currentTime = 0;
+                        {videoTemplates.map((tpl) => {
+                          const aspectCls =
+                            tpl.ratio === '9:16'
+                              ? 'aspect-[9/16]'
+                              : tpl.ratio === '16:9'
+                                ? 'aspect-video'
+                                : tpl.ratio === '1:1'
+                                  ? 'aspect-square'
+                                  : 'aspect-[3/4]';
+                          return (
+                            <div
+                              key={tpl.id}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => setActiveTemplateModal(tpl)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  setActiveTemplateModal(tpl);
+                                }
                               }}
-                              className="w-full h-full object-cover"
-                            />
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#22d3ee] text-[#04212a] text-[10px] font-extrabold uppercase tracking-wide shadow">
-                              {tpl.model_label || tpl.model || 'Video AI'}
-                            </span>
-                          </div>
-                        ))}
+                              className={`group relative w-full break-inside-avoid rounded-2xl overflow-hidden bg-[#0f172a] border border-[#cfd9e2] hover:border-[#22d3ee] transition-all cursor-pointer block ${aspectCls}`}
+                            >
+                              <video
+                                src={tpl.output_url}
+                                muted
+                                loop
+                                playsInline
+                                preload="metadata"
+                                onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.pause();
+                                  e.currentTarget.currentTime = 0;
+                                }}
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/55" />
+                              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#22d3ee] text-[#04212a] text-[10px] font-extrabold uppercase tracking-wide shadow">
+                                {tpl.model_label || tpl.model || 'Video AI'}
+                              </span>
+                              <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center text-[10px]">
+                                ▶
+                              </span>
+                              <div className="absolute inset-x-2.5 bottom-2.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button
+                                  type="button"
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    let resolvedPrompt = tpl.prompt_text || tpl.description || tpl.title || '';
+                                    let resolvedRatio = tpl.ratio || '';
+                                    try {
+                                      const res = await fetch(`/api/video-templates?id=${encodeURIComponent(String(tpl.id))}`);
+                                      if (res.ok) {
+                                        const detail = await res.json();
+                                        resolvedPrompt = detail?.prompt_text || detail?.description || resolvedPrompt;
+                                        resolvedRatio = detail?.ratio || resolvedRatio;
+                                      }
+                                    } catch {
+                                      // fallback to list item text
+                                    }
+                                    if (resolvedPrompt) setPrompt(resolvedPrompt);
+                                    if (resolvedRatio && ['9:16', '16:9', '1:1'].includes(resolvedRatio)) {
+                                      setAspectRatio(resolvedRatio);
+                                    }
+                                    setMobileSubTab('config');
+                                    notify('Đã áp dụng kịch bản mẫu vào studio!', 'success');
+                                  }}
+                                  className="w-full h-9 rounded-full bg-[#22d3ee] hover:bg-[#06b6d4] text-[#04212a] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
+                                >
+                                  <span>✓</span>
+                                  <span>Sử dụng</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                       {videoTemplates.length < videoTemplatesTotal && (
                         <div className="flex justify-center pt-1">

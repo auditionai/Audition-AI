@@ -498,7 +498,6 @@ const resolveServerCostVcoin = async (
   const modelId = getQueueModelId(queuePayload);
   let optionCandidates = buildLocalPricingOptionCandidates(queuePayload);
   const requestedProvider = String(queuePayload.__targetProvider || '').trim().toLowerCase();
-  const requestedProvider = String(queuePayload.__targetProvider || '').trim().toLowerCase();
   if (requestedProvider === 'maxh3' || targetProvider === 'maxh3' || isMaxH3VideoModel(modelId)) {
     const spec = getMaxH3ModelSpec(modelId);
     const recipe = queuePayload.__recipePayload && typeof queuePayload.__recipePayload === 'object'

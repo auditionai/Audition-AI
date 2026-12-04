@@ -382,7 +382,6 @@ export const DEFAULT_TST_SERVER_AVAILABILITY_CONFIG: TstServerAvailabilityConfig
 export const ADMIN_MANAGED_MODEL_LABELS = [
   'Nano Banana 2.1',
   'Nano Banana PRO',
-  'GPT Image 2',
   'GPT Image 2.5 Flare',
   'GPT Image 2.5 Sunburst',
   'GPT Image 2.6 Flare',
@@ -417,7 +416,6 @@ export const ADMIN_MANAGED_MODEL_LABELS = [
 const ADMIN_MANAGED_MODEL_IDS = [
   'nano-banana-2.1',
   'nano-banana-pro',
-  'image-gpt-2',
   'image-gpt-2.5-flare',
   'image-gpt-2.5-sunburst',
   'gpt-image-2.5-flare',

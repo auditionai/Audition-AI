@@ -260,7 +260,6 @@ export const PricingPanel: React.FC = () => {
         if (id && !models.has(id)) models.set(id, row.modelName || row.modelId);
       }
       if (expectedType === 'image') {
-        models.set('gpt-image-2', 'GPTi2 · GPT Image 2');
         models.set('gpt-image-2.5-flare', 'GPT · GPT Image 2.5 Flare');
         models.set('gpt-image-2.5-sunburst', 'GPT · GPT Image 2.5 Sunburst');
         models.set('gpt-image-2.6-flare', 'GPT · GPT Image 2.6 Flare');
@@ -830,7 +829,6 @@ export const PricingPanel: React.FC = () => {
             const providerModelOptions = modelOptions.filter((model) =>
               effectiveProvider === 'gpti2'
                 ? [
-                    'gpt-image-2',
                     'gpt-image-2.5-flare',
                     'gpt-image-2.5-sunburst',
                     'gpt-image-2.6-flare',

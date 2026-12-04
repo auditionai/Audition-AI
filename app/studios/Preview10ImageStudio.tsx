@@ -54,7 +54,12 @@ import {
   GPTI2_SERVER_LABEL,
   resolveProviderForModel,
 } from '../../services/providerCatalog';
-import { getImageProviderRouteKey } from '../../shared/providerRouting';
+import {
+  canonicalGenerationModelId,
+  getAllowedModelsForFeature,
+  getImageProviderRouteKey,
+  type GenerationProviderRouteKey,
+} from '../../shared/providerRouting';
 import type { GeneratedImage, GenerationDiscountConfig } from '../../types';
 import {
   buildAuditionKoreaMmoStylePrompt,
@@ -687,7 +692,30 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
   }, [aiModel, gptQuality, isGptImageTier, overrides, pricingEntries, resolution, serverUi, speedUi]);
 
   const isEditMode = feature.toolType === 'editing';
-  const activeEditTier = feature.id === 'magic_editor_pro' ? editTier : 'flash';
+  const activeEditTier = 'flash' as const;
+
+  const configuredEditModelId = useMemo(() => {
+    const routeKey = feature.id as GenerationProviderRouteKey;
+    const fromDefault =
+      providerConfig?.defaultModelByFeature?.[routeKey]?.desktop ||
+      providerConfig?.defaultModelByFeature?.[routeKey]?.mobile;
+    if (fromDefault) return canonicalGenerationModelId(fromDefault);
+    const allowed = getAllowedModelsForFeature(providerConfig, routeKey);
+    if (allowed?.length) return canonicalGenerationModelId(allowed[0]);
+    return 'gpt-image-2.5-flare';
+  }, [feature.id, providerConfig]);
+
+  const configuredEditModelLabel = useMemo(() => {
+    const matchedOption = BASE_IMAGE_MODEL_OPTIONS.find(
+      (m) => canonicalGenerationModelId(getGenerationModelId(m.tier)) === configuredEditModelId,
+    );
+    if (matchedOption) return matchedOption.name.toUpperCase();
+    const runtimeMatch = runtimeModels.find(
+      (m) => canonicalGenerationModelId(m.model) === configuredEditModelId,
+    );
+    if (runtimeMatch?.name) return runtimeMatch.name.toUpperCase();
+    return configuredEditModelId.replace(/[-_]+/g, ' ').toUpperCase();
+  }, [configuredEditModelId, runtimeModels]);
 
   const editCostBreakdown = useMemo(
     () =>
@@ -868,7 +896,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
         const editJobId = `edit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         const editPayload: ImageEditRecipePayload = {
           recipeType: 'image_edit_recipe_v1',
-          modelId: 'gpt-image-2',
+          modelId: configuredEditModelId,
           prompt: instructionPrompt,
           sourceImage: stagedSource,
           resolution: resolution as any,
@@ -883,7 +911,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
           queueKind: DIRECT_IMAGE_EDIT_QUEUE_KIND,
           toolId: feature.id,
           toolName: feature.name.en,
-          engine: `GPT Image 2 ${resolution}`,
+          engine: `${configuredEditModelLabel} ${resolution}`,
           status: 'processing',
           cost: estimatedCost,
         };
@@ -897,7 +925,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
           prompt: prompt.trim() || feature.name.vi,
           toolId: feature.id,
           toolName: feature.name.en,
-          engine: `GPT Image 2 ${resolution}`,
+          engine: `${configuredEditModelLabel} ${resolution}`,
           costVcoin: estimatedCost,
           showInGenerationHistory: true,
           queuePayload: editPayload,
@@ -1414,32 +1442,10 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#4e687b]">
                       Engine AI
                     </span>
-                    {feature.id === 'magic_editor_pro' ? (
-                      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2]">
-                        {([
-                          { id: 'flash' as const, label: '⚡ Flash' },
-                          { id: 'pro' as const, label: '👑 Pro' },
-                        ]).map((tier) => (
-                          <button
-                            key={tier.id}
-                            type="button"
-                            onClick={() => setEditTier(tier.id)}
-                            className={`h-9 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                              editTier === tier.id
-                                ? 'tst-selected-soft'
-                                : 'text-[#4e687b] hover:text-[#263043] border border-transparent'
-                            }`}
-                          >
-                            {tier.label}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="h-9 px-3 rounded-xl tst-selected-soft text-xs font-extrabold flex items-center justify-between">
-                        <span>Engine AI mặc định</span>
-                        <span className="pv-mono text-[#076f77]">GPT IMAGE 2</span>
-                      </div>
-                    )}
+                    <div className="h-9 px-3 rounded-xl tst-selected-soft text-xs font-extrabold flex items-center justify-between gap-2">
+                      <span>Engine AI mặc định</span>
+                      <span className="pv-mono text-[#076f77] truncate">{configuredEditModelLabel}</span>
+                    </div>
                   </div>
                 </div>
               </>

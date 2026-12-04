@@ -58,15 +58,15 @@ export const DEFAULT_PROVIDER_BY_FEATURE: Partial<Record<GenerationProviderRoute
 };
 
 export const DEFAULT_ALLOWED_MODELS_BY_FEATURE: Partial<Record<GenerationProviderRouteKey, string[]>> = {
-  image_group_6: ['image-gpt-2'],
-  image_group_7: ['image-gpt-2'],
-  image_group_8: ['image-gpt-2'],
-  magic_editor_pro: ['gpt-image-2'],
-  remove_bg_pro: ['gpt-image-2'],
-  sharpen_upscale: ['gpt-image-2'],
+  image_group_6: ['gpt-image-2.5-flare'],
+  image_group_7: ['gpt-image-2.5-flare'],
+  image_group_8: ['gpt-image-2.5-flare'],
+  magic_editor_pro: ['gpt-image-2.5-flare'],
+  remove_bg_pro: ['gpt-image-2.5-flare'],
+  sharpen_upscale: ['gpt-image-2.5-flare'],
 };
 
-export const GPTI2_IMAGE_MODELS = ['image-gpt-2', 'gpt-image-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-pro'];
+export const GPTI2_IMAGE_MODELS = ['image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-pro'];
 
 /** Stable model key shared by Admin/UI; providers translate this to their own slug. */
 export const canonicalGenerationModelId = (value: unknown) => {

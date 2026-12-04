@@ -357,7 +357,7 @@ export function WorkspaceImage() {
   const isTierAvailable = (tier: TstGenerationTier) => {
     const modelId = getGenerationModelId(tier);
     if (!isModelAllowedForFeature(providerConfig, providerRouteKey, modelId)) return false;
-    if (resolveProviderForModel(providerConfig, modelId, providerRouteKey) === 'gpti2') return ['image-gpt-2', 'gpt-image-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro'].includes(modelId);
+    if (resolveProviderForModel(providerConfig, modelId, providerRouteKey) === 'gpti2') return ['image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-pro'].includes(modelId);
     return pricingEntries.some((entry) => entry.model.trim().toLowerCase() === modelId)
         && runtimeImageModelIds.has(modelId);
   };

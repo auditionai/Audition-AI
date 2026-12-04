@@ -86,6 +86,39 @@ export const ModelBrandIcon: React.FC<{ provider: ModelProviderKey; size?: numbe
           <circle cx="12" cy="12" r="3" fill="currentColor" opacity="0.2" />
         </svg>
       );
+    case 'minimax':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className="shrink-0">
+          <defs>
+            <linearGradient id="minimaxGrad" x1="3" y1="4" x2="21" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#f97316" />
+              <stop offset="50%" stopColor="#ec4899" />
+              <stop offset="100%" stopColor="#8b5cf6" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M4 16.5V8.8c0-1.1 1.3-1.7 2.1-.9L12 13.5l5.9-5.6c.8-.8 2.1-.2 2.1.9v7.7"
+            stroke="url(#minimaxGrad)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="12" cy="6.2" r="1.7" fill="#ec4899" />
+        </svg>
+      );
+    case 'lightricks':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className="shrink-0">
+          <defs>
+            <linearGradient id="ltxGrad" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#6366f1" />
+              <stop offset="100%" stopColor="#06b6d4" />
+            </linearGradient>
+          </defs>
+          <polygon points="12,3 20.5,8 20.5,16 12,21 3.5,16 3.5,8" stroke="url(#ltxGrad)" strokeWidth="2.1" strokeLinejoin="round" />
+          <path d="M9.5 8.5v7h5.5" stroke="url(#ltxGrad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
   }
 };
 

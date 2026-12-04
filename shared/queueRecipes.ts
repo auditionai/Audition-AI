@@ -502,6 +502,12 @@ export interface VideoGenerateRecipePayload {
   keyframeImage?: string | null;
   endFrameImage?: string | null;
   audio?: boolean;
+  provider?: 'tst' | 'maxh3';
+  mode?: 'text' | 'image' | 'reference';
+  fps?: number;
+  referenceImageUrls?: string[];
+  referenceVideoUrls?: string[];
+  referenceAudioUrls?: string[];
 }
 
 export interface MotionGenerateRecipePayload {

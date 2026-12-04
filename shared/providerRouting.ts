@@ -1,3 +1,5 @@
+import { isMaxH3VideoModel } from './maxh3Models';
+
 export type GenerationProviderRouteKey =
   | 'image_single'
   | 'image_couple'
@@ -12,6 +14,7 @@ export type GenerationProviderRouteKey =
   | 'remove_bg_pro'
   | 'sharpen_upscale'
   | 'video_generation'
+  | 'video_maxh3'
   | 'motion_control';
 
 export const GENERATION_PROVIDER_ROUTE_OPTIONS: Array<{
@@ -31,11 +34,12 @@ export const GENERATION_PROVIDER_ROUTE_OPTIONS: Array<{
   { key: 'magic_editor_pro', label: 'Chỉnh sửa ảnh', description: 'Chỉnh sửa ảnh theo prompt, giữ nguyên nhân vật và chi tiết.' },
   { key: 'remove_bg_pro', label: 'Tách nền', description: 'Tách chủ thể khỏi phông nền, giữ biên viền và chi tiết.' },
   { key: 'sharpen_upscale', label: 'Làm nét / nâng cấp', description: 'Khôi phục chi tiết, khử nhiễu và nâng cấp ảnh.' },
-  { key: 'video_generation', label: 'Tạo video', description: 'Các model text/image-to-video.' },
+  { key: 'video_generation', label: 'Tạo video (TST)', description: 'Các model text/image-to-video qua API TST.' },
+  { key: 'video_maxh3', label: 'Tạo video (MaxH3)', description: 'MiniMax H3 Max/Turbo, Kling V3 Pro, LTX 2.5 qua API MaxH3.' },
   { key: 'motion_control', label: 'Motion Control', description: 'Điều khiển chuyển động bằng video mẫu.' },
 ];
 
-export const DEFAULT_PROVIDER_BY_FEATURE: Partial<Record<GenerationProviderRouteKey, 'gpti2' | 'tst'>> = {
+export const DEFAULT_PROVIDER_BY_FEATURE: Partial<Record<GenerationProviderRouteKey, 'gpti2' | 'tst' | 'maxh3'>> = {
   image_single: 'gpti2',
   image_couple: 'gpti2',
   image_group_3: 'gpti2',
@@ -49,6 +53,7 @@ export const DEFAULT_PROVIDER_BY_FEATURE: Partial<Record<GenerationProviderRoute
   remove_bg_pro: 'gpti2',
   sharpen_upscale: 'gpti2',
   video_generation: 'tst',
+  video_maxh3: 'maxh3',
   motion_control: 'tst',
 };
 
@@ -101,6 +106,19 @@ export const isModelAllowedForFeature = (
   return !allowed || allowed.includes(canonicalGenerationModelId(modelId));
 };
 
+export type VideoInterfaceId = 'tst' | 'maxh3';
+
+export const getVisibleVideoInterfaces = (
+  config?: { visibleVideoInterfaces?: unknown } | null,
+): VideoInterfaceId[] => {
+  const raw = config?.visibleVideoInterfaces;
+  if (Array.isArray(raw)) {
+    const filtered = raw.filter((v): v is VideoInterfaceId => v === 'tst' || v === 'maxh3');
+    if (filtered.length > 0) return Array.from(new Set(filtered));
+  }
+  return ['tst', 'maxh3'];
+};
+
 export const getImageProviderRouteKey = (characterCount: number): GenerationProviderRouteKey => {
   const count = Math.max(1, Math.min(8, Math.floor(Number(characterCount) || 1)));
   if (count === 1) return 'image_single';
@@ -125,7 +143,14 @@ export const inferGenerationProviderRouteKey = (input: {
   }
   if (queueKind === 'image_edit_direct' || recipeType === 'image_edit_recipe_v1') return null;
   if (queueKind === 'motion_generate' || recipeType === 'motion_generate_recipe_v1') return 'motion_control';
-  if (queueKind === 'video_generate' || recipeType === 'video_generate_recipe_v1') return 'video_generation';
+  if (queueKind === 'video_generate' || recipeType === 'video_generate_recipe_v1') {
+    const providerHint = normalize(recipe.provider || payload.provider || payload.__targetProvider);
+    const modelHint = normalize(recipe.model || payload.model || payload.modelId);
+    if (toolId === 'video_maxh3_gen' || providerHint === 'maxh3' || isMaxH3VideoModel(modelHint)) {
+      return 'video_maxh3';
+    }
+    return 'video_generation';
+  }
   if (recipeType === 'prompt_image_generate_recipe_v1') return 'image_prompt';
   if (queueKind !== 'image_generate' && recipeType !== 'image_generate_recipe_v1') return null;
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export type ModelProviderKey = 'openai' | 'google' | 'bytedance' | 'grok' | 'kling';
+export type ModelProviderKey = 'openai' | 'google' | 'bytedance' | 'grok' | 'kling' | 'minimax' | 'lightricks';
 
 export interface Preview10ModelOption {
   id: string;

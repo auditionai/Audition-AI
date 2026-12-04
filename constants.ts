@@ -150,16 +150,29 @@ export const APP_CONFIG: AppConfig = {
     // --- 2. VIDEO LAB (Tạo Video) ---
     {
       id: "video_ai_gen",
-      name: {vi: "Tạo Video AI", en: "AI Video Generation"},
+      name: {vi: "Tạo Video AI (TST)", en: "AI Video (TST)"},
       description: {
-        vi: "Tạo video từ prompt hoặc ảnh keyframe với các model AI Motion đỉnh cao.",
-        en: "Generate video from prompt or keyframe image with top AI Motion models."
+        vi: "Tạo video từ prompt hoặc ảnh keyframe với các model Grok, Seedance, Kling qua API TST.",
+        en: "Generate video from prompt or keyframe image via TST API."
       },
       engine: "Giá chỉ từ 15 Vcoin",
       preview_image: "https://picsum.photos/400/310?grayscale",
       toolType: 'video',
       category: 'video',
-      tag: "HOT"
+      tag: "TST"
+    },
+    {
+      id: "video_maxh3_gen",
+      name: {vi: "Tạo Video AI (MaxH3)", en: "AI Video (MaxH3)"},
+      description: {
+        vi: "Tạo video từ chữ, 1 ảnh, khung đầu/cuối hoặc nhiều tệp mẫu với MiniMax H3, Kling V3 Pro, LTX 2.5.",
+        en: "Generate video from text, image, start/end frames or references via MaxH3 API."
+      },
+      engine: "Giá chỉ từ 10 Vcoin",
+      preview_image: "https://picsum.photos/400/312?grayscale",
+      toolType: 'video',
+      category: 'video',
+      tag: "MAXH3"
     },
     {
       id: "motion_control_gen",

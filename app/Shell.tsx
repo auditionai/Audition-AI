@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PreviewShellComponentProps } from '../preview/shared/PreviewInstance';
 import { getProviderConcurrencyLimits } from '../services/concurrencyService';
+import { getGenerationProviderConfig } from '../services/economyService';
+import { getVisibleVideoInterfaces, type VideoInterfaceId } from '../shared/providerRouting';
 import { PvIcon } from '../preview/shared/PreviewIcons';
 import { animateModuleSwitch, animatePageEntrance } from '../preview/shared/motionEngine';
 import { isPreviewNavActive, PRIMARY_NAV, SECONDARY_NAV } from '../preview/shared/navItems';
@@ -66,7 +68,19 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [guideVideoOpen, setGuideVideoOpen] = useState(false);
+  const [visibleVideoInterfaces, setVisibleVideoInterfaces] = useState<VideoInterfaceId[]>(['tst', 'maxh3']);
   const { profile, queueStats, limits } = useShellData(isAuthenticated);
+
+  useEffect(() => {
+    const syncVideoInterfaces = () => {
+      void getGenerationProviderConfig()
+        .then((cfg) => setVisibleVideoInterfaces(getVisibleVideoInterfaces(cfg)))
+        .catch(() => {});
+    };
+    syncVideoInterfaces();
+    window.addEventListener('pv10:provider-config-updated', syncVideoInterfaces);
+    return () => window.removeEventListener('pv10:provider-config-updated', syncVideoInterfaces);
+  }, []);
 
   useEffect(() => {
     const onOpenGuide = () => setGuideVideoOpen(true);
@@ -152,7 +166,12 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
               [
                 { key: 'home', label: 'Trang chủ', shortLabel: 'Trang chủ', icon: 'home' as const, active: currentView === 'home', onClick: () => onNavigate('home') },
                 { key: 'tools', label: 'Tạo ảnh', shortLabel: 'Ảnh', icon: 'image' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType !== 'video' && selectedFeature?.toolType !== 'editing', onClick: () => onNavigate('tools') },
-                { key: 'video', label: 'Tạo video', shortLabel: 'Video', icon: 'video' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType === 'video' && selectedFeature?.id !== 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('video_ai_gen') : onNavigate('video')) },
+                ...(visibleVideoInterfaces.includes('tst')
+                  ? [{ key: 'video-tst', label: visibleVideoInterfaces.length > 1 ? 'Video TST' : 'Tạo video', shortLabel: visibleVideoInterfaces.length > 1 ? 'Video TST' : 'Video', icon: 'video' as const, active: currentView === 'tool_workspace' && selectedFeature?.id === 'video_ai_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('video_ai_gen') : onNavigate('video')) }]
+                  : []),
+                ...(visibleVideoInterfaces.includes('maxh3')
+                  ? [{ key: 'video-maxh3', label: visibleVideoInterfaces.length > 1 ? 'Video MaxH3' : 'Tạo video', shortLabel: visibleVideoInterfaces.length > 1 ? 'MaxH3' : 'Video', icon: 'video' as const, active: currentView === 'tool_workspace' && selectedFeature?.id === 'video_maxh3_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('video_maxh3_gen') : onNavigate('video')) }]
+                  : []),
                 { key: 'motion', label: 'Motion Control', shortLabel: 'Motion', icon: 'film' as const, active: currentView === 'tool_workspace' && selectedFeature?.id === 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('motion_control_gen') : onNavigate('video')) },
                 { key: 'edit', label: 'Chỉnh sửa ảnh', shortLabel: 'Edit Ảnh', icon: 'sparkles' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType === 'editing', onClick: () => (onNavigateToFeature ? onNavigateToFeature('magic_editor_pro') : onNavigate('tools')) },
               ],
@@ -572,7 +591,12 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
 
         <button
           type="button"
-          onClick={() => { setMobileDrawerOpen(false); onNavigate('video'); }}
+          onClick={() => {
+            setMobileDrawerOpen(false);
+            const firstFeatureId = visibleVideoInterfaces.includes('tst') ? 'video_ai_gen' : 'video_maxh3_gen';
+            if (onNavigateToFeature) onNavigateToFeature(firstFeatureId);
+            else onNavigate('video');
+          }}
           className={`flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[10px] font-semibold ${
             !mobileDrawerOpen && isPreviewNavActive('video', currentView, selectedFeature)
               ? 'text-[var(--pv-accent-deep)] bg-[var(--pv-accent-soft)]'
@@ -619,12 +643,22 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                   icon: 'image' as const,
                   action: () => onNavigate('tools'),
                 },
-                {
-                  id: 'video',
-                  label: 'Tạo Video AI',
-                  icon: 'video' as const,
-                  action: () => onNavigate('video'),
-                },
+                ...(visibleVideoInterfaces.includes('tst')
+                  ? [{
+                      id: 'video-tst',
+                      label: visibleVideoInterfaces.length > 1 ? 'Tạo Video AI (TST)' : 'Tạo Video AI',
+                      icon: 'video' as const,
+                      action: () => (onNavigateToFeature ? onNavigateToFeature('video_ai_gen') : onNavigate('video')),
+                    }]
+                  : []),
+                ...(visibleVideoInterfaces.includes('maxh3')
+                  ? [{
+                      id: 'video-maxh3',
+                      label: visibleVideoInterfaces.length > 1 ? 'Tạo Video AI (MaxH3)' : 'Tạo Video AI (MaxH3)',
+                      icon: 'video' as const,
+                      action: () => (onNavigateToFeature ? onNavigateToFeature('video_maxh3_gen') : onNavigate('video')),
+                    }]
+                  : []),
                 {
                   id: 'motion',
                   label: 'Tạo Motion Control',

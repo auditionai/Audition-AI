@@ -15,6 +15,7 @@ import {
 } from '../../../services/economyService';
 import {
   clearTstCatalogCache,
+  getMaxH3PricingRows,
   getPricingRows,
   isProviderServerEnabledForModel,
   tstServerToUi,
@@ -33,8 +34,10 @@ import {
   DEFAULT_PROVIDER_BY_FEATURE,
   GENERATION_PROVIDER_ROUTE_OPTIONS,
   getAllowedModelsForFeature,
+  getVisibleVideoInterfaces,
   VEO3_VIDEO_MODELS,
   type GenerationProviderRouteKey,
+  type VideoInterfaceId,
 } from '../../../shared/providerRouting';
 import { getGommoServerGroups } from '../../../shared/gommoServerRouting';
 
@@ -102,7 +105,7 @@ export const PricingPanel: React.FC = () => {
 
   // Filters
   const [search, setSearch] = useState('');
-  const [providerFilter, setProviderFilter] = useState<'all' | 'tst' | 'gpti2'>('all');
+  const [providerFilter, setProviderFilter] = useState<'all' | 'tst' | 'gpti2' | 'maxh3'>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | 'image' | 'video' | 'motion-control' | 'edit'>('all');
   const [modelFilter, setModelFilter] = useState<string>('all');
   const [priceFilter, setPriceFilter] = useState<'all' | 'missing'>('all');
@@ -162,11 +165,13 @@ export const PricingPanel: React.FC = () => {
         server: GPTI2_SERVER_ID,
         source: 'gpti2' as const,
       }));
-    return [...tstTagged, ...gpti2Mirrors];
+    const maxh3Tagged = getMaxH3PricingRows().map((r) => ({ ...r, source: 'maxh3' as const }));
+    return [...tstTagged, ...gpti2Mirrors, ...maxh3Tagged];
   }, [liveRows]);
 
   const tstCount = useMemo(() => combinedRows.filter((r) => r.source === 'tst').length, [combinedRows]);
   const gpti2Count = useMemo(() => combinedRows.filter((r) => r.source === 'gpti2').length, [combinedRows]);
+  const maxh3Count = useMemo(() => combinedRows.filter((r) => r.source === 'maxh3').length, [combinedRows]);
 
   const typeCounts = useMemo(() => {
     const base = providerFilter === 'all' ? combinedRows : combinedRows.filter((r) => r.source === providerFilter);
@@ -263,7 +268,12 @@ export const PricingPanel: React.FC = () => {
         models.set('nano-banana-2.1', 'GPTi2 · Nano Banana 2.1');
         models.set('nano-banana-pro', 'GPTi2 · Nano Banana Pro');
       }
-      if (route.key === 'video_generation') {
+      if (route.key === 'video_maxh3') {
+        for (const row of getMaxH3PricingRows()) {
+          const id = canonicalGenerationModelId(row.modelId);
+          if (id && !models.has(id)) models.set(id, row.modelName || row.modelId);
+        }
+      } else if (route.key === 'video_generation') {
         const labels: Record<string, string> = {
           'veo3.1-fast': 'VEO 3.1 Fast',
           'veo3.1-lite': 'VEO 3.1 Lite',
@@ -328,6 +338,9 @@ export const PricingPanel: React.FC = () => {
         return;
       }
       setProviderConfig(next);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('pv10:provider-config-updated'));
+      }
       notify(okMsg, 'success');
     } finally {
       setSwitchingProvider(false);
@@ -737,16 +750,64 @@ export const PricingPanel: React.FC = () => {
           </div>
         </div>
 
+        <div className="rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-extrabold text-[var(--pv-text)]">Hiển thị giao diện Tạo Video AI</div>
+            <div className="text-[11px] text-[var(--pv-muted)] mt-0.5">
+              Chọn giao diện chức năng Tạo Video nào được hiển thị cho người dùng (TST, MaxH3 hoặc cả hai).
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {([
+              { id: 'tst' as VideoInterfaceId, label: 'Tạo Video AI (TST)' },
+              { id: 'maxh3' as VideoInterfaceId, label: 'Tạo Video AI (MaxH3)' },
+            ]).map((item) => {
+              const visibleList = getVisibleVideoInterfaces(providerConfig);
+              const enabled = visibleList.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={switchingProvider}
+                  onClick={() => {
+                    const nextList: VideoInterfaceId[] = enabled
+                      ? visibleList.filter((v) => v !== item.id)
+                      : [...visibleList, item.id];
+                    if (nextList.length === 0) {
+                      notify('Phải giữ hiển thị ít nhất 1 giao diện Tạo Video AI.', 'warning');
+                      return;
+                    }
+                    void persistProviderConfig(
+                      { ...providerConfig, visibleVideoInterfaces: nextList },
+                      `Đã cập nhật hiển thị giao diện Video (${nextList.map((v) => v.toUpperCase()).join(' + ')}).`
+                    );
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    enabled
+                      ? 'border-[var(--pv-accent)]/50 bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]'
+                      : 'border-[var(--pv-border)] bg-[var(--pv-surface)] text-[var(--pv-muted)]'
+                  }`}
+                >
+                  {enabled ? '✓ ' : ''}{item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {GENERATION_PROVIDER_ROUTE_OPTIONS.map((route) => {
+            const isMaxH3Route = route.key === 'video_maxh3';
             const isVideoRoute = route.key === 'video_generation' || route.key === 'motion_control';
-            const providerOptions: GenerationProviderMode[] = isVideoRoute ? ['tst'] : ['gpti2', 'tst'];
+            const providerOptions: GenerationProviderMode[] = isMaxH3Route ? ['maxh3'] : isVideoRoute ? ['tst'] : ['gpti2', 'tst'];
             const configuredPriority = providerConfig.providerPriorityByFeature?.[route.key] || [];
-            const defaultProvider = isVideoRoute
-              ? 'tst'
-              : (providerConfig.providerByFeature?.[route.key] ||
-                  DEFAULT_PROVIDER_BY_FEATURE[route.key] ||
-                  providerConfig.provider);
+            const defaultProvider = isMaxH3Route
+              ? 'maxh3'
+              : isVideoRoute
+                ? 'tst'
+                : (providerConfig.providerByFeature?.[route.key] ||
+                    DEFAULT_PROVIDER_BY_FEATURE[route.key] ||
+                    providerConfig.provider);
             const featurePriority = [
               ...configuredPriority.filter((p) => providerOptions.includes(p)),
               ...(configuredPriority.length === 0 && providerOptions.includes(defaultProvider) ? [defaultProvider] : []),
@@ -774,7 +835,9 @@ export const PricingPanel: React.FC = () => {
                     'nano-banana-2.1',
                     'nano-banana-pro',
                   ].includes(model.id)
-                : liveRows.some((row) => row.modelId.trim().toLowerCase() === model.id)
+                : effectiveProvider === 'maxh3'
+                  ? getMaxH3PricingRows().some((row) => row.modelId === model.id)
+                  : liveRows.some((row) => row.modelId.trim().toLowerCase() === model.id)
             );
             const visibleModelOptions = effectiveAllowedModels
               ? providerModelOptions.filter((m) => effectiveAllowedModels.includes(m.id))
@@ -791,7 +854,7 @@ export const PricingPanel: React.FC = () => {
                     <div className="mt-0.5 text-[10.5px] leading-relaxed text-[var(--pv-muted)]">{route.description}</div>
                   </div>
                   <span className="shrink-0 rounded-full bg-[var(--pv-accent-soft)] px-2.5 py-0.5 text-[9.5px] font-extrabold uppercase text-[var(--pv-accent-deep)]">
-                    {effectiveProvider === 'gpti2' ? 'API 1 · GPTi2' : 'API 2 · TST'}
+                    {effectiveProvider === 'gpti2' ? 'API 1 · GPTi2' : effectiveProvider === 'maxh3' ? 'API MaxH3' : 'API 2 · TST'}
                   </span>
                 </div>
 
@@ -801,7 +864,7 @@ export const PricingPanel: React.FC = () => {
                     Thứ tự ưu tiên (1 chạy trước)
                   </div>
                   {featurePriority.map((provider, index) => {
-                    const label = provider === 'gpti2' ? 'API 1 · GPTi2' : 'API 2 · TST';
+                    const label = provider === 'gpti2' ? 'API 1 · GPTi2' : provider === 'maxh3' ? 'API MaxH3' : 'API 2 · TST';
                     return (
                       <div
                         key={`${route.key}_${provider}`}
@@ -960,7 +1023,7 @@ export const PricingPanel: React.FC = () => {
                           <div className="mt-1 flex flex-wrap gap-1">
                             {serverOptions.map((so) => {
                               const enabled =
-                                effectiveProvider === 'gpti2'
+                                effectiveProvider === 'gpti2' || effectiveProvider === 'maxh3'
                                   ? true
                                   : isProviderServerEnabledForModel(serverAvailability, effectiveProvider, model.id, so.id);
                               return (
@@ -968,7 +1031,7 @@ export const PricingPanel: React.FC = () => {
                                   key={`${route.key}_${model.id}_${so.id}`}
                                   type="button"
                                   onClick={() => {
-                                    if (effectiveProvider !== 'gpti2') {
+                                    if (effectiveProvider !== 'gpti2' && effectiveProvider !== 'maxh3') {
                                       void handleToggleProviderServer(effectiveProvider, model.id, so.id);
                                     }
                                   }}
@@ -1169,6 +1232,7 @@ export const PricingPanel: React.FC = () => {
                 { id: 'all' as const, label: `Tất cả nguồn (${combinedRows.length})` },
                 { id: 'tst' as const, label: `TST (${tstCount})` },
                 { id: 'gpti2' as const, label: `GPTi2 (${gpti2Count})` },
+                { id: 'maxh3' as const, label: `MaxH3 (${maxh3Count})` },
               ].map((p) => (
                 <button
                   key={p.id}

@@ -26,6 +26,9 @@ const Preview10ImageStudio = lazy(() =>
 const Preview10VideoStudio = lazy(() =>
   import('../../app/studios/Preview10VideoStudio').then((m) => ({ default: m.Preview10VideoStudio }))
 );
+const Preview10MaxH3VideoStudio = lazy(() =>
+  import('../../app/studios/Preview10MaxH3VideoStudio').then((m) => ({ default: m.Preview10MaxH3VideoStudio }))
+);
 const Preview10MotionStudio = lazy(() =>
   import('../../app/studios/Preview10MotionStudio').then((m) => ({ default: m.Preview10MotionStudio }))
 );
@@ -387,6 +390,12 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
                 />
               ) : app.selectedFeature.id === 'motion_control_gen' ? (
                 <Preview10MotionStudio
+                  feature={app.selectedFeature}
+                  onNavigateToFeature={app.handleNavigateToFeature}
+                  onNavigateView={app.handleNavigate}
+                />
+              ) : app.selectedFeature.id === 'video_maxh3_gen' ? (
+                <Preview10MaxH3VideoStudio
                   feature={app.selectedFeature}
                   onNavigateToFeature={app.handleNavigateToFeature}
                   onNavigateView={app.handleNavigate}

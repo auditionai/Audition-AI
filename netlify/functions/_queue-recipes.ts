@@ -727,6 +727,7 @@ const prepareProviderPayloadFromQueueRecipe = async (
     }
 
     case 'video_generate_recipe_v1': {
+      const isMaxH3 = payload.provider === 'maxh3';
       const resolvedVideoPrompt = resolveReferenceMentionsForVideoPrompt(
         payload.prompt || 'Create a cinematic video',
         { mode: 'video', hasCharacterImage: Boolean(payload.keyframeImage) },
@@ -741,27 +742,36 @@ const prepareProviderPayloadFromQueueRecipe = async (
         duration: payload.duration,
       };
 
-      if (payload.resolution) providerPayload.resolution = payload.resolution.toLowerCase();
+      if (isMaxH3) providerPayload.provider = 'maxh3';
+      if (payload.mode) providerPayload.mode = payload.mode;
+      if (payload.resolution) providerPayload.resolution = isMaxH3 ? payload.resolution : payload.resolution.toLowerCase();
+      if (payload.fps) providerPayload.fps = payload.fps;
       if (payload.aspectRatio) providerPayload.aspect_ratio = payload.aspectRatio;
       if (payload.speed) providerPayload.speed = payload.speed;
       if (payload.serverId) providerPayload.server_id = payload.serverId;
       if (payload.providerMode) providerPayload.provider_mode = payload.providerMode;
       if (typeof payload.audio === 'boolean') providerPayload.audio = payload.audio;
+      if (payload.referenceImageUrls?.length) providerPayload.reference_image_urls = payload.referenceImageUrls;
+      if (payload.referenceVideoUrls?.length) providerPayload.reference_video_urls = payload.referenceVideoUrls;
+      if (payload.referenceAudioUrls?.length) providerPayload.reference_audio_urls = payload.referenceAudioUrls;
       if (payload.keyframeImage) {
-        const keyframeUrl = !uploadReferencesToTst || isHttpUrl(payload.keyframeImage)
+        const keyframeUrl = isMaxH3 || !uploadReferencesToTst || isHttpUrl(payload.keyframeImage)
           ? String(payload.keyframeImage).trim()
           : await uploadImageToTst(payload.keyframeImage);
         providerPayload.img_url = keyframeUrl;
         providerPayload.image_url = keyframeUrl;
         if (payload.endFrameImage) {
-          const endFrameUrl = !uploadReferencesToTst || isHttpUrl(payload.endFrameImage)
+          const endFrameUrl = isMaxH3 || !uploadReferencesToTst || isHttpUrl(payload.endFrameImage)
             ? String(payload.endFrameImage).trim()
             : await uploadImageToTst(payload.endFrameImage);
+          providerPayload.end_image_url = endFrameUrl;
           providerPayload.image_urls = [keyframeUrl, endFrameUrl];
         }
-        if (payload.modelId === 'kling-2.5-turbo') {
+        if (!isMaxH3 && payload.modelId === 'kling-2.5-turbo') {
           providerPayload.mode = 'i2v';
         }
+      } else if (isMaxH3 && payload.endFrameImage) {
+        providerPayload.end_image_url = String(payload.endFrameImage).trim();
       }
 
       return providerPayload;

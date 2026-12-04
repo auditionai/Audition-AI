@@ -3,7 +3,8 @@ import type { Handler } from '@netlify/functions';
 import { getServiceRoleClient, requireAuthenticatedUser } from './_supabase';
 import { triggerBackgroundQueueWorker } from './_queue-launcher';
 import { isDedicatedQueueWorkerMode } from './_queue-runtime-mode';
-import { getTstApiKey } from './_secrets';
+import { getMaxH3ApiKey, getTstApiKey } from './_secrets';
+import { buildMaxH3PricingOptionId, getMaxH3ModelSpec, isMaxH3VideoModel } from '../../shared/maxh3Models';
 import { validateQueuePayloadAgainstLiveCatalog } from './_tst-live-catalog';
 import { normalizeAndValidateGommoPayload } from './_disabled-provider';
 import { isProviderServerAllowedByConfig } from './_server-availability';
@@ -33,11 +34,12 @@ const PROVIDER_CONCURRENCY_LIMITS = {
   tst: { userImage: 3, userVideo: 3 },
   gommo: { userImage: 3, userVideo: 3 },
   gpti2: { userImage: Number.POSITIVE_INFINITY, userVideo: 0 },
+  maxh3: { userImage: 0, userVideo: 3 },
 } as const;
 const TST_QUEUE_KINDS = new Set(['image_generate', 'video_generate', 'motion_generate']);
 const VIDEO_OR_MOTION_QUEUE_KINDS = new Set(['video_generate', 'motion_generate']);
 const TST_QUEUE_KIND_VALUES = Array.from(TST_QUEUE_KINDS);
-type GenerationProvider = 'tst' | 'gommo' | 'gpti2';
+type GenerationProvider = 'tst' | 'gommo' | 'gpti2' | 'maxh3';
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PHONE_USER_AGENT_PATTERN = /iphone|ipod|android.+mobile|windows phone|blackberry|opera mini|mobile safari/i;
@@ -114,6 +116,14 @@ const getGenerationProvider = async (
   modelId: string,
   featureKey?: GenerationProviderRouteKey | null,
 ): Promise<{ provider: GenerationProvider; smartFallbackEnabled: boolean; allowedModels: string[] | null; priority: GenerationProvider[] }> => {
+  if (featureKey === 'video_maxh3' || isMaxH3VideoModel(modelId)) {
+    return {
+      provider: 'maxh3',
+      smartFallbackEnabled: false,
+      allowedModels: null,
+      priority: ['maxh3'],
+    };
+  }
   const fallback = String(process.env.GENERATION_PROVIDER_DEFAULT || 'tst').trim().toLowerCase() === 'gommo'
     ? 'gommo'
     : 'tst';
@@ -190,6 +200,13 @@ const ensureProviderConfiguredForQueueKind = (queueKind: string | undefined, pro
     throw new Error('GPTi2 chỉ hỗ trợ tạo ảnh; video và Motion Control chỉ dùng API 2 (TST) hoặc API 3 (Gommo).');
   }
 
+  if (provider === 'maxh3') {
+    const hasMaxH3 = Boolean(String(getMaxH3ApiKey() || '').trim());
+    if (!hasMaxH3) {
+      throw new Error('Máy chủ Audition AI đang thiếu MAXH3_API_KEY nên tạm thời không thể nhận job MaxH3 mới.');
+    }
+    return;
+  }
   const hasTst = Boolean(String(getTstApiKey() || '').trim());
   const hasGommo = false;
   if (provider === 'tst' && !hasTst) {
@@ -481,6 +498,43 @@ const resolveServerCostVcoin = async (
   const modelId = getQueueModelId(queuePayload);
   let optionCandidates = buildLocalPricingOptionCandidates(queuePayload);
   const requestedProvider = String(queuePayload.__targetProvider || '').trim().toLowerCase();
+  const requestedProvider = String(queuePayload.__targetProvider || '').trim().toLowerCase();
+  if (requestedProvider === 'maxh3' || targetProvider === 'maxh3' || isMaxH3VideoModel(modelId)) {
+    const spec = getMaxH3ModelSpec(modelId);
+    const recipe = queuePayload.__recipePayload && typeof queuePayload.__recipePayload === 'object'
+      ? queuePayload.__recipePayload as Record<string, unknown>
+      : queuePayload;
+    const optionCandidates = Array.from(new Set([
+      String(recipe.pricingOptionId || '').trim().toLowerCase(),
+      buildMaxH3PricingOptionId({ modelId, resolution: String(recipe.resolution || '') }),
+      'maxh3-default',
+      'default',
+    ].filter(Boolean)));
+    const { data, error } = await admin
+      .from('model_pricing')
+      .select('model_id, option_id, audition_price_vcoin, tst_price_credits')
+      .eq('model_id', modelId)
+      .in('option_id', optionCandidates);
+    if (error) throw error;
+    const rows = Array.isArray(data) ? data : [];
+    const selected = optionCandidates
+      .map((opt) => rows.find((row) => normalizePricingPart(row.option_id) === opt))
+      .find((row) => Number(row?.audition_price_vcoin) > 0);
+    const baseVcoin = selected ? Math.ceil(Number(selected.audition_price_vcoin)) : spec.defaultVcoinPerVideo;
+    return {
+      costVcoin: baseVcoin,
+      pricing: {
+        model_id: modelId,
+        config_key: String(selected?.option_id || optionCandidates[0] || 'maxh3-default'),
+        provider_credits: Number(selected?.tst_price_credits || 0),
+        base_vcoin: baseVcoin,
+        multiplier: 1,
+        original_cost_vcoin: baseVcoin,
+        discount_percent: 0,
+        source: selected ? 'admin_pricing' : 'maxh3_default',
+      },
+    };
+  }
   if (requestedProvider !== 'gpti2') {
     const validation = await validateQueuePayloadAgainstLiveCatalog(queueKind, queuePayload, {
       ignoreServerAvailability: false,

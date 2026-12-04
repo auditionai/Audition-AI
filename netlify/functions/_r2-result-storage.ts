@@ -97,6 +97,41 @@ const ingestDirectly = async (sourceUrl: string, key: string, assetType: 'image'
   return `${R2_PUBLIC_URL}/${key}`;
 };
 
+export const persistBufferResultToR2 = async (
+  sourceBuffer: Buffer,
+  contentType: string,
+  userId: string,
+  jobId: string,
+  assetType: 'image' | 'video',
+) => {
+  if (!sourceBuffer || sourceBuffer.length === 0) {
+    throw new Error('Provider result download returned an empty body.');
+  }
+  assertDirectR2StorageConfigured();
+  const cleanUser = encodeURIComponent(userId);
+  const cleanJob = encodeURIComponent(jobId);
+  const keyBase = assetType === 'video'
+    ? `users/${cleanUser}/videos/generated/${cleanJob}`
+    : `users/${cleanUser}/generated/${cleanJob}`;
+  const extension = extensionForMime(contentType, assetType);
+  const key = `${keyBase}.${extension}`;
+  const client = new S3Client({
+    region: 'auto',
+    endpoint: R2_ENDPOINT,
+    credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
+  });
+  await client.send(
+    new PutObjectCommand({
+      Bucket: R2_BUCKET_NAME,
+      Key: key,
+      Body: sourceBuffer,
+      ContentType: contentType || (assetType === 'video' ? 'video/mp4' : 'image/png'),
+    }),
+    { abortSignal: AbortSignal.timeout(R2_UPLOAD_TIMEOUT_MS) },
+  );
+  return `${R2_PUBLIC_URL}/${key}`;
+};
+
 export const persistProviderResultToR2 = async (
   sourceUrl: string,
   userId: string,

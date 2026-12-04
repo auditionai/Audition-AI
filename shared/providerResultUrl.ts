@@ -31,6 +31,7 @@ export const isResultUrlCompatibleWithAssetType = (
   fieldHint?: GeneratedAssetType | null,
 ): value is string => {
   if (assetType === 'image' && typeof value === 'string' && /^data:image\//i.test(value.trim())) return true;
+  if (assetType === 'video' && typeof value === 'string' && /^maxh3:\/\/[a-z0-9_-]+$/i.test(value.trim())) return true;
   const normalized = normalizeHttpUrl(value);
   if (!normalized) return false;
   if (fieldHint && fieldHint !== assetType) return false;

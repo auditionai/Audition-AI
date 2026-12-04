@@ -89,6 +89,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/maxh3-models"
+  to = "/.netlify/functions/maxh3-models"
+  status = 200
+
+[[redirects]]
   from = "/api/provider-catalog"
   to = "/.netlify/functions/provider-catalog"
   status = 200

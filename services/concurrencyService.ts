@@ -24,7 +24,7 @@ export interface QueueStats {
   gpti2: ProviderQueueStats;
 }
 
-export type QueueProvider = 'tst' | 'gpti2';
+export type QueueProvider = 'tst' | 'gpti2' | 'maxh3';
 
 export interface ProviderQueueStats {
   myImageProcessing: number;
@@ -70,13 +70,13 @@ export const PROVIDER_CONCURRENCY_LIMITS = {
 export const CONCURRENCY_LIMITS = TST_CONCURRENCY_LIMITS;
 
 export const getProviderConcurrencyLimits = (provider: QueueProvider) =>
-  PROVIDER_CONCURRENCY_LIMITS[provider];
+  PROVIDER_CONCURRENCY_LIMITS[provider === 'gpti2' ? 'gpti2' : 'tst'];
 
 export const formatConcurrencyLimit = (limit: number) =>
   Number.isFinite(limit) ? String(limit) : '∞';
 
 export const getProviderQueueStats = (stats: QueueStats, provider: QueueProvider) =>
-  stats[provider];
+  stats[provider === 'gpti2' ? 'gpti2' : 'tst'];
 
 const ACTIVE_QUEUE_PROVIDER_STORAGE_KEY = 'audition_active_queue_provider';
 const getInitialActiveQueueProvider = (): QueueProvider => {

@@ -1,5 +1,7 @@
 import modelsMarkdown from '../models.md?raw';
 
+import { buildMaxH3PricingOptionId, MAXH3_VIDEO_MODEL_SPECS } from '../shared/maxh3Models';
+
 export type TstGenerationTier = 'flash' | 'pro' | 'gpt' | 'gpt_flare' | 'gpt_sunburst' | 'gpt_26_flare' | 'gpt_26_sunburst';
 export type TstGenerationSpeed = 'fast' | 'slow';
 // Resolution is provider-defined and must stay open-ended. TST/Gommo can add
@@ -391,6 +393,11 @@ export const ADMIN_MANAGED_MODEL_LABELS = [
   'Kling 3.0 Omni',
   'Happy Horse 1.0',
   'Kling O1 Video',
+  'MiniMax H3 Max',
+  'MiniMax H3 Max Turbo',
+  'Kling V3 Pro (MaxH3)',
+  'LTX 2.5 Pro',
+  'LTX 2.5 Fast',
   'Seedance 2.0',
   'Seedance 2.0 Fast',
   'Seedance 2.0 Mini',
@@ -436,6 +443,11 @@ const ADMIN_MANAGED_MODEL_IDS = [
   'grok-i2v',
   'motion-control-2.6',
   'motion-control-3.0',
+  'minimax-h3-max',
+  'minimax-h3-max-turbo',
+  'kling-v3-pro',
+  'ltx-2.5-pro',
+  'ltx-2.5-fast',
   'magic_editor_pro',
   'remove_bg_pro',
   'sharpen_upscale',
@@ -2016,6 +2028,24 @@ export const getMotionCostBreakdown = ({
 
   return { available: false, credits: 0, vcoin: 0, modelId };
 };
+
+export const getMaxH3PricingRows = (): TstPricingRow[] =>
+  MAXH3_VIDEO_MODEL_SPECS.flatMap((spec) => {
+    const resolutions = spec.resolutions.length > 0 ? spec.resolutions : [''];
+    return resolutions.map((res) => ({
+      type: 'video' as const,
+      modelId: spec.id,
+      modelName: `${spec.name} (MaxH3)`,
+      server: 'maxh3',
+      resolution: res ? res.toUpperCase() : undefined,
+      speed: 'fast',
+      credits: 0,
+      vcoin: spec.defaultVcoinPerVideo,
+      configKey: buildMaxH3PricingOptionId({ modelId: spec.id, resolution: res }),
+      billingUnit: 'flat' as const,
+      defaultAuditionVcoin: spec.defaultVcoinPerVideo,
+    }));
+  });
 
 export const getPricingRows = async (forceRefresh = false): Promise<TstPricingRow[]> => {
   const [rawPricingEntries, runtimeModels] = await Promise.all([fetchTstPricing(forceRefresh), fetchTstModels(forceRefresh)]);

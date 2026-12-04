@@ -136,7 +136,7 @@ export type FeatureMaintenanceConfig = {
     updatedAt?: string;
 };
 
-export type GenerationProviderMode = 'tst' | 'gpti2';
+export type GenerationProviderMode = 'tst' | 'gpti2' | 'maxh3';
 
 export type GenerationProviderConfig = {
     provider: GenerationProviderMode;
@@ -147,6 +147,7 @@ export type GenerationProviderConfig = {
     providerPriorityByFeature?: Record<string, GenerationProviderMode[]>;
     providerPriorityByModel?: Record<string, GenerationProviderMode[]>;
   defaultModelByFeature?: Record<string, { desktop?: string; mobile?: string }>;
+  visibleVideoInterfaces?: Array<'tst' | 'maxh3'>;
     updatedAt?: string;
 };
 
@@ -215,6 +216,7 @@ export const DEFAULT_GENERATION_PROVIDER_CONFIG: GenerationProviderConfig = {
     allowedModelsByFeature: {},
     smartFallbackEnabled: true,
   defaultModelByFeature: {},
+  visibleVideoInterfaces: ['tst', 'maxh3'],
 };
 
 export const APP_TOUR_TARGETS: Array<{ id: string; label: string; surface: AppTourSurface; screen: string; featureId?: string; description?: string }> = [
@@ -3284,6 +3286,9 @@ export const getGenerationProviderConfig = async (): Promise<GenerationProviderC
                 mobile: normalizeDefaultModelId(item.mobile) || undefined,
             }];
         })) as Record<string, { desktop?: string; mobile?: string }>;
+        const visibleVideoInterfaces = Array.isArray(data?.value?.visibleVideoInterfaces)
+            ? (data.value.visibleVideoInterfaces as unknown[]).filter((v): v is 'tst' | 'maxh3' => v === 'tst' || v === 'maxh3')
+            : [];
         return {
             provider: data?.value?.provider === 'gpti2' ? 'gpti2' : 'tst',
             providerByModel,
@@ -3293,6 +3298,7 @@ export const getGenerationProviderConfig = async (): Promise<GenerationProviderC
             providerPriorityByFeature,
             providerPriorityByModel,
             defaultModelByFeature,
+            visibleVideoInterfaces: visibleVideoInterfaces.length > 0 ? Array.from(new Set(visibleVideoInterfaces)) : ['tst', 'maxh3'],
             updatedAt: typeof data?.value?.updatedAt === 'string' ? data.value.updatedAt : undefined,
         };
     } catch (e) {
@@ -3345,6 +3351,9 @@ export const saveGenerationProviderConfig = async (
                 mobile: normalizeDefaultModelId(value?.mobile) || undefined,
             },
         ]));
+        const visibleVideoInterfaces = Array.isArray((input as GenerationProviderConfig).visibleVideoInterfaces)
+            ? ((input as GenerationProviderConfig).visibleVideoInterfaces || []).filter((v): v is 'tst' | 'maxh3' => v === 'tst' || v === 'maxh3')
+            : [];
         const payload: GenerationProviderConfig = {
             provider: input.provider === 'gpti2' ? 'gpti2' : 'tst',
             providerByModel,
@@ -3354,6 +3363,7 @@ export const saveGenerationProviderConfig = async (
             providerPriorityByFeature: input.providerPriorityByFeature || {},
             providerPriorityByModel: input.providerPriorityByModel || {},
             defaultModelByFeature,
+            visibleVideoInterfaces: visibleVideoInterfaces.length > 0 ? Array.from(new Set(visibleVideoInterfaces)) : ['tst', 'maxh3'],
             updatedAt: new Date().toISOString(),
         };
         const { error } = await supabase.from('system_settings').upsert(

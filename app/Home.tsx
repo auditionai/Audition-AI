@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { isFeatureInMaintenance } from '../services/economyService';
+import { getGenerationProviderConfig, isFeatureInMaintenance } from '../services/economyService';
+import { getVisibleVideoInterfaces, type VideoInterfaceId } from '../shared/providerRouting';
 import { caulenhauClient, supabase } from '../services/supabaseClient';
 import {
   CAULENHAU_SAMPLE_CATEGORIES,
@@ -53,6 +54,18 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
   const [cat, setCat] = useState<'all' | 'generation' | 'video' | 'editing'>('all');
   const [toolSearch, setToolSearch] = useState('');
   const [cinemaOpen, setCinemaOpen] = useState(false);
+  const [visibleVideoInterfaces, setVisibleVideoInterfaces] = useState<VideoInterfaceId[]>(['tst', 'maxh3']);
+
+  useEffect(() => {
+    const syncVideoInterfaces = () => {
+      void getGenerationProviderConfig()
+        .then((cfg) => setVisibleVideoInterfaces(getVisibleVideoInterfaces(cfg)))
+        .catch(() => {});
+    };
+    syncVideoInterfaces();
+    window.addEventListener('pv10:provider-config-updated', syncVideoInterfaces);
+    return () => window.removeEventListener('pv10:provider-config-updated', syncVideoInterfaces);
+  }, []);
   const [topPrompts, setTopPrompts] = useState<CaulenhauSamplePrompt[]>([]);
   const [totalPromptCount, setTotalPromptCount] = useState<number>(0);
   const [topPromptsLoading, setTopPromptsLoading] = useState<boolean>(true);
@@ -140,6 +153,8 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
   const slide = HERO_SLIDES[slideIdx];
   const q = toolSearch.trim().toLowerCase();
   const filtered = features.filter((f) => {
+    if (f.id === 'video_ai_gen' && !visibleVideoInterfaces.includes('tst')) return false;
+    if (f.id === 'video_maxh3_gen' && !visibleVideoInterfaces.includes('maxh3')) return false;
     if (cat !== 'all' && f.toolType !== cat) return false;
     if (q) {
       return (
@@ -163,17 +178,34 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       badgeClsDark: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
       badgeClsLight: 'bg-cyan-50/95 text-[#076f77] border-cyan-500/35 shadow-sm',
     },
-    {
-      title: 'Tạo Video AI',
-      sub: 'Grok, Kling & Seedance điện ảnh',
-      badge: 'Từ 15 VC',
-      imageDark: '/assets/audition-characters/feature-video-ai.webp',
-      imageLight: '/assets/audition-characters/feature-video-ai-light.webp',
-      view: 'video' as const,
-      accentRing: 'hover:border-violet-400',
-      badgeClsDark: 'bg-violet-500/25 text-violet-200 border-violet-400/40',
-      badgeClsLight: 'bg-violet-50/95 text-violet-700 border-violet-400/35 shadow-sm',
-    },
+    ...(visibleVideoInterfaces.includes('tst')
+      ? [{
+          title: visibleVideoInterfaces.length > 1 ? 'Tạo Video AI (TST)' : 'Tạo Video AI',
+          sub: 'Grok, Kling & Seedance điện ảnh',
+          badge: 'Từ 15 VC',
+          imageDark: '/assets/audition-characters/feature-video-ai.webp',
+          imageLight: '/assets/audition-characters/feature-video-ai-light.webp',
+          view: 'video' as const,
+          featureId: 'video_ai_gen',
+          accentRing: 'hover:border-violet-400',
+          badgeClsDark: 'bg-violet-500/25 text-violet-200 border-violet-400/40',
+          badgeClsLight: 'bg-violet-50/95 text-violet-700 border-violet-400/35 shadow-sm',
+        }]
+      : []),
+    ...(visibleVideoInterfaces.includes('maxh3')
+      ? [{
+          title: 'Tạo Video AI (MaxH3)',
+          sub: 'MiniMax H3, Kling V3 Pro & LTX 2.5',
+          badge: 'Từ 10 VC',
+          imageDark: '/assets/audition-characters/feature-video-ai.webp',
+          imageLight: '/assets/audition-characters/feature-video-ai-light.webp',
+          view: 'video' as const,
+          featureId: 'video_maxh3_gen',
+          accentRing: 'hover:border-amber-400',
+          badgeClsDark: 'bg-amber-500/25 text-amber-200 border-amber-400/40',
+          badgeClsLight: 'bg-amber-50/95 text-amber-700 border-amber-400/35 shadow-sm',
+        }]
+      : []),
     {
       title: 'Edit Ảnh 4K',
       sub: 'Tách nền, nâng nét & phục hồi chi tiết',
@@ -200,6 +232,13 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
   ];
 
   const handleStudioClick = (studio: (typeof visualStudios)[number]) => {
+    if ('featureId' in studio && studio.featureId) {
+      const targetFeature = features.find((f) => f.id === studio.featureId);
+      if (targetFeature) {
+        onSelectFeature(targetFeature);
+        return;
+      }
+    }
     if (studio.selectEditTool) {
       const editTool = features.find((f) => f.toolType === 'editing');
       if (editTool) {

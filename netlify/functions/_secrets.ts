@@ -10,6 +10,7 @@ export const getCloudflareQueueWorkerSecret = () => getEnvVar('CLOUDFLARE_QUEUE_
 
 export const getTstApiKey = () => getEnvVar('TST_API_KEY');
 export const getGpti2ApiKey = () => getEnvVar('GPTI2_API_KEY');
+export const getMaxH3ApiKey = () => getEnvVar('MAXH3_API_KEY');
 export const getGrokApiKey = () => getEnvVar('GROK_API_KEY');
 export const getGrokHealthCheckUrl = () => getEnvVar('GROK_HEALTH_CHECK_URL');
 

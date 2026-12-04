@@ -30,6 +30,7 @@ import { Feature, GeneratedImage, GenerationDiscountConfig, ViewId } from '../..
 import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { Preview10ModelSelector, type ModelProviderKey, type Preview10ModelOption } from '../components/Preview10ModelSelector';
 import { Preview10ResultDetailModal } from '../components/Preview10ResultDetailModal';
+import { Preview10Select } from '../components/Preview10Select';
 import {
   Preview10VideoTemplateModal,
   type VideoTemplateItem,
@@ -75,11 +76,7 @@ const PROMPT_PRESETS = [
   },
 ];
 
-const ASPECT_RATIO_OPTIONS = [
-  { id: '16:9', label: '16:9 Ngang' },
-  { id: '9:16', label: '9:16 Dọc' },
-  { id: '1:1', label: '1:1 Vuông' },
-];
+const ASPECT_RATIO_OPTIONS = ['16:9', '9:16', '1:1'];
 
 const MODE_LABELS: Record<MaxH3VideoMode, string> = {
   text: 'Từ chữ',
@@ -89,8 +86,6 @@ const MODE_LABELS: Record<MaxH3VideoMode, string> = {
 
 export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps> = ({
   feature,
-  onNavigateToFeature,
-  onNavigateView,
 }) => {
   const { notify } = useNotification();
 
@@ -110,7 +105,10 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
-  const [userBalance, setUserBalance] = useState<number>(0);
+  const [userId, setUserId] = useState<string>('');
+  const [gridCols, setGridCols] = useState<number>(4);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const [auditionPricing, setAuditionPricing] = useState<ModelPricing[]>([]);
   const [providerConfig, setProviderConfig] = useState<GenerationProviderConfig | null>(null);
@@ -119,10 +117,17 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [allJobs, setAllJobs] = useState<GeneratedImage[]>([]);
-  const [resultFilter, setResultFilter] = useState<'all' | 'completed' | 'processing'>('all');
-  const [selectedJob, setSelectedJob] = useState<GeneratedImage | null>(null);
-  const [activeTemplate, setActiveTemplate] = useState<VideoTemplateItem | null>(null);
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'processing' | 'failed'>('all');
+  const [detailJob, setDetailJob] = useState<GeneratedImage | null>(null);
+
+  const [videoTemplates, setVideoTemplates] = useState<VideoTemplateItem[]>([]);
+  const [videoTemplatesTotal, setVideoTemplatesTotal] = useState<number>(0);
+  const [videoTemplatesLoading, setVideoTemplatesLoading] = useState(false);
+  const [videoTemplatesLoadingMore, setVideoTemplatesLoadingMore] = useState(false);
+  const [tplSearch, setTplSearch] = useState('');
+  const [tplModel, setTplModel] = useState('all');
+  const [tplSort, setTplSort] = useState<'random' | 'newest'>('random');
+  const [activeTemplateModal, setActiveTemplateModal] = useState<VideoTemplateItem | null>(null);
 
   const promptInputRef = useRef<HTMLTextAreaElement | null>(null);
   const startInputRef = useRef<HTMLInputElement | null>(null);
@@ -143,7 +148,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
           fetch('/api/maxh3-models').then((r) => (r.ok ? r.json() : null)).catch(() => null),
         ]);
         if (!mounted) return;
-        if (profile) setUserBalance(Number(profile.vcoin_balance || 0));
+        if (profile?.id) setUserId(profile.id);
         setAuditionPricing(pricing);
         if (pCfg) setProviderConfig(pCfg);
         if (dCfg) setDiscountConfig(dCfg);
@@ -187,7 +192,55 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     };
   }, [refreshJobs]);
 
-  // Sync defaults when switching model
+  useEffect(() => {
+    if (workspaceTab !== 'templates') return;
+    let cancelled = false;
+    setVideoTemplatesLoading(true);
+    const params = new URLSearchParams({
+      limit: '20',
+      offset: '0',
+      sort: tplSort,
+      ...(tplModel !== 'all' ? { model: tplModel } : {}),
+      ...(tplSearch.trim() ? { q: tplSearch.trim() } : {}),
+    });
+    fetch(`/api/video-templates?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setVideoTemplates(Array.isArray(data.items) ? data.items : []);
+        setVideoTemplatesTotal(Number(data.total || 0));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setVideoTemplatesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [workspaceTab, tplModel, tplSearch, tplSort]);
+
+  const handleLoadMoreTemplates = async () => {
+    if (videoTemplatesLoadingMore) return;
+    setVideoTemplatesLoadingMore(true);
+    try {
+      const params = new URLSearchParams({
+        limit: '20',
+        offset: String(videoTemplates.length),
+        sort: tplSort,
+        ...(tplModel !== 'all' ? { model: tplModel } : {}),
+        ...(tplSearch.trim() ? { q: tplSearch.trim() } : {}),
+      });
+      const res = await fetch(`/api/video-templates?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        const items = Array.isArray(data?.items) ? data.items : [];
+        setVideoTemplates((prev) => [...prev, ...items]);
+      }
+    } finally {
+      setVideoTemplatesLoadingMore(false);
+    }
+  };
+
   useEffect(() => {
     if (!spec.modes.includes(mode)) {
       setMode(spec.modes.includes('image') ? 'image' : spec.modes[0]);
@@ -220,7 +273,6 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     }
   }, [spec]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Enforce LTX 2.5 Fast duration <= 10s when 1440p/2160p or 48/50fps
   useEffect(() => {
     if (spec.id === 'ltx-2.5-fast' && !isLtxFastDurationAllowed(duration, resolution, fps)) {
       setDuration(10);
@@ -276,74 +328,67 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
             m.durationType === 'slider'
               ? `${m.durationMin}–${m.durationMax}s`
               : `${m.durationOptions?.[0] || 6}–${m.durationOptions?.filter((d) => typeof d === 'number').slice(-1)[0] || 10}s`,
-          disabled: meta?.available === false,
         };
       }),
     [getCostForModel, liveModelMeta, visibleSpecs],
   );
 
+  const originalCost = useMemo(
+    () => getCostForModel(selectedModelId, resolution),
+    [getCostForModel, resolution, selectedModelId],
+  );
+
+  const discountActive = useMemo(() => {
+    if (!discountConfig?.isActive || discountConfig.discountPercent <= 0) return false;
+    const applies = discountConfig.appliesTo === 'all' || discountConfig.appliesTo === 'video';
+    const activeTime =
+      Date.parse(discountConfig.startTime || '') <= nowMs &&
+      Date.parse(discountConfig.endTime || '') > nowMs;
+    return applies && activeTime;
+  }, [discountConfig, nowMs]);
+
   const estimatedCost = useMemo(() => {
-    const base = getCostForModel(selectedModelId, resolution);
-    if (discountConfig?.isActive && discountConfig.discountPercent > 0) {
-      const applies = discountConfig.appliesTo === 'all' || discountConfig.appliesTo === 'video';
-      const activeTime =
-        Date.parse(discountConfig.startTime || '') <= nowMs &&
-        Date.parse(discountConfig.endTime || '') > nowMs;
-      if (applies && activeTime) {
-        return Math.max(1, Math.floor((base * (100 - discountConfig.discountPercent)) / 100));
-      }
+    if (discountActive && discountConfig) {
+      return Math.max(1, Math.floor((originalCost * (100 - discountConfig.discountPercent)) / 100));
     }
-    return base;
-  }, [discountConfig, getCostForModel, nowMs, resolution, selectedModelId]);
+    return originalCost;
+  }, [discountActive, discountConfig, originalCost]);
 
   const videoJobs = useMemo(
     () =>
       allJobs.filter(
         (j) =>
           j.assetType === 'video' &&
-          (j.toolId === 'video_maxh3_gen' || MAXH3_VIDEO_MODEL_SPECS.some((m) => String(j.engine || '').toLowerCase().includes(m.name.toLowerCase()))),
+          (j.toolId === 'video_maxh3_gen' ||
+            MAXH3_VIDEO_MODEL_SPECS.some((m) => String(j.engine || '').toLowerCase().includes(m.name.toLowerCase()))),
       ),
     [allJobs],
   );
 
-  const completedJobs = useMemo(
-    () => videoJobs.filter((j) => j.status === 'completed' || !j.status),
-    [videoJobs],
+  const insertTokenAtCursor = useCallback(
+    (token: string) => {
+      const el = promptInputRef.current;
+      if (!el) {
+        setPrompt((prev) => (prev.trim() ? `${prev.trim()} ${token}` : token));
+        return;
+      }
+      const start = el.selectionStart ?? prompt.length;
+      const end = el.selectionEnd ?? prompt.length;
+      const before = prompt.slice(0, start);
+      const after = prompt.slice(end);
+      const needsSpaceBefore = before.length > 0 && !/\s$/.test(before);
+      const needsSpaceAfter = after.length > 0 && !/^\s/.test(after);
+      const inserted = `${needsSpaceBefore ? ' ' : ''}${token}${needsSpaceAfter ? ' ' : ''}`;
+      const next = `${before}${inserted}${after}`;
+      setPrompt(next);
+      window.requestAnimationFrame(() => {
+        el.focus();
+        const pos = before.length + inserted.length;
+        el.setSelectionRange(pos, pos);
+      });
+    },
+    [prompt],
   );
-  const processingJobs = useMemo(
-    () => videoJobs.filter((j) => j.status === 'queued' || j.status === 'processing'),
-    [videoJobs],
-  );
-
-  const filteredResults = useMemo(() => {
-    if (resultFilter === 'completed') return completedJobs;
-    if (resultFilter === 'processing') return processingJobs;
-    return videoJobs;
-  }, [completedJobs, processingJobs, resultFilter, videoJobs]);
-
-  const groupedResults = useMemo(() => groupItemsByDate(filteredResults), [filteredResults]);
-
-  const insertTokenAtCursor = useCallback((token: string) => {
-    const el = promptInputRef.current;
-    if (!el) {
-      setPrompt((prev) => (prev.trim() ? `${prev.trim()} ${token}` : token));
-      return;
-    }
-    const start = el.selectionStart ?? prompt.length;
-    const end = el.selectionEnd ?? prompt.length;
-    const before = prompt.slice(0, start);
-    const after = prompt.slice(end);
-    const needsSpaceBefore = before.length > 0 && !/\s$/.test(before);
-    const needsSpaceAfter = after.length > 0 && !/^\s/.test(after);
-    const inserted = `${needsSpaceBefore ? ' ' : ''}${token}${needsSpaceAfter ? ' ' : ''}`;
-    const next = `${before}${inserted}${after}`;
-    setPrompt(next);
-    window.requestAnimationFrame(() => {
-      el.focus();
-      const pos = before.length + inserted.length;
-      el.setSelectionRange(pos, pos);
-    });
-  }, [prompt]);
 
   const handleUploadSingleFrame = async (file: File, target: 'start' | 'end') => {
     if (file.size > 25 * 1024 * 1024) {
@@ -447,17 +492,25 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     });
   }, [referenceItems]);
 
-  const canSubmit = useMemo(() => {
-    if (isSubmitting || uploadingMedia) return false;
-    if (liveModelMeta[selectedModelId]?.available === false) return false;
-    if (!prompt.trim()) return false;
-    if (mode === 'image' && !startFrameUrl) return false;
-    if (mode === 'reference' && referenceItems.length === 0) return false;
-    return true;
-  }, [isSubmitting, liveModelMeta, mode, prompt, referenceItems.length, selectedModelId, startFrameUrl, uploadingMedia]);
+  const handleRender = async () => {
+    if (isSubmitting || uploadingMedia) return;
+    if (liveModelMeta[selectedModelId]?.available === false) {
+      notify(`Model ${spec.name} hiện đang ở trạng thái Sắp mở bán.`, 'warning');
+      return;
+    }
+    if (!prompt.trim()) {
+      notify('Vui lòng nhập mô tả video.', 'warning');
+      return;
+    }
+    if (mode === 'image' && !startFrameUrl) {
+      notify('Vui lòng tải ảnh bắt đầu cho chế độ Từ 1 ảnh.', 'warning');
+      return;
+    }
+    if (mode === 'reference' && referenceItems.length === 0) {
+      notify('Vui lòng tải ít nhất 1 tệp mẫu cho chế độ Nhiều ảnh.', 'warning');
+      return;
+    }
 
-  const handleSubmit = async () => {
-    if (!canSubmit) return;
     setIsSubmitting(true);
     try {
       const refImages = referenceItems.filter((r) => r.kind === 'image').map((r) => r.url);
@@ -511,399 +564,436 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     }
   };
 
-  const handleCancelJob = async (jobId: string) => {
-    try {
-      await cancelGenerationJob(jobId);
-      notify('Đã hủy đơn và hoàn Vcoin.', 'info');
-      void refreshJobs();
-    } catch (err: any) {
-      notify(err?.message || 'Không thể hủy đơn.', 'error');
-    }
-  };
-
-  const handleDeleteJob = async (job: GeneratedImage) => {
-    try {
-      await deleteImageFromStorage(job.id);
-      if (selectedJob?.id === job.id) setSelectedJob(null);
-      void refreshJobs();
-    } catch {
-      // ignore
-    }
-  };
-
   const showAspectRatio = !spec.aspectRatioOnlyInTextMode || mode === 'text';
 
   return (
-    <div className="w-full min-h-[calc(100vh-68px)] flex flex-col lg:flex-row">
-      {/* Mobile Sub-tab Switcher */}
-      <div className="lg:hidden sticky top-0 z-20 flex items-center gap-2 px-3 py-2 border-b border-[var(--pv-border)] bg-[var(--pv-surface)]">
+    <div className="w-full h-full">
+      <input
+        ref={startInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleUploadSingleFrame(f, 'start');
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={endInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleUploadSingleFrame(f, 'end');
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={refInputRef}
+        type="file"
+        accept="image/*,video/*,audio/*"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.length) void handleUploadReferenceFiles(e.target.files);
+          e.target.value = '';
+        }}
+      />
+
+      {/* ==================== MOBILE SUB-TAB BAR ==================== */}
+      <div className="lg:hidden bg-[var(--pv-surface)] border-b border-[var(--pv-border)] px-3 py-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setMobileSubTab('config')}
+            className={`pb-1.5 text-xs font-bold border-b-2 transition-colors ${
+              mobileSubTab === 'config'
+                ? 'border-[#0ea5ad] text-[var(--pv-text)]'
+                : 'border-transparent text-[var(--pv-muted)]'
+            }`}
+          >
+            Cấu hình
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileSubTab('results')}
+            className={`pb-1.5 text-xs font-bold border-b-2 transition-colors ${
+              mobileSubTab === 'results'
+                ? 'border-[#0ea5ad] text-[var(--pv-text)]'
+                : 'border-transparent text-[var(--pv-muted)]'
+            }`}
+          >
+            Kết quả
+          </button>
+        </div>
+
         <button
           type="button"
-          onClick={() => setMobileSubTab('config')}
-          className={`flex-1 py-2 rounded-xl text-xs font-bold transition ${
-            mobileSubTab === 'config'
-              ? 'bg-[var(--pv-accent)] text-[#04212a]'
-              : 'text-[var(--pv-muted)] bg-[var(--pv-panel)]'
-          }`}
+          onClick={() => window.dispatchEvent(new Event('pv10:open-guide-video'))}
+          className="px-3 py-1 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-[11px] font-bold flex items-center gap-1"
         >
-          Thiết lập MaxH3
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileSubTab('results')}
-          className={`flex-1 py-2 rounded-xl text-xs font-bold transition ${
-            mobileSubTab === 'results'
-              ? 'bg-[var(--pv-accent)] text-[#04212a]'
-              : 'text-[var(--pv-muted)] bg-[var(--pv-panel)]'
-          }`}
-        >
-          Kết quả ({videoJobs.length})
+          <PvIcon name="play" previewId="preview10" size={11} />
+          <span>Xem cách làm</span>
         </button>
       </div>
 
-      {/* Left Control Panel */}
-      <aside
-        className={`${
-          mobileSubTab === 'config' ? 'flex' : 'hidden lg:flex'
-        } flex-col shrink-0 border-r border-[var(--pv-border)] bg-[var(--pv-surface)] transition-all duration-200 ${
-          panelCollapsed ? 'lg:w-[56px]' : 'w-full lg:w-[390px] xl:w-[410px]'
-        }`}
-      >
-        {panelCollapsed ? (
-          <div className="p-2 flex flex-col items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setPanelCollapsed(false)}
-              className="w-9 h-9 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] flex items-center justify-center text-[var(--pv-text)] hover:border-[var(--pv-accent)]"
-              title="Mở bảng thiết lập"
-            >
-              <PvIcon name="chevronRight" previewId="preview10" className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col h-full">
-            {/* Header */}
-            <div className="px-4 py-3.5 border-b border-[var(--pv-border)] flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="pv-display text-sm font-extrabold text-[var(--pv-text)] truncate">
-                    {feature.name.vi}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-500 border border-amber-500/30">
-                    MAXH3
-                  </span>
-                </div>
-                <p className="text-[11px] text-[var(--pv-muted)] truncate mt-0.5">
-                  {spec.description}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPanelCollapsed(true)}
-                className="hidden lg:flex w-8 h-8 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] items-center justify-center text-[var(--pv-muted)] hover:text-[var(--pv-text)]"
-                title="Thu gọn"
+      <div className="tst-studio-layout">
+        {/* ==================== LEFT CONFIGURATION PANEL (exact 1:1 with VideoStudio) ==================== */}
+        <aside
+          className={`tst-config-aside ${
+            mobileSubTab === 'config' ? 'flex' : 'hidden lg:flex'
+          } flex-col justify-between relative bg-[#f3f6f9] border-r border-[#cfd9e2] transition-all duration-200 ${
+            panelCollapsed ? 'is-collapsed' : ''
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setPanelCollapsed((p) => !p)}
+            title="Thu gọn bảng cấu hình"
+            className="hidden lg:flex absolute -right-[11px] top-1/2 -translate-y-1/2 z-20 w-5 h-14 rounded-full bg-[#fcfdfe] border border-[#cfd9e2] items-center justify-center text-xs font-bold text-[#4e687b] hover:text-[#263043]"
+          >
+            «
+          </button>
+
+          <div className="p-4 lg:p-6 flex flex-col gap-4 overflow-y-auto flex-1 relative">
+            <div className="hidden sm:block pointer-events-none absolute left-3 top-[74px] bottom-0 w-px bg-[#b8c6d2]" />
+
+            {/* Mode Switcher + Reset (Từ chữ / Từ 1 ảnh / Nhiều ảnh) */}
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <div
+                className={`flex-1 grid p-0.5 gap-1 rounded-full bg-[#dce4ec] ${
+                  spec.modes.length === 3 ? 'grid-cols-3' : 'grid-cols-2'
+                }`}
               >
-                <PvIcon name="close" previewId="preview10" className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {/* 1. Model Selector */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
-                    1. Mẫu AI (MaxH3)
-                  </label>
-                  <span className="text-[11px] font-semibold text-[var(--pv-accent-deep)]">
-                    {spec.etaLabel}
-                  </span>
-                </div>
-                <Preview10ModelSelector
-                  options={modelOptions}
-                  value={selectedModelId}
-                  onChange={(id) => setSelectedModelId(id as MaxH3ModelSpec['id'])}
-                />
-              </div>
-
-              {/* 2. Mode Tabs */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
-                  2. Cách tạo
-                </label>
-                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)]">
-                  {spec.modes.map((m) => (
+                {spec.modes.map((m) => {
+                  const active = mode === m;
+                  return (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setMode(m)}
-                      className={`py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        mode === m
-                          ? 'bg-[var(--pv-accent)] text-[#04212a] shadow-sm'
-                          : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
+                      className={`py-[3px] px-1.5 rounded-full text-[12px] font-semibold text-center transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                        active ? 'tst-selected-soft' : 'text-[#4e687b] hover:text-[#263043]'
                       }`}
                     >
-                      {MODE_LABELS[m]}
+                      {active && <span className="tst-active-dot" />}
+                      <span>{MODE_LABELS[m]}</span>
                     </button>
-                  ))}
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPrompt('');
+                  setStartFrameUrl(null);
+                  setEndFrameUrl(null);
+                  setReferenceItems([]);
+                }}
+                className="text-xs text-[#4e687b] hover:text-[#263043] flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <span>↺</span>
+                <span>Đặt lại</span>
+              </button>
+            </div>
+
+            {/* Numbered Timeline Steps */}
+            <div className="flex-1 flex flex-col justify-between gap-3.5 min-h-0">
+              {/* Step 1: Mô tả video */}
+              <div className="relative flex-1 flex flex-col gap-2 min-h-[145px]">
+                <div className="flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center">
+                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                      1
+                    </span>
+                    <span className="text-sm font-medium text-[#4e687b]">Mô tả video</span>
+                  </div>
+                  <span className="text-[11px] pv-mono text-[#8a98a9]">
+                    {prompt.length.toLocaleString('vi-VN')} / {spec.promptMaxChars.toLocaleString('vi-VN')}
+                  </span>
+                </div>
+                <div className="w-full flex-1 flex flex-col rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus-within:border-[#22d3ee] overflow-hidden transition-colors">
+                  <textarea
+                    ref={promptInputRef}
+                    value={prompt}
+                    maxLength={spec.promptMaxChars}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    rows={4}
+                    placeholder="Cận cảnh ly cà phê sữa đá trên bàn gỗ, ánh nắng sớm xiên qua cửa sổ, máy quay tiến chậm..."
+                    className="w-full flex-1 min-h-[88px] bg-transparent p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
+                  />
+                  <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span className="text-[11px] font-semibold text-[#64748b]">Gợi ý:</span>
+                      {PROMPT_PRESETS.map((p) => (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() => setPrompt(p.prompt)}
+                          className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold border border-[#cfd9e2] bg-white text-[#4e687b] hover:border-[#0ea5ad] hover:text-[#076f77] cursor-pointer"
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                    {((mode === 'image' && startFrameUrl) || (mode === 'reference' && referenceLabels.length > 0)) && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {mode === 'image' && startFrameUrl && (
+                          <button
+                            type="button"
+                            onClick={() => insertTokenAtCursor('@image1')}
+                            className="px-2 py-0.5 rounded-full text-[10.5px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] cursor-pointer"
+                          >
+                            @image1
+                          </button>
+                        )}
+                        {mode === 'reference' &&
+                          referenceLabels.map((lbl) => (
+                            <button
+                              key={lbl}
+                              type="button"
+                              onClick={() => insertTokenAtCursor(lbl)}
+                              className="px-2 py-0.5 rounded-full text-[10.5px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] cursor-pointer"
+                            >
+                              {lbl}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* 3. Upload Slots by Mode */}
-              {mode === 'image' && (
-                <div className="space-y-3">
-                  <div className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)]/70 p-2.5 text-[11px] text-[var(--pv-muted)] leading-relaxed">
-                    {spec.supportsEndFrame
-                      ? 'Ảnh của bạn là khung hình mở đầu; có thể thêm ảnh kết thúc.'
-                      : 'Ảnh của bạn là khung hình mở đầu của video.'}
-                    {spec.id !== 'minimax-h3-max' && ' Muốn đưa nhiều tệp mẫu, đổi sang mẫu MiniMax H3 Max.'}
+              {/* Step 2: Khung hình / Tệp mẫu (theo mode của từng model MaxH3) */}
+              {mode !== 'text' && (
+                <div className="relative space-y-2 shrink-0">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                        2
+                      </span>
+                      <span className="text-sm font-medium text-[#4e687b]">
+                        {mode === 'reference' ? `Tệp mẫu (${referenceItems.length}/${spec.maxReferenceFiles})` : 'Khung hình bắt đầu'}
+                      </span>
+                    </div>
+                    <span className="text-xs text-[#8a98a9]">Bắt buộc</span>
                   </div>
 
-                  {/* Start Frame (Required) */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-[var(--pv-text)]">
-                        Ảnh bắt đầu <span className="text-rose-500">(bắt buộc)</span>
-                      </span>
-                      {startFrameUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setStartFrameUrl(null)}
-                          className="text-[11px] font-bold text-rose-500 hover:underline cursor-pointer"
-                        >
-                          Xóa ảnh
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      ref={startInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) void handleUploadSingleFrame(f, 'start');
-                        e.target.value = '';
-                      }}
-                    />
-                    {startFrameUrl ? (
-                      <div className="relative rounded-2xl overflow-hidden border border-[var(--pv-border)] bg-black/20">
-                        <img src={startFrameUrl} alt="Ảnh bắt đầu" className="w-full h-36 object-cover" />
-                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-black/70 text-cyan-300">
-                          @image1
-                        </span>
-                      </div>
-                    ) : (
+                  {mode === 'image' ? (
+                    <div className="space-y-2">
                       <button
                         type="button"
                         disabled={uploadingMedia}
                         onClick={() => startInputRef.current?.click()}
-                        className="w-full rounded-2xl border border-dashed border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[var(--pv-accent)] p-4 text-center transition cursor-pointer"
+                        className="w-full min-h-[68px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="text-xs font-bold text-[var(--pv-text)]">
-                          {uploadingMedia ? 'Đang tải lên...' : '+ Chọn ảnh bắt đầu'}
+                        <div className="flex items-center gap-3">
+                          {startFrameUrl ? (
+                            <div className="relative w-11 h-11 rounded-lg overflow-hidden border border-[#cfd9e2] shrink-0">
+                              <img src={startFrameUrl} alt="Ảnh bắt đầu" className="w-full h-full object-cover" />
+                              <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/75 text-[#22d3ee] text-[8px] font-extrabold pv-mono">
+                                @image1
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="w-10 h-10 rounded-full bg-[#f1f5f9] flex items-center justify-center text-[#4e687b]">
+                              <PvIcon name="image" previewId="preview10" size={18} />
+                            </span>
+                          )}
+                          <div className="text-left">
+                            <div className="text-[13px] font-medium text-[#263043]">
+                              {uploadingMedia ? 'Đang tải lên...' : startFrameUrl ? '✓ Đã chọn Ảnh bắt đầu' : 'Tải ảnh bắt đầu của video'}
+                            </div>
+                            <div className="text-[11px] text-[#8a98a9]">JPG, PNG, WEBP · tối đa 25 MB</div>
+                          </div>
                         </div>
-                        <div className="text-[10.5px] text-[var(--pv-muted)] mt-1">
-                          JPG, PNG, WEBP · Tối đa 25 MB
-                        </div>
+                        <span className="text-xl font-light text-[#4e687b]">+</span>
                       </button>
-                    )}
-                  </div>
 
-                  {/* End Frame (Optional - Kling V3 Pro & LTX 2.5 Fast) */}
-                  {spec.supportsEndFrame && (
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-[var(--pv-text)]">
-                          Ảnh kết thúc <span className="text-[var(--pv-muted)] font-normal">(không bắt buộc)</span>
-                        </span>
-                        {endFrameUrl && (
-                          <button
-                            type="button"
-                            onClick={() => setEndFrameUrl(null)}
-                            className="text-[11px] font-bold text-rose-500 hover:underline cursor-pointer"
-                          >
-                            Xóa ảnh
-                          </button>
-                        )}
-                      </div>
-                      <input
-                        ref={endInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) void handleUploadSingleFrame(f, 'end');
-                          e.target.value = '';
-                        }}
-                      />
-                      {endFrameUrl ? (
-                        <div className="relative rounded-2xl overflow-hidden border border-[var(--pv-border)] bg-black/20">
-                          <img src={endFrameUrl} alt="Ảnh kết thúc" className="w-full h-32 object-cover" />
-                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-black/70 text-amber-300">
-                            End Frame
-                          </span>
-                        </div>
-                      ) : (
+                      {spec.supportsEndFrame && (
                         <button
                           type="button"
                           disabled={uploadingMedia}
                           onClick={() => endInputRef.current?.click()}
-                          className="w-full rounded-2xl border border-dashed border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[var(--pv-accent)] p-3 text-center transition cursor-pointer"
+                          className="w-full min-h-[60px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#cfd9e2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer"
                         >
-                          <div className="text-xs font-bold text-[var(--pv-text)]">+ Chọn ảnh kết thúc</div>
-                          <div className="text-[10.5px] text-[var(--pv-muted)] mt-0.5">
-                            Video sẽ chuyển mượt tới khung hình này
+                          <div className="flex items-center gap-3">
+                            {endFrameUrl ? (
+                              <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-[#cfd9e2] shrink-0">
+                                <img src={endFrameUrl} alt="Ảnh kết thúc" className="w-full h-full object-cover" />
+                              </div>
+                            ) : (
+                              <span className="w-9 h-9 rounded-full bg-[#f1f5f9] flex items-center justify-center text-[#4e687b]">
+                                <PvIcon name="image" previewId="preview10" size={16} />
+                              </span>
+                            )}
+                            <div className="text-left">
+                              <div className="text-[12.5px] font-medium text-[#263043]">
+                                {endFrameUrl ? '✓ Đã chọn Ảnh kết thúc' : 'Ảnh kết thúc (không bắt buộc)'}
+                              </div>
+                              <div className="text-[11px] text-[#8a98a9]">Video sẽ kết thúc ở khung hình này</div>
+                            </div>
                           </div>
+                          {endFrameUrl ? (
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEndFrameUrl(null);
+                              }}
+                              className="text-xs font-bold text-[#dc2626] px-2"
+                            >
+                              Xóa
+                            </span>
+                          ) : (
+                            <span className="text-xl font-light text-[#4e687b]">+</span>
+                          )}
                         </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        disabled={uploadingMedia || referenceItems.length >= spec.maxReferenceFiles}
+                        onClick={() => refInputRef.current?.click()}
+                        className="w-full min-h-[66px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <div className="text-left">
+                          <div className="text-[13px] font-medium text-[#263043]">
+                            {uploadingMedia ? 'Đang tải tệp mẫu...' : '+ Thêm ảnh / video / âm thanh mẫu'}
+                          </div>
+                          <div className="text-[11px] text-[#8a98a9]">
+                            Tối đa 9 ảnh, 3 video, 3 audio (gọi Image 1, Video 1, Audio 1)
+                          </div>
+                        </div>
+                        <span className="text-xl font-light text-[#4e687b]">+</span>
+                      </button>
+
+                      {referenceItems.length > 0 && (
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {referenceItems.map((item, idx) => (
+                            <div
+                              key={item.id}
+                              className="relative rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] overflow-hidden h-14"
+                            >
+                              {item.kind === 'image' ? (
+                                <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
+                              ) : item.kind === 'video' ? (
+                                <video src={item.url} className="w-full h-full object-cover" muted />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#076f77]">
+                                  Audio
+                                </div>
+                              )}
+                              <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/75 text-white text-[8.5px] font-bold">
+                                {referenceLabels[idx]}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setReferenceItems((prev) => prev.filter((r) => r.id !== item.id))}
+                                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 text-white text-[10px] flex items-center justify-center cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
                   )}
                 </div>
               )}
 
-              {mode === 'reference' && spec.supportsReferenceFiles && (
-                <div className="space-y-2.5">
-                  <div className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)]/70 p-2.5 text-[11px] text-[var(--pv-muted)] leading-relaxed">
-                    Đưa tới <b>9 ảnh</b>, <b>3 video</b> và <b>3 âm thanh</b> mẫu (tối đa 12 tệp). Trong mô tả hãy gọi là <b>Image 1</b>, <b>Image 2</b>… (<b>Video 1</b>, <b>Audio 1</b>) theo thứ tự tải lên.
-                  </div>
-
-                  <input
-                    ref={refInputRef}
-                    type="file"
-                    accept="image/*,video/*,audio/*"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      if (e.target.files?.length) void handleUploadReferenceFiles(e.target.files);
-                      e.target.value = '';
-                    }}
-                  />
-
-                  <button
-                    type="button"
-                    disabled={uploadingMedia || referenceItems.length >= spec.maxReferenceFiles}
-                    onClick={() => refInputRef.current?.click()}
-                    className="w-full rounded-2xl border border-dashed border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[var(--pv-accent)] p-3.5 text-center transition cursor-pointer disabled:opacity-50"
-                  >
-                    <div className="text-xs font-bold text-[var(--pv-text)]">
-                      {uploadingMedia ? 'Đang tải tệp mẫu...' : `+ Chọn tệp mẫu (${referenceItems.length}/${spec.maxReferenceFiles})`}
-                    </div>
-                    <div className="text-[10.5px] text-[var(--pv-muted)] mt-1">
-                      Ảnh ≤ 25 MB · Video ≤ 100 MB (2–15s) · Audio ≤ 50 MB (2–15s)
-                    </div>
-                  </button>
-
-                  {referenceItems.length > 0 && (
-                    <div className="grid grid-cols-3 gap-2">
-                      {referenceItems.map((item, idx) => (
-                        <div
-                          key={item.id}
-                          className="relative rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] overflow-hidden group"
-                        >
-                          {item.kind === 'image' ? (
-                            <img src={item.url} alt={item.name} className="w-full h-20 object-cover" />
-                          ) : item.kind === 'video' ? (
-                            <video src={item.url} className="w-full h-20 object-cover" muted />
-                          ) : (
-                            <div className="w-full h-20 flex flex-col items-center justify-center px-1 text-center">
-                              <PvIcon name="sparkles" previewId="preview10" className="w-5 h-5 text-[var(--pv-accent)]" />
-                              <span className="text-[10px] text-[var(--pv-muted)] truncate w-full mt-1">{item.name}</span>
-                            </div>
-                          )}
-                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[9.5px] font-extrabold text-white">
-                            {referenceLabels[idx]}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setReferenceItems((prev) => prev.filter((r) => r.id !== item.id))}
-                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 text-white text-[11px] flex items-center justify-center hover:bg-rose-600 cursor-pointer"
-                            title="Xóa"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))}
-                    </div>
+              {/* Step 3: Model AI */}
+              <div className="relative space-y-2 shrink-0">
+                <div className="flex items-center gap-2">
+                  <span className="relative w-5 h-5 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                    {mode === 'text' ? 2 : 3}
+                  </span>
+                  <span className="text-sm font-medium text-[#4e687b]">Model AI</span>
+                  {discountActive && discountConfig ? (
+                    <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#92400e] text-[11px] font-bold inline-flex items-center gap-1">
+                      Giảm đến {discountConfig.discountPercent}%
+                    </span>
+                  ) : spec.hasAudio ? (
+                    <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#a54b08] text-[11px] font-bold inline-flex items-center">
+                      Có Audio
+                    </span>
+                  ) : (
+                    <span className="h-6 px-2.5 rounded-full bg-[#e0f2fe] border border-[#bae6fd] text-[#0369a1] text-[11px] font-bold inline-flex items-center">
+                      {spec.etaLabel}
+                    </span>
                   )}
                 </div>
-              )}
+                <Preview10ModelSelector
+                  value={selectedModelId}
+                  options={modelOptions}
+                  onChange={(id) => setSelectedModelId(id as MaxH3ModelSpec['id'])}
+                />
+                {spec.resolutions.length > 0 && (
+                  <div
+                    className={`grid p-1 gap-1 rounded-lg bg-[#dce4ec] ${
+                      spec.resolutions.length === 4
+                        ? 'grid-cols-4'
+                        : spec.resolutions.length === 2
+                          ? 'grid-cols-2'
+                          : 'grid-cols-3'
+                    }`}
+                  >
+                    {spec.resolutions.map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setResolution(r)}
+                        className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                          resolution === r ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b] hover:text-[#263043]'
+                        }`}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-              {/* 4. Prompt */}
-              <div className="space-y-1.5">
+              {/* Step 4: Tỷ lệ, Thời lượng & FPS */}
+              <div className="relative space-y-2 shrink-0">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
-                    3. Mô tả cảnh quay
-                  </label>
-                  <span className="text-[10.5px] pv-mono text-[var(--pv-muted)]">
-                    {prompt.length.toLocaleString('vi-VN')} / {spec.promptMaxChars.toLocaleString('vi-VN')}
+                  <div className="flex items-center">
+                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                      {mode === 'text' ? 3 : 4}
+                    </span>
+                    <span className="text-sm font-medium text-[#4e687b]">Tỷ lệ &amp; Thời lượng</span>
+                  </div>
+                  <span className="text-xs font-bold text-[#076f77]">
+                    {duration === 'auto' ? 'Tự động' : `${duration}s`}
                   </span>
                 </div>
-                <textarea
-                  ref={promptInputRef}
-                  rows={4}
-                  maxLength={spec.promptMaxChars}
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="Cận cảnh ly cà phê sữa đá trên bàn gỗ, ánh nắng sớm xiên qua cửa sổ, máy quay tiến chậm."
-                  className="tst-input w-full rounded-2xl p-3 text-xs leading-relaxed resize-y"
-                />
 
-                {/* Clickable reference chips */}
-                {((mode === 'image' && startFrameUrl) || (mode === 'reference' && referenceLabels.length > 0)) && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    <span className="text-[10.5px] font-bold text-[var(--pv-muted)]">Chèn nhanh:</span>
-                    {mode === 'image' && startFrameUrl && (
+                {showAspectRatio && (
+                  <div className="grid grid-cols-3 p-1 gap-1 rounded-lg bg-[#dce4ec]">
+                    {ASPECT_RATIO_OPTIONS.map((ar) => (
                       <button
+                        key={ar}
                         type="button"
-                        onClick={() => insertTokenAtCursor('@image1')}
-                        className="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] border border-[var(--pv-accent)]/30 cursor-pointer"
+                        onClick={() => setAspectRatio(ar)}
+                        className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                          aspectRatio === ar ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b]'
+                        }`}
                       >
-                        +@image1
+                        {ar}
                       </button>
-                    )}
-                    {mode === 'reference' &&
-                      referenceLabels.map((lbl) => (
-                        <button
-                          key={lbl}
-                          type="button"
-                          onClick={() => insertTokenAtCursor(lbl)}
-                          className="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] border border-[var(--pv-accent)]/30 cursor-pointer"
-                        >
-                          +{lbl}
-                        </button>
-                      ))}
+                    ))}
                   </div>
                 )}
 
-                {/* Preset Suggestions */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[10.5px] text-[var(--pv-muted)]">Gợi ý:</span>
-                  {PROMPT_PRESETS.map((p) => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => setPrompt(p.prompt)}
-                      className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold border border-[var(--pv-border)] bg-[var(--pv-panel)] text-[var(--pv-muted)] hover:text-[var(--pv-text)] hover:border-[var(--pv-accent)] cursor-pointer"
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* 5. Duration */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
-                    4. Thời lượng
-                  </label>
-                  <span className="text-xs font-extrabold text-[var(--pv-accent-deep)]">
-                    {duration === 'auto' ? 'Tự động' : `${duration} giây`}
-                  </span>
-                </div>
                 {spec.durationType === 'slider' ? (
-                  <div className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] px-3 py-2.5">
+                  <div className="rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] px-3 py-2">
                     <input
                       type="range"
                       aria-label="Thời lượng (giây)"
@@ -912,18 +1002,17 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                       step={1}
                       value={typeof duration === 'number' ? duration : (spec.durationMin ?? 5)}
                       onChange={(e) => setDuration(Number(e.target.value))}
-                      className="w-full accent-[var(--pv-accent)] cursor-pointer"
+                      className="w-full h-1.5 accent-[#22D3EE] cursor-pointer"
                     />
-                    <div className="flex justify-between text-[10px] text-[var(--pv-muted)] mt-1">
+                    <div className="flex justify-between text-[10px] text-[#8a98a9] mt-1">
                       <span>{spec.durationMin}s</span>
                       <span>{spec.durationMax}s</span>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap p-1 gap-1 rounded-lg bg-[#dce4ec]">
                     {(spec.durationOptions || []).map((opt) => {
-                      const disabled =
-                        spec.id === 'ltx-2.5-fast' && !isLtxFastDurationAllowed(opt, resolution, fps);
+                      const disabled = spec.id === 'ltx-2.5-fast' && !isLtxFastDurationAllowed(opt, resolution, fps);
                       const active = duration === opt;
                       return (
                         <button
@@ -931,296 +1020,471 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                           type="button"
                           disabled={disabled}
                           onClick={() => setDuration(opt)}
-                          className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+                          className={`flex-1 min-w-[40px] py-1.5 rounded-md text-xs font-semibold transition-colors ${
                             disabled
-                              ? 'opacity-35 cursor-not-allowed border-[var(--pv-border)] text-[var(--pv-muted)]'
+                              ? 'opacity-35 cursor-not-allowed text-[#8a98a9]'
                               : active
-                                ? 'bg-[var(--pv-accent)] text-[#04212a] border-transparent cursor-pointer'
-                                : 'bg-[var(--pv-panel)] border-[var(--pv-border)] text-[var(--pv-text)] hover:border-[var(--pv-accent)] cursor-pointer'
+                                ? 'bg-[#d6f0f3] text-[#263043] cursor-pointer'
+                                : 'text-[#4e687b] cursor-pointer'
                           }`}
                         >
-                          {opt === 'auto' ? 'Tự động' : `${opt}s`}
+                          {opt === 'auto' ? 'Auto' : `${opt}s`}
                         </button>
                       );
                     })}
                   </div>
                 )}
-                {spec.constraintNote && (
-                  <p className="text-[10.5px] text-amber-500 font-medium">{spec.constraintNote}</p>
-                )}
-              </div>
 
-              {/* 6. Resolution */}
-              {spec.resolutions.length > 0 && (
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
-                    Độ phân giải
-                  </label>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
-                    {spec.resolutions.map((res) => (
-                      <button
-                        key={res}
-                        type="button"
-                        onClick={() => setResolution(res)}
-                        className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                          resolution === res
-                            ? 'bg-[var(--pv-accent)] text-[#04212a] border-transparent'
-                            : 'bg-[var(--pv-panel)] border-[var(--pv-border)] text-[var(--pv-text)] hover:border-[var(--pv-accent)]'
-                        }`}
-                      >
-                        {res}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* 7. FPS (LTX 2.5 Pro / Fast) */}
-              {spec.fpsOptions && spec.fpsOptions.length > 0 && (
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
-                    Số khung hình/giây (FPS)
-                  </label>
-                  <div className="grid grid-cols-4 gap-1.5">
+                {spec.fpsOptions && spec.fpsOptions.length > 0 && (
+                  <div className="grid grid-cols-4 p-1 gap-1 rounded-lg bg-[#dce4ec]">
                     {spec.fpsOptions.map((val) => (
                       <button
                         key={val}
                         type="button"
                         onClick={() => setFps(val)}
-                        className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                          fps === val
-                            ? 'bg-[var(--pv-accent)] text-[#04212a] border-transparent'
-                            : 'bg-[var(--pv-panel)] border-[var(--pv-border)] text-[var(--pv-text)] hover:border-[var(--pv-accent)]'
+                        className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                          fps === val ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b]'
                         }`}
                       >
                         {val} fps
                       </button>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* 8. Aspect Ratio */}
-              {showAspectRatio && (
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
-                    Khung hình
-                  </label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {ASPECT_RATIO_OPTIONS.map((ratio) => (
-                      <button
-                        key={ratio.id}
-                        type="button"
-                        onClick={() => setAspectRatio(ratio.id)}
-                        className={`py-2 px-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                          aspectRatio === ratio.id
-                            ? 'bg-[var(--pv-accent)] text-[#04212a] border-transparent'
-                            : 'bg-[var(--pv-panel)] border-[var(--pv-border)] text-[var(--pv-text)] hover:border-[var(--pv-accent)]'
-                        }`}
-                      >
-                        {ratio.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Audio Info */}
-              {spec.hasAudio && (
-                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
-                  🔊 Video của mẫu này có tiếng (tự động tạo âm thanh).
-                </div>
-              )}
-
-              {discountConfig?.isActive && discountConfig.discountPercent > 0 && (
-                <Preview10DiscountSummaryCard
-                  label={formatFeatureDiscountTitle('video_maxh3_gen')}
-                  discountPercent={discountConfig.discountPercent}
-                  originalCost={getCostForModel(selectedModelId, resolution)}
-                  finalCost={estimatedCost}
-                />
-              )}
-            </div>
-
-            {/* Submit Footer */}
-            <div className="p-4 border-t border-[var(--pv-border)] bg-[var(--pv-surface)] space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-[var(--pv-muted)]">
-                <span>Số dư: <b className="text-[var(--pv-text)]">{userBalance} VC</b></span>
-                <span>Chi phí: <b className="text-[var(--pv-accent-deep)]">{estimatedCost} Vcoin</b></span>
+                {spec.constraintNote && (
+                  <p className="text-[11px] text-[#b45309] font-medium">{spec.constraintNote}</p>
+                )}
               </div>
-              <button
-                type="button"
-                disabled={!canSubmit}
-                onClick={() => void handleSubmit()}
-                className="tst-btn-primary w-full py-3 rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <PvIcon name="video" previewId="preview10" className="w-4 h-4" />
-                {isSubmitting ? 'Đang gửi đơn...' : `Tạo video (${estimatedCost} Vcoin)`}
-              </button>
             </div>
           </div>
-        )}
-      </aside>
 
-      {/* Right Workspace */}
-      <main className={`${mobileSubTab === 'results' ? 'flex' : 'hidden lg:flex'} flex-1 flex-col min-w-0 bg-[var(--pv-bg)]`}>
-        <div className="px-4 sm:px-6 py-3.5 border-b border-[var(--pv-border)] bg-[var(--pv-surface)] flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex p-1 gap-1 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)]">
-            {[
-              { id: 'results' as const, label: `Kết quả (${videoJobs.length})` },
-              { id: 'uploads' as const, label: 'Tệp đã tải' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setWorkspaceTab(t.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                  workspaceTab === t.id ? 'bg-[var(--pv-accent)] text-[#04212a]' : 'text-[var(--pv-muted)]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="sticky bottom-[61px] lg:static z-20 p-4 lg:px-5 lg:py-3 border-t border-[#cfd9e2] bg-[#f3f6f9] space-y-2">
+            {discountActive && discountConfig && originalCost > estimatedCost && (
+              <Preview10DiscountSummaryCard
+                label="Giá tạo video"
+                title={formatFeatureDiscountTitle(feature.name?.vi)}
+                discountPercent={discountConfig.discountPercent}
+                originalCost={originalCost}
+                finalCost={estimatedCost}
+                endTime={discountConfig.endTime}
+                nowMs={nowMs}
+              />
+            )}
+
+            <button
+              type="button"
+              disabled={isSubmitting || uploadingMedia}
+              onClick={() => void handleRender()}
+              className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <PvIcon name="video" previewId="preview10" size={18} />
+              <span>{isSubmitting ? 'Đang gửi lệnh tạo video...' : 'Tạo video'}</span>
+              {!isSubmitting && (
+                <span className="px-2.5 py-0.5 rounded-full bg-white/40 text-xs font-semibold text-[#04212A]">
+                  {estimatedCost} Vcoin
+                </span>
+              )}
+            </button>
           </div>
+        </aside>
 
-          {workspaceTab === 'results' && (
-            <div className="flex items-center gap-1.5">
-              {[
-                { id: 'all' as const, label: `Tất cả (${videoJobs.length})` },
-                { id: 'completed' as const, label: `Hoàn thành (${completedJobs.length})` },
-                { id: 'processing' as const, label: `Đang xử lý (${processingJobs.length})` },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setResultFilter(f.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
-                    resultFilter === f.id
-                      ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]'
-                      : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+        {/* ==================== RIGHT WORKSPACE AREA (exact 1:1 with VideoStudio) ==================== */}
+        <section
+          className={`${
+            mobileSubTab === 'results' ? 'flex' : 'hidden lg:flex'
+          } flex-1 min-w-0 min-h-0 overflow-y-auto flex-col p-4 lg:p-6 gap-4 bg-[#e5ebf1]`}
+        >
+          {panelCollapsed && (
+            <button
+              type="button"
+              onClick={() => setPanelCollapsed(false)}
+              className="hidden lg:inline-flex self-start px-3 py-1.5 rounded-xl bg-[#fcfdfe] border border-[#cfd9e2] text-xs font-semibold text-[#263043]"
+            >
+              » Mở bảng cấu hình
+            </button>
           )}
-        </div>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          {workspaceTab === 'uploads' ? (
-            <Preview10UploadedAssetsGrid
-              gridCols={3}
-              onUploadClick={() => startInputRef.current?.click()}
-              items={[
-                ...(startFrameUrl
-                  ? [{ id: 'maxh3-start', url: startFrameUrl, label: 'Ảnh bắt đầu', kind: 'image' as const, timestamp: Date.now() }]
-                  : []),
-                ...(endFrameUrl
-                  ? [{ id: 'maxh3-end', url: endFrameUrl, label: 'Ảnh kết thúc', kind: 'image' as const, timestamp: Date.now() }]
-                  : []),
-              ]}
-              onUse={(item) => {
-                setMode('image');
-                setStartFrameUrl(item.url);
-                setMobileSubTab('config');
-                notify('Đã chọn ảnh làm khung hình bắt đầu.', 'success');
-              }}
-            />
-          ) : groupedResults.length === 0 ? (
-            <div className="h-full min-h-[360px] flex flex-col items-center justify-center text-center p-6">
-              <div className="w-14 h-14 rounded-2xl bg-[var(--pv-panel)] border border-[var(--pv-border)] flex items-center justify-center mb-3">
-                <PvIcon name="video" previewId="preview10" className="w-7 h-7 text-[var(--pv-accent)]" />
-              </div>
-              <h3 className="pv-display text-base font-extrabold text-[var(--pv-text)]">
-                Chưa có video MaxH3 nào
-              </h3>
-              <p className="text-xs text-[var(--pv-muted)] max-w-md mt-1.5 leading-relaxed">
-                Chọn một trong 5 mẫu AI (MiniMax H3 Max, MiniMax H3 Max Turbo, Kling V3 Pro, LTX 2.5 Pro, LTX 2.5 Fast), chọn chế độ Từ chữ / Từ 1 ảnh / Nhiều ảnh rồi bấm Tạo video.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {groupedResults.map((group) => (
-                <div key={group.label} className="space-y-3">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
-                    {group.label}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                    {group.items.map((job) =>
-                      job.status === 'queued' || job.status === 'processing' ? (
-                        <Preview10ProcessingJobCard
-                          key={job.id}
-                          job={job}
-                          onCancel={() => void handleCancelJob(job.id)}
-                        />
-                      ) : (
-                        <div
-                          key={job.id}
-                          onClick={() => setSelectedJob(job)}
-                          className="tst-card rounded-2xl overflow-hidden cursor-pointer group hover:border-[var(--pv-accent)] transition"
+          {(() => {
+            const completedJobs = videoJobs.filter((j) => j.status === 'completed' || (!j.status && Boolean(j.url)));
+            const processingJobs = videoJobs.filter((j) => j.status === 'queued' || j.status === 'processing');
+            const failedJobs = videoJobs.filter((j) => j.status === 'failed');
+            const visibleJobs =
+              statusFilter === 'completed'
+                ? completedJobs
+                : statusFilter === 'processing'
+                  ? processingJobs
+                  : statusFilter === 'failed'
+                    ? failedJobs
+                    : videoJobs;
+
+            const handleBulkDelete = async () => {
+              if (!selectedIds.length) return;
+              for (const id of selectedIds) {
+                const target = videoJobs.find((j) => j.id === id);
+                await deleteImageFromStorage(id, userId, target?.url);
+              }
+              setAllJobs((prev) => prev.filter((j) => !selectedIds.includes(j.id)));
+              setSelectedIds([]);
+              setSelectMode(false);
+              notify(`Đã xóa ${selectedIds.length} video đã chọn.`, 'info');
+            };
+
+            const gridStyle: React.CSSProperties = {
+              gridTemplateColumns: `repeat(${Math.max(1, Math.min(6, gridCols))}, minmax(0, 1fr))`,
+            };
+
+            return (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="inline-flex p-0.5 gap-0.5 rounded-full bg-[#fcfdfe] border border-[#cfd9e2] shrink-0">
+                      {[
+                        { id: 'templates' as const, label: 'Xem mẫu' },
+                        { id: 'results' as const, label: 'Kết quả' },
+                        { id: 'uploads' as const, label: 'Tải lên' },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setWorkspaceTab(tab.id)}
+                          className={`${
+                            tab.id === 'templates' ? 'hidden lg:inline-flex' : 'inline-flex'
+                          } px-3.5 py-[3px] rounded-full text-[13px] font-semibold transition-colors items-center gap-2 whitespace-nowrap cursor-pointer ${
+                            workspaceTab === tab.id
+                              ? 'tst-selected-soft'
+                              : 'text-[#4e687b] hover:text-[#263043] border border-transparent'
+                          }`}
                         >
-                          <div className="relative aspect-video bg-black/30 overflow-hidden">
-                            <Preview10ResilientMedia
-                              url={job.url}
-                              isVideo
-                              timestamp={job.timestamp}
-                              className="w-full h-full object-cover"
-                            />
-                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-black/70 text-white">
-                              {job.engine || 'MaxH3'}
-                            </span>
-                          </div>
-                          <div className="p-3">
-                            <p className="text-xs text-[var(--pv-text)] line-clamp-2 font-medium">{job.prompt}</p>
-                          </div>
+                          {workspaceTab === tab.id && <span className="tst-active-dot" />}
+                          <span>{tab.label}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    {workspaceTab === 'results' && (
+                      <div className="inline-flex flex-wrap items-center p-0.5 gap-0.5 rounded-full bg-[#f3f6f9] border border-[#cfd9e2]">
+                        {[
+                          { id: 'all' as const, label: 'Tất cả', count: videoJobs.length },
+                          { id: 'completed' as const, label: 'Hoàn thành', count: completedJobs.length },
+                          { id: 'processing' as const, label: 'Đang xử lý', count: processingJobs.length },
+                          { id: 'failed' as const, label: 'Lỗi', count: failedJobs.length },
+                        ].map((st) => {
+                          const active = statusFilter === st.id;
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              onClick={() => setStatusFilter(st.id)}
+                              className={`px-2.5 py-[3px] rounded-full text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                                active ? 'bg-[#d6f0f3] text-[#076f77]' : 'text-[#4e687b] hover:text-[#263043]'
+                              }`}
+                            >
+                              <span>{st.label}</span>
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/70 font-semibold">{st.count}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 ml-auto">
+                    {workspaceTab === 'templates' ? (
+                      <>
+                        <input
+                          type="text"
+                          value={tplSearch}
+                          onChange={(e) => setTplSearch(e.target.value)}
+                          placeholder="Tìm prompt..."
+                          className="h-[30px] w-40 sm:w-48 px-3 rounded-full border border-[#cfd9e2] bg-[#fcfdfe] text-xs text-[#263043] outline-none focus:border-[#0ea5ad]"
+                        />
+                        <Preview10Select
+                          value={tplModel}
+                          onChange={setTplModel}
+                          className="min-w-[125px]"
+                          options={[
+                            { value: 'all', label: 'Tất cả Model' },
+                            { value: 'seedance-2.0', label: 'Seedance 2.0' },
+                            { value: 'kling-3.0-omni', label: 'Kling 3.0 Omni' },
+                            { value: 'kling-2.6', label: 'Kling 2.6' },
+                            { value: 'grok-i2v', label: 'Grok Video' },
+                          ]}
+                        />
+                        <Preview10Select
+                          value={tplSort}
+                          onChange={(v) => setTplSort(v as 'random' | 'newest')}
+                          className="min-w-[105px]"
+                          options={[
+                            { value: 'random', label: 'Ngẫu nhiên' },
+                            { value: 'newest', label: 'Mới nhất' },
+                          ]}
+                        />
+                        <span className="text-xs font-bold pv-mono text-[#4e687b] px-1">
+                          {videoTemplatesTotal.toLocaleString('vi-VN')} mẫu
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        {workspaceTab === 'results' && selectMode && selectedIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void handleBulkDelete()}
+                            className="h-[30px] px-3 rounded-full bg-[#fef2f2] border border-[#fecaca] text-xs font-semibold text-[#dc2626] hover:bg-[#fee2e2]"
+                          >
+                            Xóa ({selectedIds.length})
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWorkspaceTab('results');
+                            setSelectMode((p) => !p);
+                            setSelectedIds([]);
+                          }}
+                          className={`h-[30px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                            selectMode
+                              ? 'bg-[#d6f0f3] border-[#076f77]/40 text-[#076f77]'
+                              : 'bg-[#f3f6f9] border-[#cfd9e2] text-[#4e687b] hover:text-[#263043]'
+                          }`}
+                        >
+                          <span>{selectMode ? 'Hủy chọn' : 'Chọn'}</span>
+                        </button>
+                        <div className="hidden md:flex items-center gap-2 h-[30px] px-3 rounded-full bg-[#f3f6f9] border border-[#cfd9e2]">
+                          <PvIcon name="grid" previewId="preview10" size={14} className="text-[#4e687b]" />
+                          <input
+                            type="range"
+                            min={2}
+                            max={6}
+                            value={gridCols}
+                            onChange={(e) => setGridCols(Number(e.target.value))}
+                            aria-label="Kích thước lưới"
+                            className="w-20 h-1 accent-[#22D3EE] cursor-pointer"
+                          />
                         </div>
-                      ),
+                      </>
                     )}
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </main>
 
-      {selectedJob && (
-        <Preview10ResultDetailModal
-          job={selectedJob}
-          onClose={() => setSelectedJob(null)}
-          onDelete={(j) => void handleDeleteJob(j)}
-        />
-      )}
+                {workspaceTab === 'templates' ? (
+                  videoTemplatesLoading ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                      {Array.from({ length: 10 }).map((_, i) => (
+                        <div key={i} className="aspect-[3/4] rounded-2xl bg-[#e2e8f0]/60 animate-pulse" />
+                      ))}
+                    </div>
+                  ) : videoTemplates.length === 0 ? (
+                    <div className="rounded-2xl border border-[#cfd9e2] bg-[#fcfdfe] p-10 text-center space-y-2">
+                      <div className="text-sm font-bold text-[#263043]">Không tìm thấy mẫu video phù hợp</div>
+                      <p className="text-xs text-[#4e687b]">Thử từ khóa khác hoặc chọn Tất cả Model.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-5">
+                      <div className="columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
+                        {videoTemplates.map((tpl) => (
+                          <div
+                            key={tpl.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => setActiveTemplateModal(tpl)}
+                            className="group relative w-full break-inside-avoid rounded-2xl overflow-hidden bg-[#0f172a] border border-[#cfd9e2] hover:border-[#22d3ee] transition-all cursor-pointer block aspect-[3/4]"
+                          >
+                            <video
+                              src={tpl.output_url}
+                              muted
+                              loop
+                              playsInline
+                              preload="metadata"
+                              onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.pause();
+                                e.currentTarget.currentTime = 0;
+                              }}
+                              className="w-full h-full object-cover"
+                            />
+                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#22d3ee] text-[#04212a] text-[10px] font-extrabold uppercase tracking-wide shadow">
+                              {tpl.model_label || tpl.model || 'Video AI'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {videoTemplates.length < videoTemplatesTotal && (
+                        <div className="flex justify-center pt-1">
+                          <button
+                            type="button"
+                            disabled={videoTemplatesLoadingMore}
+                            onClick={() => void handleLoadMoreTemplates()}
+                            className="px-6 py-2.5 rounded-full bg-[#d6f0f3] hover:bg-[#bae6fd] text-[#076f77] text-xs font-extrabold transition cursor-pointer disabled:opacity-50"
+                          >
+                            {videoTemplatesLoadingMore ? 'Đang tải...' : 'Tải thêm 20 mẫu'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )
+                ) : workspaceTab === 'uploads' ? (
+                  <Preview10UploadedAssetsGrid
+                    gridCols={gridCols}
+                    onUploadClick={() => startInputRef.current?.click()}
+                    items={[
+                      ...(startFrameUrl
+                        ? [{ id: 'maxh3-start', url: startFrameUrl, label: 'Ảnh bắt đầu', kind: 'image' as const, timestamp: Date.now() }]
+                        : []),
+                      ...(endFrameUrl
+                        ? [{ id: 'maxh3-end', url: endFrameUrl, label: 'Ảnh kết thúc', kind: 'image' as const, timestamp: Date.now() }]
+                        : []),
+                    ]}
+                    onUse={(item) => {
+                      setMode('image');
+                      setStartFrameUrl(item.url);
+                      setMobileSubTab('config');
+                      notify('Đã chọn ảnh vào bảng cấu hình!', 'success');
+                    }}
+                  />
+                ) : visibleJobs.length > 0 ? (
+                  <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-5">
+                    {groupItemsByDate(visibleJobs).map((grp) => (
+                      <div key={grp.label} className="space-y-2.5">
+                        <div className="flex items-center gap-2.5 text-[11px] font-bold tracking-wider text-[#4e687b] uppercase">
+                          <span>{grp.label}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#fcfdfe] border border-[#cfd9e2]">
+                            {grp.items.length}
+                          </span>
+                          <div className="flex-1 h-px bg-[#cfd9e2]" />
+                        </div>
 
-      {activeTemplate && (
-        <Preview10VideoTemplateModal
-          template={activeTemplate}
-          onClose={() => setActiveTemplate(null)}
-          onUseTemplate={(tpl) => {
-            setPrompt(tpl.prompt_text || tpl.description || tpl.title || '');
-            setActiveTemplate(null);
-          }}
-        />
-      )}
+                        <div className="grid gap-4" style={gridStyle}>
+                          {grp.items.map((job) => {
+                            const isProcessing = job.status === 'queued' || job.status === 'processing';
+                            const isSelected = selectedIds.includes(job.id);
 
-      {guideOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setGuideOpen(false)}>
-          <div className="tst-card rounded-2xl max-w-md w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
-            <h4 className="pv-display text-sm font-extrabold">Hướng dẫn Tạo Video MaxH3</h4>
-            <p className="text-xs text-[var(--pv-muted)] leading-relaxed">
-              Dùng MiniMax H3 Max khi cần đưa nhiều ảnh/video/âm thanh mẫu (tối đa 12 tệp). Dùng Kling V3 Pro hoặc LTX 2.5 Fast khi cần ảnh mở đầu + ảnh kết thúc.
-            </p>
-            <button
-              type="button"
-              onClick={() => setGuideOpen(false)}
-              className="tst-btn-primary w-full py-2 rounded-xl text-xs font-bold"
-            >
-              Đã hiểu
-            </button>
-          </div>
-        </div>
-      )}
+                            if (isProcessing) {
+                              return (
+                                <Preview10ProcessingJobCard
+                                  key={job.id}
+                                  job={job}
+                                  aspectClass="aspect-square"
+                                  onCancel={(id) => {
+                                    void cancelGenerationJob(id).then(() => {
+                                      notify('Đã hủy job tạo video.', 'info');
+                                      void refreshJobs();
+                                    });
+                                  }}
+                                />
+                              );
+                            }
+
+                            return (
+                              <div
+                                key={job.id}
+                                onClick={() => {
+                                  if (selectMode) {
+                                    setSelectedIds((prev) =>
+                                      prev.includes(job.id) ? prev.filter((x) => x !== job.id) : [...prev, job.id],
+                                    );
+                                  } else {
+                                    setDetailJob(job);
+                                  }
+                                }}
+                                className={`rounded-2xl bg-[#fcfdfe] border overflow-hidden flex flex-col transition-all cursor-pointer ${
+                                  isSelected ? 'border-[#076f77] ring-2 ring-[#22D3EE]/40' : 'border-[#cfd9e2]'
+                                }`}
+                              >
+                                <div className="relative aspect-square bg-[#0f172a] flex items-center justify-center overflow-hidden">
+                                  {job.url ? (
+                                    <Preview10ResilientMedia
+                                      url={job.url}
+                                      isVideo
+                                      timestamp={job.timestamp}
+                                      controls
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="flex flex-col items-center gap-2 text-[#fca5a5] p-4 text-center">
+                                      <span className="text-xs font-bold">Lỗi tạo video</span>
+                                      <span className="text-[11px] opacity-80 line-clamp-3">{job.error || 'Không thể xử lý yêu cầu.'}</span>
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="p-3 flex items-center justify-between gap-2 border-t border-[#cfd9e2] bg-[#fcfdfe]">
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-semibold text-[#263043] truncate">
+                                      {job.prompt || 'AI Video'}
+                                    </div>
+                                    <div className="text-[10px] text-[#8a98a9]">
+                                      {new Date(job.timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+                                      {job.engine ? ` · ${job.engine}` : ''}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
+                    <div className="w-16 h-16 rounded-full bg-[#d6f0f3] text-[#076f77] flex items-center justify-center mb-4">
+                      <PvIcon name="video" previewId="preview10" size={28} />
+                    </div>
+                    <h3 className="text-base font-bold text-[#263043]">Chưa có video nào</h3>
+                    <p className="text-xs text-[#4e687b] mt-1 max-w-sm">
+                      Chọn model MaxH3, chế độ Từ chữ / Từ 1 ảnh / Nhiều ảnh và mô tả chuyển động ở bên trái rồi bấm Tạo video.
+                    </p>
+                    <div className="mt-5 rounded-2xl border border-dashed border-[#b8c6d2] bg-[#f3f6f9]/80 p-4 max-w-sm text-left space-y-1.5">
+                      <div className="text-xs font-bold text-[#263043]">Mới dùng? Xem 1 phút</div>
+                      <p className="text-[11.5px] text-[#4e687b]">
+                        MiniMax H3 Max nhận tới 12 tệp mẫu; Kling V3 Pro &amp; LTX 2.5 Fast hỗ trợ thêm Ảnh kết thúc.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new Event('pv10:open-guide-video'))}
+                        className="text-xs font-semibold text-[#076f77] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <PvIcon name="play" previewId="preview10" size={12} />
+                        <span>Xem video · 1:11</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
+        </section>
+      </div>
+
+      <Preview10ResultDetailModal
+        job={detailJob}
+        onClose={() => setDetailJob(null)}
+        onRegenerate={(job) => {
+          const p = job.userPrompt || job.prompt || '';
+          if (p) setPrompt(p);
+          notify('Đã nạp lại prompt để bạn tạo lại video.', 'info');
+        }}
+        onDelete={async (job) => {
+          await deleteImageFromStorage(job.id, userId, job.url).catch(() => {});
+          setAllJobs((prev) => prev.filter((x) => x.id !== job.id));
+          notify('Đã xóa video.', 'info');
+        }}
+      />
+
+      <Preview10VideoTemplateModal
+        template={activeTemplateModal}
+        onClose={() => setActiveTemplateModal(null)}
+        onUseTemplate={(tpl) => {
+          const nextPrompt = tpl.prompt_text || tpl.description || tpl.title || '';
+          if (nextPrompt) setPrompt(nextPrompt);
+          if (tpl.ratio && ['9:16', '16:9', '1:1'].includes(tpl.ratio)) {
+            setAspectRatio(tpl.ratio);
+          }
+          setMobileSubTab('config');
+          notify('Đã áp dụng kịch bản mẫu vào studio!', 'success');
+        }}
+      />
     </div>
   );
 };

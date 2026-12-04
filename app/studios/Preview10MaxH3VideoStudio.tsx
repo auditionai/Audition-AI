@@ -29,6 +29,7 @@ import type { VideoGenerateRecipePayload } from '../../shared/queueRecipes';
 import { Feature, GeneratedImage, GenerationDiscountConfig, ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { Preview10ModelSelector, type ModelProviderKey, type Preview10ModelOption } from '../components/Preview10ModelSelector';
+import { Preview10AssetPickerModal, type PickerAssetItem } from '../components/Preview10AssetPickerModal';
 import { Preview10ResultDetailModal } from '../components/Preview10ResultDetailModal';
 import { Preview10Select } from '../components/Preview10Select';
 import {
@@ -90,6 +91,8 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
   const [gridCols, setGridCols] = useState<number>(4);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [pickerTarget, setPickerTarget] = useState<'start' | 'end' | 'reference' | null>(null);
+  const [uploadedHistoryAssets, setUploadedHistoryAssets] = useState<PickerAssetItem[]>([]);
 
   const [auditionPricing, setAuditionPricing] = useState<ModelPricing[]>([]);
   const [providerConfig, setProviderConfig] = useState<GenerationProviderConfig | null>(null);
@@ -335,6 +338,40 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     return originalCost;
   }, [discountActive, discountConfig, originalCost]);
 
+  const sessionOutputAssets = useMemo<PickerAssetItem[]>(() => {
+    const seen = new Set<string>();
+    const items: PickerAssetItem[] = [];
+    for (const j of allJobs) {
+      if (j.assetType === 'image' && j.url && (j.status === 'completed' || !j.status) && !seen.has(j.url)) {
+        seen.add(j.url);
+        items.push({ id: j.id, url: j.url, label: j.prompt || 'Ảnh AI' });
+      }
+    }
+    return items.slice(0, 60);
+  }, [allJobs]);
+
+  const sessionHistoryAssets = useMemo<PickerAssetItem[]>(() => {
+    const seen = new Set<string>();
+    const merged: PickerAssetItem[] = [];
+    for (const item of [...uploadedHistoryAssets, ...sessionOutputAssets]) {
+      if (item.url && !seen.has(item.url)) {
+        seen.add(item.url);
+        merged.push(item);
+      }
+    }
+    return merged;
+  }, [sessionOutputAssets, uploadedHistoryAssets]);
+
+  const ensureR2Url = useCallback(async (url: string, folder = 'inputs/maxh3') => {
+    const trimmed = String(url || '').trim();
+    if (!trimmed.startsWith('data:')) return trimmed;
+    const res = await fetch(trimmed);
+    const blob = await res.blob();
+    const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+    const file = new File([blob], `upload-${Date.now()}.${ext}`, { type: blob.type || 'image/png' });
+    return uploadFileToR2(file, folder);
+  }, []);
+
   const videoJobs = useMemo(
     () =>
       allJobs.filter(
@@ -574,7 +611,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
       <input
         ref={refInputRef}
         type="file"
-        accept="image/*,video/*,audio/*"
+        accept="video/*,audio/*"
         multiple
         className="hidden"
         onChange={(e) => {
@@ -754,7 +791,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                       <button
                         type="button"
                         disabled={uploadingMedia}
-                        onClick={() => startInputRef.current?.click()}
+                        onClick={() => setPickerTarget('start')}
                         className="w-full min-h-[68px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-3">
@@ -784,7 +821,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                         <button
                           type="button"
                           disabled={uploadingMedia}
-                          onClick={() => endInputRef.current?.click()}
+                          onClick={() => setPickerTarget('end')}
                           className="w-full min-h-[60px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#cfd9e2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-3">
@@ -827,18 +864,28 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                       <button
                         type="button"
                         disabled={uploadingMedia || referenceItems.length >= spec.maxReferenceFiles}
-                        onClick={() => refInputRef.current?.click()}
+                        onClick={() => setPickerTarget('reference')}
                         className="w-full min-h-[66px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <div className="text-left">
                           <div className="text-[13px] font-medium text-[#263043]">
-                            {uploadingMedia ? 'Đang tải tệp mẫu...' : '+ Thêm ảnh / video / âm thanh mẫu'}
+                            {uploadingMedia ? 'Đang tải tệp mẫu...' : '+ Chọn / Tải ảnh mẫu'}
                           </div>
                           <div className="text-[11px] text-[#8a98a9]">
-                            Tối đa 9 ảnh, 3 video, 3 audio (gọi Image 1, Video 1, Audio 1)
+                            Tối đa 9 ảnh từ máy hoặc kho lịch sử (gọi Image 1, Image 2...)
                           </div>
                         </div>
                         <span className="text-xl font-light text-[#4e687b]">+</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={uploadingMedia || referenceItems.length >= spec.maxReferenceFiles}
+                        onClick={() => refInputRef.current?.click()}
+                        className="w-full py-2 px-3 rounded-xl bg-[#fcfdfe] border border-dashed border-[#cfd9e2] hover:border-[#22d3ee] flex items-center justify-between gap-2 text-xs font-medium text-[#4e687b] transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <span>+ Tải video / âm thanh mẫu (tối đa 3 video, 3 audio)</span>
+                        <span className="text-base font-light">+</span>
                       </button>
 
                       {referenceItems.length > 0 && (
@@ -1450,6 +1497,71 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
           }
           setMobileSubTab('config');
           notify('Đã áp dụng kịch bản mẫu vào studio!', 'success');
+        }}
+      />
+
+      <Preview10AssetPickerModal
+        isOpen={Boolean(pickerTarget)}
+        title={
+          pickerTarget === 'start'
+            ? 'Chọn ảnh bắt đầu'
+            : pickerTarget === 'end'
+              ? 'Chọn ảnh kết thúc'
+              : 'Chọn ảnh mẫu (tối đa 9 ảnh)'
+        }
+        maxSelect={pickerTarget === 'reference' ? spec.maxReferenceImages : 1}
+        outputItems={sessionOutputAssets}
+        historyItems={sessionHistoryAssets}
+        initialSelected={
+          pickerTarget === 'start'
+            ? startFrameUrl
+              ? [startFrameUrl]
+              : []
+            : pickerTarget === 'end'
+              ? endFrameUrl
+                ? [endFrameUrl]
+                : []
+              : referenceItems.filter((r) => r.kind === 'image').map((r) => r.url)
+        }
+        onClose={() => setPickerTarget(null)}
+        onConfirm={async (selectedUrls, newlyUploaded) => {
+          const currentTarget = pickerTarget;
+          setPickerTarget(null);
+          if (newlyUploaded.length > 0) {
+            setUploadedHistoryAssets((prev) => [...newlyUploaded, ...prev]);
+          }
+          if (!currentTarget || selectedUrls.length === 0) return;
+
+          setUploadingMedia(true);
+          try {
+            if (currentTarget === 'start') {
+              const url = await ensureR2Url(selectedUrls[0], 'inputs/maxh3');
+              setStartFrameUrl(url);
+              notify('Đã chọn ảnh bắt đầu.', 'success');
+            } else if (currentTarget === 'end') {
+              const url = await ensureR2Url(selectedUrls[0], 'inputs/maxh3');
+              setEndFrameUrl(url);
+              notify('Đã chọn ảnh kết thúc.', 'success');
+            } else {
+              const nonImages = referenceItems.filter((r) => r.kind !== 'image');
+              const remainingSlots = Math.max(0, spec.maxReferenceFiles - nonImages.length);
+              const targetUrls = selectedUrls.slice(0, Math.min(spec.maxReferenceImages, remainingSlots));
+              const uploadedImages = await Promise.all(
+                targetUrls.map(async (u, idx) => ({
+                  id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+                  kind: 'image' as const,
+                  url: await ensureR2Url(u, 'inputs/maxh3-ref'),
+                  name: `Image ${idx + 1}`,
+                })),
+              );
+              setReferenceItems([...uploadedImages, ...nonImages]);
+              notify(`Đã chọn ${uploadedImages.length} ảnh mẫu.`, 'success');
+            }
+          } catch (err: any) {
+            notify(`Lỗi tải ảnh lên: ${err?.message || err}`, 'error');
+          } finally {
+            setUploadingMedia(false);
+          }
         }}
       />
     </div>

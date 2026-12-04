@@ -57,25 +57,6 @@ type ReferenceMediaItem = {
   name: string;
 };
 
-const PROMPT_PRESETS = [
-  {
-    label: 'Đồ uống',
-    prompt: 'Cận cảnh ly cà phê sữa đá trên bàn gỗ, ánh nắng sớm xiên qua cửa sổ, hơi lạnh đọng trên thành ly, máy quay tiến chậm.',
-  },
-  {
-    label: 'Phong cảnh',
-    prompt: 'Toàn cảnh ruộng bậc thang Mù Cang Chải buổi sớm mai, sương mù bảng lảng trôi qua thung lũng, ánh nắng vàng dịu, flycam bay chậm.',
-  },
-  {
-    label: 'Con vật',
-    prompt: 'Chú mèo mướp nằm cuộn tròn bên cửa sổ ngắm mưa rơi, ánh sáng ấm áp trong phòng, chuyển động lông mềm mại tự nhiên.',
-  },
-  {
-    label: 'Sản phẩm',
-    prompt: 'Chai nước hoa thủy tinh sang trọng xoay chậm trên bệ đá cẩm thạch đen, giọt nước bắn nhẹ, ánh sáng studio cao cấp.',
-  },
-];
-
 const ASPECT_RATIO_OPTIONS = ['16:9', '9:16', '1:1'];
 
 const MODE_LABELS: Record<MaxH3VideoMode, string> = {
@@ -725,45 +706,31 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                     placeholder="Cận cảnh ly cà phê sữa đá trên bàn gỗ, ánh nắng sớm xiên qua cửa sổ, máy quay tiến chậm..."
                     className="w-full flex-1 min-h-[88px] bg-transparent p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
                   />
-                  <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center justify-between gap-1.5">
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="text-[11px] font-semibold text-[#64748b]">Gợi ý:</span>
-                      {PROMPT_PRESETS.map((p) => (
+                  {((mode === 'image' && startFrameUrl) || (mode === 'reference' && referenceLabels.length > 0)) && (
+                    <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-semibold text-[#64748b]">Tham chiếu:</span>
+                      {mode === 'image' && startFrameUrl && (
                         <button
-                          key={p.label}
                           type="button"
-                          onClick={() => setPrompt(p.prompt)}
-                          className="px-2 py-0.5 rounded-full text-[10.5px] font-semibold border border-[#cfd9e2] bg-white text-[#4e687b] hover:border-[#0ea5ad] hover:text-[#076f77] cursor-pointer"
+                          onClick={() => insertTokenAtCursor('@image1')}
+                          className="px-2 py-0.5 rounded-full text-[10.5px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] cursor-pointer"
                         >
-                          {p.label}
+                          @image1
                         </button>
-                      ))}
-                    </div>
-                    {((mode === 'image' && startFrameUrl) || (mode === 'reference' && referenceLabels.length > 0)) && (
-                      <div className="flex flex-wrap items-center gap-1">
-                        {mode === 'image' && startFrameUrl && (
+                      )}
+                      {mode === 'reference' &&
+                        referenceLabels.map((lbl) => (
                           <button
+                            key={lbl}
                             type="button"
-                            onClick={() => insertTokenAtCursor('@image1')}
+                            onClick={() => insertTokenAtCursor(lbl)}
                             className="px-2 py-0.5 rounded-full text-[10.5px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] cursor-pointer"
                           >
-                            @image1
+                            {lbl}
                           </button>
-                        )}
-                        {mode === 'reference' &&
-                          referenceLabels.map((lbl) => (
-                            <button
-                              key={lbl}
-                              type="button"
-                              onClick={() => insertTokenAtCursor(lbl)}
-                              className="px-2 py-0.5 rounded-full text-[10.5px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] cursor-pointer"
-                            >
-                              {lbl}
-                            </button>
-                          ))}
-                      </div>
-                    )}
-                  </div>
+                        ))}
+                    </div>
+                  )}
                 </div>
               </div>
 

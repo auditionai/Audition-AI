@@ -124,16 +124,23 @@ export const ModelBrandIcon: React.FC<{ provider: ModelProviderKey; size?: numbe
 
 const getTagStyle = (tag?: string) => {
   switch (tag?.toUpperCase()) {
+    case 'ĐA PHƯƠNG TIỆN':
+      return 'bg-gradient-to-r from-fuchsia-500/15 to-violet-500/15 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-500/35';
     case 'PRO':
-      return 'bg-[#6d28d9]/20 text-[#a78bfa] border border-[#8b5cf6]/35';
+    case '4K · 20S':
+      return 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/40';
+    case 'ĐIỆN ẢNH':
     case 'BEST':
     case 'HOT':
-      return 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30';
+      return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40';
     case 'MỚI':
     case 'NHANH':
-      return 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] border border-[var(--pv-accent)]/35';
+    case 'SIÊU NHANH':
+      return 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40';
+    case 'ỔN ĐỊNH':
+    case 'GIÁ RẺ':
     case 'RẺ':
-      return 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30';
+      return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40';
     default:
       return 'bg-[var(--pv-sunken)] text-[var(--pv-muted)] border border-[var(--pv-border)]';
   }

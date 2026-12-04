@@ -3,8 +3,8 @@ import { SHARPEN_UPSCALE_CHARACTER_LOCK_PROMPT } from './shared/imageEditPrompts
 
 export const APP_CONFIG: AppConfig = {
   app: {
-    name: "AUDITION AI Studio 42.0",
-    version: "42.0",
+    name: "AUDITION AI Studio 2027",
+    version: "2027",
     copyright: "© 2025 AUDITION AI Team. All rights reserved."
   },
   ui: {

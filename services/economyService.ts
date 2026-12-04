@@ -218,242 +218,129 @@ export const DEFAULT_GENERATION_PROVIDER_CONFIG: GenerationProviderConfig = {
 };
 
 export const APP_TOUR_TARGETS: Array<{ id: string; label: string; surface: AppTourSurface; screen: string; featureId?: string; description?: string }> = [
-    { id: 'desktop.layout.logo', label: 'MÃ¡y tÃ­nh - Logo / trang chá»§', surface: 'desktop', screen: 'global' },
-    { id: 'desktop.layout.language', label: 'MÃ¡y tÃ­nh - Äá»•i ngÃ´n ngá»¯', surface: 'desktop', screen: 'global' },
-    { id: 'desktop.layout.dock', label: 'MÃ¡y tÃ­nh - Thanh Ä‘iá»u hÆ°á»›ng dÆ°á»›i', surface: 'desktop', screen: 'global' },
-    { id: 'desktop.layout.vcoin', label: 'MÃ¡y tÃ­nh - Sá»‘ dÆ° / náº¡p VCOIN', surface: 'desktop', screen: 'global' },
-    { id: 'desktop.layout.profile', label: 'MÃ¡y tÃ­nh - TÃ i khoáº£n / cÃ i Ä‘áº·t', surface: 'desktop', screen: 'global' },
-    { id: 'desktop.home.features', label: 'MÃ¡y tÃ­nh - Danh sÃ¡ch cÃ´ng cá»¥', surface: 'desktop', screen: 'home' },
-    { id: 'desktop.tool.back', label: 'MÃ¡y tÃ­nh - NÃºt quay láº¡i thÆ° viá»‡n', surface: 'desktop', screen: 'tool_workspace' },
-    { id: 'desktop.image.references', label: 'MÃ¡y tÃ­nh - Táº¡o áº£nh AI: áº£nh tham chiáº¿u', surface: 'desktop', screen: 'tool_workspace', featureId: 'ai_image_tool' },
-    { id: 'desktop.image.prompt', label: 'MÃ¡y tÃ­nh - Táº¡o áº£nh AI: prompt', surface: 'desktop', screen: 'tool_workspace', featureId: 'ai_image_tool' },
-    { id: 'desktop.image.model', label: 'MÃ¡y tÃ­nh - Táº¡o áº£nh AI: model / cáº¥u hÃ¬nh', surface: 'desktop', screen: 'tool_workspace', featureId: 'ai_image_tool' },
-    { id: 'desktop.image.generate', label: 'MÃ¡y tÃ­nh - Táº¡o áº£nh AI: nÃºt táº¡o', surface: 'desktop', screen: 'tool_workspace', featureId: 'ai_image_tool' },
-    { id: 'desktop.generation.prompt', label: 'MÃ¡y tÃ­nh - Táº¡o áº£nh Audition: mÃ´ táº£', surface: 'desktop', screen: 'tool_workspace' },
-    { id: 'desktop.generation.characters', label: 'MÃ¡y tÃ­nh - Táº¡o áº£nh Audition: áº£nh nhÃ¢n váº­t', surface: 'desktop', screen: 'tool_workspace' },
-    { id: 'desktop.generation.settings', label: 'MÃ¡y tÃ­nh - Táº¡o áº£nh Audition: cáº¥u hÃ¬nh', surface: 'desktop', screen: 'tool_workspace' },
-    { id: 'desktop.generation.generate', label: 'MÃ¡y tÃ­nh - Táº¡o áº£nh Audition: nÃºt táº¡o', surface: 'desktop', screen: 'tool_workspace' },
-    { id: 'desktop.video.mode', label: 'MÃ¡y tÃ­nh - Video: chá»n cháº¿ Ä‘á»™', surface: 'desktop', screen: 'tool_workspace', featureId: 'video_ai_gen' },
-    { id: 'desktop.video.upload', label: 'MÃ¡y tÃ­nh - Video: vÃ¹ng táº£i tÆ° liá»‡u', surface: 'desktop', screen: 'tool_workspace', featureId: 'video_ai_gen' },
-    { id: 'desktop.video.prompt', label: 'MÃ¡y tÃ­nh - Video / Motion: prompt', surface: 'desktop', screen: 'tool_workspace', featureId: 'video_ai_gen' },
-    { id: 'desktop.video.model', label: 'MÃ¡y tÃ­nh - Video / Motion: model vÃ  cáº¥u hÃ¬nh', surface: 'desktop', screen: 'tool_workspace', featureId: 'video_ai_gen' },
-    { id: 'desktop.video.generate', label: 'MÃ¡y tÃ­nh - Video / Motion: nÃºt táº¡o', surface: 'desktop', screen: 'tool_workspace', featureId: 'video_ai_gen' },
-    { id: 'mobile.layout.topbar', label: 'Äiá»‡n thoáº¡i - Thanh trÃªn', surface: 'mobile', screen: 'global' },
-    { id: 'mobile.layout.vcoin', label: 'Äiá»‡n thoáº¡i - Sá»‘ dÆ° VCOIN', surface: 'mobile', screen: 'global' },
-    { id: 'mobile.layout.profile', label: 'Äiá»‡n thoáº¡i - TÃ i khoáº£n / cÃ i Ä‘áº·t', surface: 'mobile', screen: 'global' },
-    { id: 'mobile.layout.bottomnav', label: 'Äiá»‡n thoáº¡i - Thanh Ä‘iá»u hÆ°á»›ng dÆ°á»›i', surface: 'mobile', screen: 'global' },
-    { id: 'mobile.home.features', label: 'Äiá»‡n thoáº¡i - Danh sÃ¡ch cÃ´ng cá»¥', surface: 'mobile', screen: 'home' },
-    { id: 'mobile.image.prompt', label: 'Äiá»‡n thoáº¡i - Táº¡o áº£nh AI: prompt', surface: 'mobile', screen: 'tool_workspace', featureId: 'ai_image_tool' },
-    { id: 'mobile.image.references', label: 'Äiá»‡n thoáº¡i - Táº¡o áº£nh AI: áº£nh tham chiáº¿u', surface: 'mobile', screen: 'tool_workspace', featureId: 'ai_image_tool' },
-    { id: 'mobile.image.settings', label: 'Äiá»‡n thoáº¡i - Táº¡o áº£nh AI: cáº¥u hÃ¬nh', surface: 'mobile', screen: 'tool_workspace', featureId: 'ai_image_tool' },
-    { id: 'mobile.image.generate', label: 'Äiá»‡n thoáº¡i - Táº¡o áº£nh AI: nÃºt táº¡o', surface: 'mobile', screen: 'tool_workspace', featureId: 'ai_image_tool' },
-    { id: 'mobile.generation.prompt', label: 'Äiá»‡n thoáº¡i - Táº¡o áº£nh Audition: mÃ´ táº£', surface: 'mobile', screen: 'tool_workspace', featureId: 'single_photo_gen' },
-    { id: 'mobile.generation.characters', label: 'Äiá»‡n thoáº¡i - Táº¡o áº£nh Audition: áº£nh nhÃ¢n váº­t', surface: 'mobile', screen: 'tool_workspace', featureId: 'single_photo_gen' },
-    { id: 'mobile.generation.settings', label: 'Äiá»‡n thoáº¡i - Táº¡o áº£nh Audition: cáº¥u hÃ¬nh', surface: 'mobile', screen: 'tool_workspace', featureId: 'single_photo_gen' },
-    { id: 'mobile.generation.generate', label: 'Äiá»‡n thoáº¡i - Táº¡o áº£nh Audition: nÃºt táº¡o', surface: 'mobile', screen: 'tool_workspace', featureId: 'single_photo_gen' },
-    { id: 'mobile.video.upload', label: 'Äiá»‡n thoáº¡i - Video: vÃ¹ng táº£i tÆ° liá»‡u', surface: 'mobile', screen: 'tool_workspace', featureId: 'video_ai_gen' },
-    { id: 'mobile.video.prompt', label: 'Äiá»‡n thoáº¡i - Video / Motion: prompt', surface: 'mobile', screen: 'tool_workspace', featureId: 'video_ai_gen' },
-    { id: 'mobile.video.settings', label: 'Äiá»‡n thoáº¡i - Video / Motion: cáº¥u hÃ¬nh', surface: 'mobile', screen: 'tool_workspace', featureId: 'video_ai_gen' },
-    { id: 'mobile.video.generate', label: 'Äiá»‡n thoáº¡i - Video / Motion: nÃºt táº¡o', surface: 'mobile', screen: 'tool_workspace', featureId: 'video_ai_gen' },
-    { id: 'desktop.layout.nav.home', label: 'MÃ¡y tÃ­nh - Dock: Trang chá»§', surface: 'desktop', screen: 'global', description: 'Khoanh nÃºt Trang chá»§ trong thanh Ä‘iá»u hÆ°á»›ng dÆ°á»›i cÃ¹ng.' },
-    { id: 'desktop.layout.nav.tools', label: 'MÃ¡y tÃ­nh - Dock: CÃ´ng cá»¥', surface: 'desktop', screen: 'global', description: 'Khoanh nÃºt CÃ´ng cá»¥ trong thanh Ä‘iá»u hÆ°á»›ng dÆ°á»›i cÃ¹ng.' },
-    { id: 'desktop.layout.nav.gallery', label: 'MÃ¡y tÃ­nh - Dock: ThÆ° viá»‡n', surface: 'desktop', screen: 'global', description: 'Khoanh nÃºt ThÆ° viá»‡n trong thanh Ä‘iá»u hÆ°á»›ng dÆ°á»›i cÃ¹ng.' },
-    { id: 'desktop.home.hero', label: 'MÃ¡y tÃ­nh - Trang chá»§: Lá»i chÃ o', surface: 'desktop', screen: 'home', description: 'Khoanh thanh lá»i chÃ o Ä‘áº§u trang chá»§ vÃ  tráº¡ng thÃ¡i há»‡ thá»‘ng.' },
-    { id: 'desktop.home.studio', label: 'MÃ¡y tÃ­nh - Trang chá»§: NhÃ³m Studio AI', surface: 'desktop', screen: 'home', description: 'Khoanh toÃ n bá»™ nhÃ³m cÃ´ng cá»¥ táº¡o áº£nh Audition AI.' },
-    { id: 'desktop.home.video', label: 'MÃ¡y tÃ­nh - Trang chá»§: NhÃ³m Video Lab', surface: 'desktop', screen: 'home', description: 'Khoanh toÃ n bá»™ nhÃ³m cÃ´ng cá»¥ táº¡o video vÃ  Motion Control.' },
-    { id: 'desktop.home.editing', label: 'MÃ¡y tÃ­nh - Trang chá»§: NhÃ³m chá»‰nh sá»­a áº£nh', surface: 'desktop', screen: 'home', description: 'Khoanh nhÃ³m cÃ´ng cá»¥ chá»‰nh sá»­a/nÃ¢ng cáº¥p áº£nh.' },
-    { id: 'desktop.home.feature.single_photo_gen', label: 'MÃ¡y tÃ­nh - Tháº»: Táº¡o áº£nh 1 ngÆ°á»i', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» tÃ­nh nÄƒng táº¡o áº£nh Audition 1 ngÆ°á»i.' },
-    { id: 'desktop.home.feature.couple_photo_gen', label: 'MÃ¡y tÃ­nh - Tháº»: Táº¡o áº£nh couple', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» tÃ­nh nÄƒng táº¡o áº£nh couple.' },
-    { id: 'desktop.home.feature.group_3_gen', label: 'MÃ¡y tÃ­nh - Tháº»: Táº¡o áº£nh nhÃ³m 3', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» tÃ­nh nÄƒng táº¡o áº£nh nhÃ³m 3.' },
-    { id: 'desktop.home.feature.group_4_gen', label: 'MÃ¡y tÃ­nh - Tháº»: Táº¡o áº£nh nhÃ³m 4', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» tÃ­nh nÄƒng táº¡o áº£nh nhÃ³m 4.' },
-    { id: 'desktop.home.feature.group_5_gen', label: 'MÃ¡y tÃ­nh - Tháº»: Táº¡o áº£nh nhÃ³m 5', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» tÃ­nh nÄƒng táº¡o áº£nh nhÃ³m 5.' },
-    { id: 'desktop.home.feature.video_ai_gen', label: 'MÃ¡y tÃ­nh - Tháº»: Táº¡o video Audition', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» tÃ­nh nÄƒng táº¡o video/Motion Control.' },
-    { id: 'desktop.home.feature.ai_image_tool', label: 'MÃ¡y tÃ­nh - Tháº»: Táº¡o áº£nh AI', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» cÃ´ng cá»¥ táº¡o áº£nh AI báº±ng prompt.' },
-    { id: 'desktop.home.feature.magic_editor_pro', label: 'MÃ¡y tÃ­nh - Tháº»: Chá»‰nh sá»­a áº£nh AI', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» cÃ´ng cá»¥ chá»‰nh sá»­a áº£nh AI.' },
-    { id: 'desktop.home.feature.remove_bg_pro', label: 'MÃ¡y tÃ­nh - Tháº»: TÃ¡ch ná»n', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» cÃ´ng cá»¥ tÃ¡ch ná»n.' },
-    { id: 'desktop.home.feature.sharpen_upscale', label: 'MÃ¡y tÃ­nh - Tháº»: LÃ m nÃ©t áº£nh', surface: 'desktop', screen: 'home', description: 'Khoanh Ä‘Ãºng tháº» cÃ´ng cá»¥ lÃ m nÃ©t/nÃ¢ng cáº¥p áº£nh.' },
-    { id: 'desktop.edit.tabs', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: Chá»n cÃ´ng cá»¥', surface: 'desktop', screen: 'tool_workspace', description: 'Khoanh cá»¥m tab Ä‘á»•i giá»¯a chá»‰nh sá»­a áº£nh, tÃ¡ch ná»n vÃ  lÃ m nÃ©t.' },
-    { id: 'desktop.edit.promo', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: Banner AuMix3D', surface: 'desktop', screen: 'tool_workspace', description: 'Khoanh banner gá»£i Ã½ táº¡o áº£nh nhÃ¢n váº­t báº±ng AuMix3D trong mÃ n chá»‰nh sá»­a.' },
-    { id: 'desktop.edit.upload', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: Upload áº£nh', surface: 'desktop', screen: 'tool_workspace', description: 'Khoanh Ã´ táº£i áº£nh gá»‘c cáº§n chá»‰nh sá»­a.' },
-    { id: 'desktop.edit.prompt', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: Prompt chá»‰nh sá»­a', surface: 'desktop', screen: 'tool_workspace', featureId: 'magic_editor_pro', description: 'Khoanh Ã´ nháº­p yÃªu cáº§u chá»‰nh sá»­a áº£nh.' },
-    { id: 'desktop.edit.suggestions', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: Gá»£i Ã½ nhanh', surface: 'desktop', screen: 'tool_workspace', featureId: 'magic_editor_pro', description: 'Khoanh nhÃ³m nÃºt gá»£i Ã½ prompt nhanh cho chá»‰nh sá»­a áº£nh.' },
-    { id: 'desktop.edit.settings', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: ToÃ n bá»™ setting', surface: 'desktop', screen: 'tool_workspace', description: 'Khoanh panel cáº¥u hÃ¬nh cá»§a cÃ´ng cá»¥ chá»‰nh sá»­a áº£nh.' },
-    { id: 'desktop.edit.model', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: Model AI', surface: 'desktop', screen: 'tool_workspace', featureId: 'magic_editor_pro', description: 'Khoanh vÃ¹ng chá»n Flash/Pro trong chá»‰nh sá»­a áº£nh.' },
-    { id: 'desktop.edit.resolution', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: Äá»™ phÃ¢n giáº£i', surface: 'desktop', screen: 'tool_workspace', description: 'Khoanh vÃ¹ng chá»n cháº¥t lÆ°á»£ng xuáº¥t 1K/2K/4K.' },
-    { id: 'desktop.edit.speed', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: Tá»‘c Ä‘á»™', surface: 'desktop', screen: 'tool_workspace', description: 'Khoanh vÃ¹ng chá»n tá»‘c Ä‘á»™ xá»­ lÃ½.' },
-    { id: 'desktop.edit.server', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: Server', surface: 'desktop', screen: 'tool_workspace', description: 'Khoanh vÃ¹ng chá»n mÃ¡y chá»§ xá»­ lÃ½.' },
-    { id: 'desktop.edit.price', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: GiÃ¡ hiá»‡n táº¡i', surface: 'desktop', screen: 'tool_workspace', description: 'Khoanh khung hiá»ƒn thá»‹ chi phÃ­ VCOIN trÆ°á»›c khi táº¡o.' },
-    { id: 'desktop.edit.generate', label: 'MÃ¡y tÃ­nh - Chá»‰nh sá»­a: NÃºt thá»±c hiá»‡n', surface: 'desktop', screen: 'tool_workspace', description: 'Khoanh nÃºt gá»­i job chá»‰nh sá»­a áº£nh.' },
-    { id: 'desktop.gallery.panel', label: 'MÃ¡y tÃ­nh - ThÆ° viá»‡n: Khung chÃ­nh', surface: 'desktop', screen: 'gallery', description: 'Khoanh toÃ n bá»™ khung lá»‹ch sá»­ táº¡o vÃ  giao dá»‹ch.' },
-    { id: 'desktop.gallery.tabs', label: 'MÃ¡y tÃ­nh - ThÆ° viá»‡n: Tab lá»‹ch sá»­/giao dá»‹ch', surface: 'desktop', screen: 'gallery', description: 'Khoanh cá»¥m tab chuyá»ƒn giá»¯a lá»‹ch sá»­ táº¡o vÃ  giao dá»‹ch VCOIN.' },
-    { id: 'desktop.gallery.filters', label: 'MÃ¡y tÃ­nh - ThÆ° viá»‡n: Bá»™ lá»c', surface: 'desktop', screen: 'gallery', description: 'Khoanh bá»™ lá»c tráº¡ng thÃ¡i áº£nh/video trong lá»‹ch sá»­.' },
-    { id: 'desktop.gallery.bulk_actions', label: 'MÃ¡y tÃ­nh - ThÆ° viá»‡n: XÃ³a trang nÃ y', surface: 'desktop', screen: 'gallery', description: 'Khoanh nÃºt thao tÃ¡c hÃ ng loáº¡t trong thÆ° viá»‡n.' },
-    { id: 'desktop.gallery.grid', label: 'MÃ¡y tÃ­nh - ThÆ° viá»‡n: Báº£ng káº¿t quáº£', surface: 'desktop', screen: 'gallery', description: 'Khoanh báº£ng danh sÃ¡ch lá»‹ch sá»­ táº¡o.' },
-    { id: 'desktop.gallery.item', label: 'MÃ¡y tÃ­nh - ThÆ° viá»‡n: Má»™t dÃ²ng káº¿t quáº£', surface: 'desktop', screen: 'gallery', description: 'Khoanh má»™t item trong lá»‹ch sá»­ Ä‘á»ƒ hÆ°á»›ng dáº«n báº¥m xem chi tiáº¿t.' },
-    { id: 'desktop.topup.hero', label: 'MÃ¡y tÃ­nh - Náº¡p VCOIN: Banner Ä‘áº§u trang', surface: 'desktop', screen: 'topup', description: 'Khoanh banner sá»± kiá»‡n hoáº·c tiÃªu Ä‘á» Store VCOIN.' },
-    { id: 'desktop.topup.heading', label: 'MÃ¡y tÃ­nh - Náº¡p VCOIN: TiÃªu Ä‘á» chá»n gÃ³i', surface: 'desktop', screen: 'topup', description: 'Khoanh tiÃªu Ä‘á» khu vá»±c chá»n gÃ³i náº¡p.' },
-    { id: 'desktop.topup.packages', label: 'MÃ¡y tÃ­nh - Náº¡p VCOIN: Danh sÃ¡ch gÃ³i', surface: 'desktop', screen: 'topup', description: 'Khoanh toÃ n bá»™ grid cÃ¡c gÃ³i náº¡p.' },
-    { id: 'desktop.topup.payment_button', label: 'MÃ¡y tÃ­nh - Náº¡p VCOIN: NÃºt náº¡p ngay', surface: 'desktop', screen: 'topup', description: 'Khoanh nÃºt náº¡p ngay trÃªn gÃ³i Ä‘ang hiá»ƒn thá»‹.' },
-    { id: 'desktop.settings.profile_header', label: 'MÃ¡y tÃ­nh - CÃ i Ä‘áº·t: Há»“ sÆ¡ Ä‘áº§u trang', surface: 'desktop', screen: 'settings', description: 'Khoanh cá»¥m avatar, tÃªn tÃ i khoáº£n vÃ  tráº¡ng thÃ¡i.' },
-    { id: 'desktop.settings.tabs', label: 'MÃ¡y tÃ­nh - CÃ i Ä‘áº·t: Menu trÃ¡i', surface: 'desktop', screen: 'settings', description: 'Khoanh menu chuyá»ƒn giá»¯a há»“ sÆ¡, báº£o máº­t vÃ  giftcode.' },
-    { id: 'desktop.settings.content', label: 'MÃ¡y tÃ­nh - CÃ i Ä‘áº·t: Ná»™i dung tab', surface: 'desktop', screen: 'settings', description: 'Khoanh vÃ¹ng ná»™i dung chÃ­nh cá»§a cÃ i Ä‘áº·t.' },
-    { id: 'desktop.settings.profile_form', label: 'MÃ¡y tÃ­nh - CÃ i Ä‘áº·t: Form há»“ sÆ¡', surface: 'desktop', screen: 'settings', description: 'Khoanh form chá»‰nh sá»­a thÃ´ng tin cÃ¡ nhÃ¢n.' },
-    { id: 'desktop.settings.security', label: 'MÃ¡y tÃ­nh - CÃ i Ä‘áº·t: Báº£o máº­t', surface: 'desktop', screen: 'settings', description: 'Khoanh form Ä‘á»•i máº­t kháº©u.' },
-    { id: 'desktop.settings.giftcode', label: 'MÃ¡y tÃ­nh - CÃ i Ä‘áº·t: Giftcode', surface: 'desktop', screen: 'settings', description: 'Khoanh khu vá»±c nháº­p giftcode.' },
-    { id: 'desktop.settings.logout', label: 'MÃ¡y tÃ­nh - CÃ i Ä‘áº·t: ÄÄƒng xuáº¥t', surface: 'desktop', screen: 'settings', description: 'Khoanh nÃºt Ä‘Äƒng xuáº¥t á»Ÿ Ä‘áº§u trang cÃ i Ä‘áº·t.' },
-    { id: 'mobile.home.hero', label: 'Äiá»‡n thoáº¡i - Trang chá»§: Lá»i chÃ o', surface: 'mobile', screen: 'home', description: 'Khoanh khu vá»±c lá»i chÃ o vÃ  cÃ¢u há»i chá»n cÃ´ng cá»¥ trÃªn mobile.' },
-    { id: 'mobile.home.feature.single_photo_gen', label: 'Äiá»‡n thoáº¡i - Tháº»: Táº¡o áº£nh Audition', surface: 'mobile', screen: 'home', description: 'Khoanh tháº» táº¡o áº£nh Audition AI trÃªn mobile.' },
-    { id: 'mobile.home.feature.video_ai_gen', label: 'Äiá»‡n thoáº¡i - Tháº»: Táº¡o video', surface: 'mobile', screen: 'home', description: 'Khoanh tháº» táº¡o video/Motion Control trÃªn mobile.' },
-    { id: 'mobile.home.feature.ai_image_tool', label: 'Äiá»‡n thoáº¡i - Tháº»: Táº¡o áº£nh AI', surface: 'mobile', screen: 'home', description: 'Khoanh tháº» táº¡o áº£nh AI báº±ng prompt trÃªn mobile.' },
-    { id: 'mobile.home.feature.magic_editor_pro', label: 'Äiá»‡n thoáº¡i - Tháº»: Chá»‰nh sá»­a áº£nh', surface: 'mobile', screen: 'home', description: 'Khoanh tháº» chá»‰nh sá»­a áº£nh AI trÃªn mobile.' },
-    { id: 'mobile.home.feature.remove_bg_pro', label: 'Äiá»‡n thoáº¡i - Tháº»: TÃ¡ch ná»n', surface: 'mobile', screen: 'home', description: 'Khoanh tháº» tÃ¡ch ná»n trÃªn mobile.' },
-    { id: 'mobile.home.feature.sharpen_upscale', label: 'Äiá»‡n thoáº¡i - Tháº»: LÃ m nÃ©t', surface: 'mobile', screen: 'home', description: 'Khoanh tháº» lÃ m nÃ©t/nÃ¢ng cáº¥p áº£nh trÃªn mobile.' },
-    { id: 'mobile.edit.info', label: 'Äiá»‡n thoáº¡i - Chá»‰nh sá»­a: MÃ´ táº£ cÃ´ng cá»¥', surface: 'mobile', screen: 'tool_workspace', description: 'Khoanh khung mÃ´ táº£ ngáº¯n cá»§a cÃ´ng cá»¥ chá»‰nh sá»­a.' },
-    { id: 'mobile.edit.upload', label: 'Äiá»‡n thoáº¡i - Chá»‰nh sá»­a: Upload áº£nh', surface: 'mobile', screen: 'tool_workspace', description: 'Khoanh vÃ¹ng táº£i áº£nh gá»‘c cáº§n xá»­ lÃ½.' },
-    { id: 'mobile.edit.prompt', label: 'Äiá»‡n thoáº¡i - Chá»‰nh sá»­a: Prompt', surface: 'mobile', screen: 'tool_workspace', featureId: 'magic_editor_pro', description: 'Khoanh Ã´ nháº­p mÃ´ táº£ chá»‰nh sá»­a trÃªn mobile.' },
-    { id: 'mobile.edit.settings', label: 'Äiá»‡n thoáº¡i - Chá»‰nh sá»­a: ToÃ n bá»™ setting', surface: 'mobile', screen: 'tool_workspace', description: 'Khoanh cá»¥m cáº¥u hÃ¬nh chá»‰nh sá»­a áº£nh trÃªn mobile.' },
-    { id: 'mobile.edit.model', label: 'Äiá»‡n thoáº¡i - Chá»‰nh sá»­a: Model', surface: 'mobile', screen: 'tool_workspace', featureId: 'magic_editor_pro', description: 'Khoanh vÃ¹ng chá»n Flash/Pro trÃªn mobile.' },
-    { id: 'mobile.edit.resolution', label: 'Äiá»‡n thoáº¡i - Chá»‰nh sá»­a: Cháº¥t lÆ°á»£ng xuáº¥t', surface: 'mobile', screen: 'tool_workspace', description: 'Khoanh vÃ¹ng chá»n Ä‘á»™ phÃ¢n giáº£i xuáº¥t trÃªn mobile.' },
-    { id: 'mobile.edit.price', label: 'Äiá»‡n thoáº¡i - Chá»‰nh sá»­a: Chi phÃ­', surface: 'mobile', screen: 'tool_workspace', description: 'Khoanh giÃ¡ VCOIN trong thanh action dÆ°á»›i cÃ¹ng.' },
-    { id: 'mobile.edit.generate', label: 'Äiá»‡n thoáº¡i - Chá»‰nh sá»­a: NÃºt thá»±c hiá»‡n', surface: 'mobile', screen: 'tool_workspace', description: 'Khoanh nÃºt thá»±c hiá»‡n trong thanh action dÆ°á»›i cÃ¹ng.' },
-    { id: 'mobile.gallery.tabs', label: 'Äiá»‡n thoáº¡i - ThÆ° viá»‡n: Tab', surface: 'mobile', screen: 'gallery', description: 'Khoanh tab lá»‹ch sá»­ táº¡o/giao dá»‹ch VCOIN trÃªn mobile.' },
-    { id: 'mobile.gallery.filters', label: 'Äiá»‡n thoáº¡i - ThÆ° viá»‡n: Bá»™ lá»c', surface: 'mobile', screen: 'gallery', description: 'Khoanh bá»™ lá»c tráº¡ng thÃ¡i vÃ  loáº¡i media trÃªn mobile.' },
-    { id: 'mobile.gallery.grid', label: 'Äiá»‡n thoáº¡i - ThÆ° viá»‡n: Grid káº¿t quáº£', surface: 'mobile', screen: 'gallery', description: 'Khoanh lÆ°á»›i áº£nh/video Ä‘Ã£ táº¡o trÃªn mobile.' },
-    { id: 'mobile.gallery.item', label: 'Äiá»‡n thoáº¡i - ThÆ° viá»‡n: Má»™t item', surface: 'mobile', screen: 'gallery', description: 'Khoanh má»™t item thÆ° viá»‡n Ä‘á»ƒ hÆ°á»›ng dáº«n má»Ÿ chi tiáº¿t.' },
-    { id: 'mobile.topup.hero', label: 'Äiá»‡n thoáº¡i - Náº¡p VCOIN: Banner', surface: 'mobile', screen: 'topup', description: 'Khoanh banner sá»± kiá»‡n hoáº·c tiÃªu Ä‘á» Store VCOIN trÃªn mobile.' },
-    { id: 'mobile.topup.heading', label: 'Äiá»‡n thoáº¡i - Náº¡p VCOIN: TiÃªu Ä‘á» chá»n gÃ³i', surface: 'mobile', screen: 'topup', description: 'Khoanh tiÃªu Ä‘á» khu vá»±c chá»n gÃ³i náº¡p.' },
-    { id: 'mobile.topup.packages', label: 'Äiá»‡n thoáº¡i - Náº¡p VCOIN: Danh sÃ¡ch gÃ³i', surface: 'mobile', screen: 'topup', description: 'Khoanh danh sÃ¡ch cÃ¡c gÃ³i náº¡p trÃªn mobile.' },
-    { id: 'mobile.topup.payment_button', label: 'Äiá»‡n thoáº¡i - Náº¡p VCOIN: NÃºt náº¡p', surface: 'mobile', screen: 'topup', description: 'Khoanh nÃºt náº¡p cá»§a gÃ³i Ä‘ang hiá»ƒn thá»‹.' },
-    { id: 'mobile.topup.note', label: 'Äiá»‡n thoáº¡i - Náº¡p VCOIN: Ghi chÃº thanh toÃ¡n', surface: 'mobile', screen: 'topup', description: 'Khoanh ghi chÃº thanh toÃ¡n SePay cuá»‘i trang.' },
-    { id: 'mobile.settings.profile', label: 'Äiá»‡n thoáº¡i - CÃ i Ä‘áº·t: Há»“ sÆ¡', surface: 'mobile', screen: 'settings', description: 'Khoanh tháº» há»“ sÆ¡ tÃ i khoáº£n trÃªn mobile.' },
-    { id: 'mobile.settings.menu', label: 'Äiá»‡n thoáº¡i - CÃ i Ä‘áº·t: Danh sÃ¡ch cÃ i Ä‘áº·t', surface: 'mobile', screen: 'settings', description: 'Khoanh danh sÃ¡ch má»¥c tÃ i khoáº£n, báº£o máº­t, há»— trá»£ vÃ  cÃ i Ä‘áº·t chung.' },
-    { id: 'mobile.settings.admin', label: 'Äiá»‡n thoáº¡i - CÃ i Ä‘áº·t: NÃºt admin', surface: 'mobile', screen: 'settings', description: 'Khoanh nÃºt má»Ÿ trang quáº£n trá»‹ khi tÃ i khoáº£n lÃ  admin.' },
-    { id: 'mobile.settings.logout', label: 'Äiá»‡n thoáº¡i - CÃ i Ä‘áº·t: ÄÄƒng xuáº¥t', surface: 'mobile', screen: 'settings', description: 'Khoanh nÃºt Ä‘Äƒng xuáº¥t trÃªn mobile.' },
-    { id: 'mobile.settings.giftcode', label: 'Äiá»‡n thoáº¡i - CÃ i Ä‘áº·t: Modal giftcode', surface: 'mobile', screen: 'settings', description: 'Khoanh modal nháº­p giftcode khi ngÆ°á»i dÃ¹ng má»Ÿ chá»©c nÄƒng Ä‘á»•i quÃ .' },
+    { id: 'desktop.layout.logo', label: 'Máy tính - Logo / Trang chủ', surface: 'desktop', screen: 'global', description: 'Logo Audition AI ở góc trên bên trái.' },
+    { id: 'desktop.layout.sidebar', label: 'Máy tính - Thanh menu điều hướng', surface: 'desktop', screen: 'global', description: 'Thanh điều hướng các chức năng bên trái màn hình.' },
+    { id: 'desktop.layout.topup', label: 'Máy tính - Nút Nạp Vcoin', surface: 'desktop', screen: 'global', description: 'Nút màu vàng Nạp Vcoin trên thanh header.' },
+    { id: 'desktop.layout.checkin', label: 'Máy tính - Nút Điểm danh', surface: 'desktop', screen: 'global', description: 'Nút Điểm danh nhận Vcoin miễn phí trên header.' },
+    { id: 'desktop.layout.vcoin', label: 'Máy tính - Số dư Vcoin', surface: 'desktop', screen: 'global', description: 'Ô hiển thị số dư Vcoin hiện tại trên header.' },
+    { id: 'desktop.layout.profile', label: 'Máy tính - Tài khoản / Hồ sơ', surface: 'desktop', screen: 'global', description: 'Nút mở trang Hồ sơ, Lịch sử tạo & Cài đặt.' },
+
+    { id: 'desktop.home.hero', label: 'Máy tính - Trang chủ: Banner chào mừng', surface: 'desktop', screen: 'home', description: 'Khung giới thiệu đầu trang chủ Studio.' },
+    { id: 'desktop.home.features', label: 'Máy tính - Trang chủ: Danh sách công cụ', surface: 'desktop', screen: 'home', description: 'Lưới các công cụ Tạo ảnh, Video, Motion và Chỉnh sửa ảnh.' },
+
+    { id: 'desktop.generation.modes', label: 'Máy tính - Tạo ảnh: Chọn chế độ (Đơn/Đôi/Nhóm)', surface: 'desktop', screen: 'tool_workspace', description: 'Thanh chuyển đổi Ảnh Đơn, Ảnh Đôi, Nhóm 3–8.' },
+    { id: 'desktop.generation.characters', label: 'Máy tính - Tạo ảnh: Tải ảnh nhân vật & Pose', surface: 'desktop', screen: 'tool_workspace', description: 'Khung tải ảnh nhân vật tham chiếu và công tắc Pose mẫu.' },
+    { id: 'desktop.generation.prompt', label: 'Máy tính - Tạo ảnh: Nhập mô tả (Prompt)', surface: 'desktop', screen: 'tool_workspace', description: 'Ô nhập mô tả ảnh và nút Đạo diễn Claude AI.' },
+    { id: 'desktop.generation.settings', label: 'Máy tính - Tạo ảnh: Model AI & Cấu hình', surface: 'desktop', screen: 'tool_workspace', description: 'Chọn Model AI, tỷ lệ khung hình, độ phân giải.' },
+    { id: 'desktop.generation.generate', label: 'Máy tính - Tạo ảnh: Nút Tạo ảnh', surface: 'desktop', screen: 'tool_workspace', description: 'Nút gửi lệnh tạo ảnh và xem chi phí Vcoin.' },
+
+    { id: 'desktop.video.upload', label: 'Máy tính - Video / Motion: Tải ảnh & video mẫu', surface: 'desktop', screen: 'tool_workspace', featureId: 'video_ai_gen,motion_control_gen', description: 'Vùng tải ảnh khung hình đầu/cuối hoặc video chuyển động mẫu.' },
+    { id: 'desktop.video.prompt', label: 'Máy tính - Video / Motion: Nhập mô tả', surface: 'desktop', screen: 'tool_workspace', featureId: 'video_ai_gen,motion_control_gen', description: 'Ô nhập kịch bản chuyển động và nút Đạo diễn Claude AI.' },
+    { id: 'desktop.video.model', label: 'Máy tính - Video / Motion: Model & Cấu hình', surface: 'desktop', screen: 'tool_workspace', featureId: 'video_ai_gen,motion_control_gen', description: 'Chọn model (Seedance, Kling, Grok, Motion), thời lượng, độ phân giải.' },
+    { id: 'desktop.video.generate', label: 'Máy tính - Video / Motion: Nút Tạo video', surface: 'desktop', screen: 'tool_workspace', featureId: 'video_ai_gen,motion_control_gen', description: 'Nút gửi yêu cầu render video.' },
+
+    { id: 'desktop.topup.packages', label: 'Máy tính - Nạp Vcoin: Danh sách gói nạp', surface: 'desktop', screen: 'topup', description: 'Các gói nạp Vcoin và mã giảm giá khả dụng.' },
+    { id: 'desktop.settings.profile', label: 'Máy tính - Hồ sơ: Thông tin & Điểm danh', surface: 'desktop', screen: 'settings', description: 'Khu vực thông tin tài khoản và điểm danh hằng ngày.' },
+    { id: 'desktop.settings.history', label: 'Máy tính - Hồ sơ: Lịch sử tạo & Giao dịch', surface: 'desktop', screen: 'settings', description: 'Bảng lịch sử tạo ảnh/video và lịch sử giao dịch Vcoin.' },
+
+    { id: 'mobile.layout.topbar', label: 'Điện thoại - Thanh tiêu đề trên', surface: 'mobile', screen: 'global', description: 'Thanh header phía trên trên màn hình điện thoại.' },
+    { id: 'mobile.layout.vcoin', label: 'Điện thoại - Số dư Vcoin', surface: 'mobile', screen: 'global', description: 'Ô hiển thị số dư Vcoin trên điện thoại.' },
+    { id: 'mobile.layout.bottomnav', label: 'Điện thoại - Thanh điều hướng dưới', surface: 'mobile', screen: 'global', description: 'Thanh menu cố định phía dưới cùng trên điện thoại.' },
+    { id: 'mobile.home.hero', label: 'Điện thoại - Trang chủ: Banner chào mừng', surface: 'mobile', screen: 'home', description: 'Khung chào mừng đầu trang chủ trên điện thoại.' },
+    { id: 'mobile.home.features', label: 'Điện thoại - Trang chủ: Danh sách công cụ', surface: 'mobile', screen: 'home', description: 'Danh sách công cụ AI trên điện thoại.' },
+    { id: 'mobile.generation.characters', label: 'Điện thoại - Tạo ảnh: Tải ảnh nhân vật', surface: 'mobile', screen: 'tool_workspace', description: 'Ô tải ảnh nhân vật trên điện thoại.' },
+    { id: 'mobile.generation.prompt', label: 'Điện thoại - Tạo ảnh: Nhập mô tả', surface: 'mobile', screen: 'tool_workspace', description: 'Ô nhập mô tả ảnh trên điện thoại.' },
+    { id: 'mobile.generation.settings', label: 'Điện thoại - Tạo ảnh: Model & Cấu hình', surface: 'mobile', screen: 'tool_workspace', description: 'Khu vực chọn model và tỷ lệ khung hình.' },
+    { id: 'mobile.generation.generate', label: 'Điện thoại - Tạo ảnh: Nút Tạo ảnh', surface: 'mobile', screen: 'tool_workspace', description: 'Nút gửi lệnh tạo ảnh trên điện thoại.' },
+    { id: 'mobile.video.upload', label: 'Điện thoại - Video / Motion: Tải tư liệu', surface: 'mobile', screen: 'tool_workspace', featureId: 'video_ai_gen,motion_control_gen', description: 'Vùng tải ảnh/video mẫu trên điện thoại.' },
+    { id: 'mobile.video.prompt', label: 'Điện thoại - Video / Motion: Nhập mô tả', surface: 'mobile', screen: 'tool_workspace', featureId: 'video_ai_gen,motion_control_gen', description: 'Ô nhập mô tả video trên điện thoại.' },
+    { id: 'mobile.video.settings', label: 'Điện thoại - Video / Motion: Model & Cấu hình', surface: 'mobile', screen: 'tool_workspace', featureId: 'video_ai_gen,motion_control_gen', description: 'Khu vực chọn model và cấu hình video.' },
+    { id: 'mobile.video.generate', label: 'Điện thoại - Video / Motion: Nút Tạo video', surface: 'mobile', screen: 'tool_workspace', featureId: 'video_ai_gen,motion_control_gen', description: 'Nút gửi lệnh tạo video trên điện thoại.' },
 ];
 
 export const DEFAULT_APP_TOURS_CONFIG: AppToursConfig = {
     isActive: true,
     showFrequency: 'daily',
-    contentVersion: 4,
+    contentVersion: 6,
     tours: [
         {
             id: 'desktop_home_intro',
-            title: 'HÆ°á»›ng dáº«n trang chá»§ mÃ¡y tÃ­nh',
+            title: 'Hướng dẫn trang chủ máy tính',
             surface: 'desktop',
             screen: 'home',
             isActive: true,
             steps: [
-                { id: 'desktop_home_intro_1', targetId: 'desktop.home.features', title: 'Chá»n cÃ´ng cá»¥ AI', description: 'Chá»n cÃ´ng cá»¥ táº¡o áº£nh, chá»‰nh sá»­a áº£nh hoáº·c táº¡o video Ä‘á»ƒ báº¯t Ä‘áº§u.', placement: 'top', order: 1, isActive: true },
-                { id: 'desktop_home_intro_3', targetId: 'desktop.layout.vcoin', title: 'Sá»‘ dÆ° VCOIN', description: 'Theo dÃµi sá»‘ dÆ° vÃ  náº¡p thÃªm VCOIN Ä‘á»ƒ sá»­ dá»¥ng cÃ¡c tÃ­nh nÄƒng AI.', placement: 'top', order: 3, isActive: true },
+                { id: 'desktop_home_intro_1', targetId: 'desktop.home.features', title: 'Chọn công cụ AI', description: 'Chọn công cụ tạo ảnh 3D, chỉnh sửa ảnh, tạo video AI hoặc Motion Control để bắt đầu.', placement: 'top', order: 1, isActive: true },
+                { id: 'desktop_home_intro_2', targetId: 'desktop.layout.checkin', title: 'Điểm danh mỗi ngày', description: 'Nhấn Điểm danh hằng ngày để nhận Vcoin miễn phí và tích lũy chuỗi ngày.', placement: 'bottom', order: 2, isActive: true },
+                { id: 'desktop_home_intro_3', targetId: 'desktop.layout.vcoin', title: 'Số dư & Nạp Vcoin', description: 'Theo dõi số dư Vcoin hiện có và nạp nhanh qua QR SePay 24/7.', placement: 'bottom', order: 3, isActive: true },
             ],
         },
         {
             id: 'desktop_generation_tool_intro',
-            title: 'HÆ°á»›ng dáº«n táº¡o áº£nh Audition mÃ¡y tÃ­nh',
+            title: 'Hướng dẫn tạo ảnh Audition máy tính',
             surface: 'desktop',
             screen: 'tool_workspace',
-            featureId: 'single_photo_gen,couple_photo_gen,group_3_gen,group_4_gen,group_5_gen',
+            featureId: 'single_photo_gen,couple_photo_gen,group_3_gen,group_4_gen,group_5_gen,group_6_gen,group_7_gen,group_8_gen',
             isActive: true,
             steps: [
-                { id: 'desktop_generation_tool_1', targetId: 'desktop.generation.characters', title: 'Táº£i áº£nh nhÃ¢n váº­t', description: 'Táº£i áº£nh nhÃ¢n váº­t rÃµ máº·t, rÃµ trang phá»¥c Ä‘á»ƒ AI giá»¯ Ä‘Ãºng dÃ¡ng vÃ  chi tiáº¿t.', placement: 'right', order: 1, isActive: true },
-                { id: 'desktop_generation_tool_2', targetId: 'desktop.generation.prompt', title: 'Nháº­p mÃ´ táº£ áº£nh', description: 'Viáº¿t bá»‘i cáº£nh, trang phá»¥c, Ã¡nh sÃ¡ng, cáº£m xÃºc hoáº·c phong cÃ¡ch báº¡n muá»‘n táº¡o.', placement: 'top', order: 2, isActive: true },
-                { id: 'desktop_generation_tool_3', targetId: 'desktop.generation.settings', title: 'Chá»n cáº¥u hÃ¬nh', description: 'Chá»n model, tá»· lá»‡ áº£nh, Ä‘á»™ phÃ¢n giáº£i, tá»‘c Ä‘á»™ vÃ  server phÃ¹ há»£p vá»›i nhu cáº§u.', placement: 'left', order: 3, isActive: true },
-                { id: 'desktop_generation_tool_4', targetId: 'desktop.generation.generate', title: 'Táº¡o áº£nh', description: 'Kiá»ƒm tra chi phÃ­ VCOIN rá»“i báº¥m táº¡o Ä‘á»ƒ Ä‘Æ°a áº£nh vÃ o hÃ ng Ä‘á»£i xá»­ lÃ½.', placement: 'top', order: 4, isActive: true },
-            ],
-        },
-        {
-            id: 'desktop_generation_group_intro',
-            title: 'HÆ°á»›ng dáº«n táº¡o áº£nh nhÃ³m Audition mÃ¡y tÃ­nh',
-            surface: 'desktop',
-            screen: 'tool_workspace',
-            featureId: 'couple_photo_gen',
-            isActive: true,
-            steps: [
-                { id: 'desktop_generation_group_1', targetId: 'desktop.generation.characters', title: 'Táº£i áº£nh tá»«ng nhÃ¢n váº­t', description: 'Má»—i Ã´ nhÃ¢n váº­t nÃªn dÃ¹ng áº£nh rÃµ máº·t, rÃµ trang phá»¥c Ä‘á»ƒ AI phá»‘i Ä‘Ãºng Ä‘á»™i hÃ¬nh.', placement: 'right', order: 1, isActive: true },
-                { id: 'desktop_generation_group_2', targetId: 'desktop.generation.prompt', title: 'MÃ´ táº£ bá»‘ cá»¥c nhÃ³m', description: 'Nháº­p bá»‘i cáº£nh, tÆ° tháº¿, Ã¡nh sÃ¡ng vÃ  phong cÃ¡ch Ä‘á»ƒ áº£nh nhÃ³m Ä‘Ãºng Ã½ hÆ¡n.', placement: 'top', order: 2, isActive: true },
-                { id: 'desktop_generation_group_3', targetId: 'desktop.generation.generate', title: 'Táº¡o áº£nh nhÃ³m', description: 'Sau khi kiá»ƒm tra cáº¥u hÃ¬nh vÃ  VCOIN, báº¥m táº¡o Ä‘á»ƒ gá»­i job vÃ o hÃ ng Ä‘á»£i.', placement: 'top', order: 3, isActive: true },
-            ],
-        },
-        {
-            id: 'desktop_image_tool_intro',
-            title: 'HÆ°á»›ng dáº«n táº¡o áº£nh AI mÃ¡y tÃ­nh',
-            surface: 'desktop',
-            screen: 'tool_workspace',
-            featureId: 'ai_image_tool',
-            isActive: true,
-            steps: [
-                { id: 'desktop_image_tool_1', targetId: 'desktop.image.references', title: 'áº¢nh tham chiáº¿u', description: 'Táº£i áº£nh máº«u náº¿u báº¡n muá»‘n AI bÃ¡m theo nhÃ¢n váº­t, bá»‘ cá»¥c hoáº·c phong cÃ¡ch cá»¥ thá»ƒ.', placement: 'right', order: 1, isActive: true },
-                { id: 'desktop_image_tool_2', targetId: 'desktop.image.prompt', title: 'Prompt táº¡o áº£nh', description: 'Nháº­p mÃ´ táº£ áº£nh cÃ ng rÃµ thÃ¬ káº¿t quáº£ cÃ ng sÃ¡t Ã½ tÆ°á»Ÿng.', placement: 'top', order: 2, isActive: true },
-                { id: 'desktop_image_tool_3', targetId: 'desktop.image.model', title: 'Model vÃ  cáº¥u hÃ¬nh', description: 'Chá»n model, cháº¥t lÆ°á»£ng vÃ  tá»‘c Ä‘á»™ phÃ¹ há»£p vá»›i nhu cáº§u.', placement: 'left', order: 3, isActive: true },
-                { id: 'desktop_image_tool_4', targetId: 'desktop.image.generate', title: 'Táº¡o áº£nh', description: 'Kiá»ƒm tra chi phÃ­ VCOIN rá»“i báº¥m táº¡o Ä‘á»ƒ Ä‘Æ°a job vÃ o hÃ ng Ä‘á»£i.', placement: 'top', order: 4, isActive: true },
+                { id: 'desktop_generation_tool_1', targetId: 'desktop.generation.modes', title: 'Chọn chế độ nhân vật', description: 'Chuyển nhanh giữa Ảnh Đơn, Ảnh Đôi hoặc Ảnh Nhóm 3–8 nhân vật.', placement: 'right', order: 1, isActive: true },
+                { id: 'desktop_generation_tool_2', targetId: 'desktop.generation.characters', title: 'Tải ảnh nhân vật', description: 'Tải ảnh nhân vật rõ mặt, rõ trang phục để AI giữ đúng nét và đồ.', placement: 'right', order: 2, isActive: true },
+                { id: 'desktop_generation_tool_3', targetId: 'desktop.generation.prompt', title: 'Nhập mô tả ảnh', description: 'Viết bối cảnh, trang phục, ánh sáng hoặc dùng Đạo diễn Claude AI gợi ý.', placement: 'right', order: 3, isActive: true },
+                { id: 'desktop_generation_tool_4', targetId: 'desktop.generation.settings', title: 'Chọn Model & Cấu hình', description: 'Chọn model (GPT Image 2.6, Nano Banana...), tỷ lệ khung hình và độ phân giải.', placement: 'right', order: 4, isActive: true },
+                { id: 'desktop_generation_tool_5', targetId: 'desktop.generation.generate', title: 'Tạo ảnh', description: 'Kiểm tra chi phí Vcoin rồi nhấn Tạo ảnh để đưa vào hàng đợi xử lý.', placement: 'top', order: 5, isActive: true },
             ],
         },
         {
             id: 'desktop_video_tool_intro',
-            title: 'HÆ°á»›ng dáº«n táº¡o video mÃ¡y tÃ­nh',
+            title: 'Hướng dẫn tạo video & Motion máy tính',
             surface: 'desktop',
             screen: 'tool_workspace',
-            featureId: 'video_ai_gen',
+            featureId: 'video_ai_gen,motion_control_gen',
             isActive: true,
             steps: [
-                { id: 'desktop_video_tool_1', targetId: 'desktop.video.mode', title: 'Chá»n cháº¿ Ä‘á»™ video', description: 'Chuyá»ƒn giá»¯a táº¡o Video AI vÃ  Motion Control tÃ¹y má»¥c Ä‘Ã­ch.', placement: 'bottom', order: 1, isActive: true },
-                { id: 'desktop_video_tool_2', targetId: 'desktop.video.upload', title: 'Táº£i tÆ° liá»‡u', description: 'Táº£i áº£nh keyframe cho Video AI hoáº·c áº£nh nhÃ¢n váº­t/video chuyá»ƒn Ä‘á»™ng cho Motion Control.', placement: 'right', order: 2, isActive: true },
-                { id: 'desktop_video_tool_3', targetId: 'desktop.video.prompt', title: 'MÃ´ táº£ chuyá»ƒn Ä‘á»™ng', description: 'Viáº¿t Ã½ tÆ°á»Ÿng, hÃ nh Ä‘á»™ng, bá»‘i cáº£nh hoáº·c yÃªu cáº§u chuyá»ƒn Ä‘á»™ng cho video.', placement: 'top', order: 3, isActive: true },
-                { id: 'desktop_video_tool_4', targetId: 'desktop.video.generate', title: 'Táº¡o video', description: 'Kiá»ƒm tra VCOIN vÃ  báº¥m táº¡o Ä‘á»ƒ gá»­i job render video.', placement: 'top', order: 4, isActive: true },
+                { id: 'desktop_video_tool_1', targetId: 'desktop.video.upload', title: 'Tải tư liệu đầu vào', description: 'Tải ảnh tham chiếu cho Video AI hoặc ảnh nhân vật & video chuyển động mẫu cho Motion Control.', placement: 'right', order: 1, isActive: true },
+                { id: 'desktop_video_tool_2', targetId: 'desktop.video.prompt', title: 'Mô tả chuyển động', description: 'Nhập kịch bản chuyển động, bối cảnh hoặc nhờ Đạo diễn Claude AI viết giúp.', placement: 'right', order: 2, isActive: true },
+                { id: 'desktop_video_tool_3', targetId: 'desktop.video.model', title: 'Chọn Model & Thời lượng', description: 'Chọn Seedance 2.0, Kling, Grok hoặc Motion 2.6/3.0 cùng độ phân giải mong muốn.', placement: 'right', order: 3, isActive: true },
+                { id: 'desktop_video_tool_4', targetId: 'desktop.video.generate', title: 'Tạo video', description: 'Kiểm tra chi phí Vcoin và nhấn Tạo video để bắt đầu render.', placement: 'top', order: 4, isActive: true },
             ],
         },
         {
             id: 'mobile_home_intro',
-            title: 'HÆ°á»›ng dáº«n trang chá»§ Ä‘iá»‡n thoáº¡i',
+            title: 'Hướng dẫn trang chủ điện thoại',
             surface: 'mobile',
             screen: 'home',
             isActive: true,
             steps: [
-                { id: 'mobile_home_intro_1', targetId: 'mobile.layout.topbar', title: 'Thanh tÃ i khoáº£n', description: 'Xem nhanh sá»‘ dÆ°, Æ°u Ä‘Ã£i vÃ  má»Ÿ trang tÃ i khoáº£n.', placement: 'bottom', order: 1, isActive: true },
-                { id: 'mobile_home_intro_2', targetId: 'mobile.home.features', title: 'Chá»n cÃ´ng cá»¥', description: 'Chá»n cÃ´ng cá»¥ AI báº¡n muá»‘n dÃ¹ng trÃªn Ä‘iá»‡n thoáº¡i.', placement: 'top', order: 2, isActive: true },
-                { id: 'mobile_home_intro_3', targetId: 'mobile.layout.bottomnav', title: 'Äiá»u hÆ°á»›ng nhanh', description: 'DÃ¹ng thanh dÆ°á»›i Ä‘á»ƒ chuyá»ƒn giá»¯a trang chá»§, thÆ° viá»‡n, náº¡p tiá»n vÃ  tÃ i khoáº£n.', placement: 'top', order: 3, isActive: true },
+                { id: 'mobile_home_intro_1', targetId: 'mobile.layout.vcoin', title: 'Thanh tài khoản', description: 'Xem nhanh số dư Vcoin và bấm điểm danh mỗi ngày ngay tại góc phải.', placement: 'bottom', order: 1, isActive: true },
+                { id: 'mobile_home_intro_2', targetId: 'mobile.home.features', title: 'Chọn công cụ', description: 'Chọn công cụ Tạo ảnh, Video hoặc Chỉnh sửa ảnh bạn muốn dùng.', placement: 'top', order: 2, isActive: true },
+                { id: 'mobile_home_intro_3', targetId: 'mobile.layout.bottomnav', title: 'Điều hướng nhanh', description: 'Dùng thanh dưới để chuyển nhanh giữa Trang chủ, Tạo ảnh, Tạo video và Menu.', placement: 'top', order: 3, isActive: true },
             ],
         },
         {
             id: 'mobile_generation_tool_intro',
-            title: 'HÆ°á»›ng dáº«n táº¡o áº£nh Audition Ä‘iá»‡n thoáº¡i',
+            title: 'Hướng dẫn tạo ảnh Audition điện thoại',
             surface: 'mobile',
             screen: 'tool_workspace',
-            featureId: 'single_photo_gen',
+            featureId: 'single_photo_gen,couple_photo_gen,group_3_gen,group_4_gen,group_5_gen,group_6_gen,group_7_gen,group_8_gen',
             isActive: true,
             steps: [
-                { id: 'mobile_generation_tool_1', targetId: 'mobile.generation.characters', title: 'Táº£i áº£nh nhÃ¢n váº­t', description: 'Chá»n áº£nh rÃµ máº·t, rÃµ trang phá»¥c Ä‘á»ƒ AI táº¡o áº£nh sÃ¡t nhÃ¢n váº­t hÆ¡n.', placement: 'bottom', order: 1, isActive: true },
-                { id: 'mobile_generation_tool_2', targetId: 'mobile.generation.prompt', title: 'Nháº­p mÃ´ táº£', description: 'MÃ´ táº£ bá»‘i cáº£nh, trang phá»¥c, Ã¡nh sÃ¡ng hoáº·c phong cÃ¡ch báº¡n muá»‘n.', placement: 'top', order: 2, isActive: true },
-                { id: 'mobile_generation_tool_3', targetId: 'mobile.generation.generate', title: 'Táº¡o áº£nh', description: 'Kiá»ƒm tra VCOIN vÃ  báº¥m táº¡o Ä‘á»ƒ gá»­i yÃªu cáº§u xá»­ lÃ½.', placement: 'top', order: 3, isActive: true },
-            ],
-        },
-        {
-            id: 'mobile_image_tool_intro',
-            title: 'HÆ°á»›ng dáº«n táº¡o áº£nh AI Ä‘iá»‡n thoáº¡i',
-            surface: 'mobile',
-            screen: 'tool_workspace',
-            featureId: 'ai_image_tool',
-            isActive: true,
-            steps: [
-                { id: 'mobile_image_tool_1', targetId: 'mobile.image.references', title: 'áº¢nh tham chiáº¿u', description: 'ThÃªm áº£nh máº«u Ä‘á»ƒ AI hiá»ƒu nhÃ¢n váº­t hoáº·c phong cÃ¡ch báº¡n muá»‘n.', placement: 'bottom', order: 1, isActive: true },
-                { id: 'mobile_image_tool_2', targetId: 'mobile.image.prompt', title: 'Prompt táº¡o áº£nh', description: 'Nháº­p mÃ´ táº£ rÃµ rÃ ng trÆ°á»›c khi táº¡o áº£nh.', placement: 'top', order: 2, isActive: true },
-                { id: 'mobile_image_tool_3', targetId: 'mobile.image.settings', title: 'Chá»n cáº¥u hÃ¬nh', description: 'Chá»n khung hÃ¬nh, model, Ä‘á»™ phÃ¢n giáº£i, tá»‘c Ä‘á»™ vÃ  mÃ¡y chá»§ trÆ°á»›c khi táº¡o.', placement: 'top', order: 3, isActive: true },
-                { id: 'mobile_image_tool_4', targetId: 'mobile.image.generate', title: 'Báº¥m táº¡o', description: 'Kiá»ƒm tra chi phÃ­ rá»“i gá»­i yÃªu cáº§u táº¡o áº£nh.', placement: 'top', order: 4, isActive: true },
+                { id: 'mobile_generation_tool_1', targetId: 'mobile.generation.characters', title: 'Tải ảnh nhân vật', description: 'Chọn ảnh rõ mặt, rõ trang phục để AI giữ đúng nét nhân vật.', placement: 'bottom', order: 1, isActive: true },
+                { id: 'mobile_generation_tool_2', targetId: 'mobile.generation.prompt', title: 'Nhập mô tả', description: 'Mô tả bối cảnh, trang phục, ánh sáng hoặc phong cách bạn muốn.', placement: 'top', order: 2, isActive: true },
+                { id: 'mobile_generation_tool_3', targetId: 'mobile.generation.generate', title: 'Tạo ảnh', description: 'Kiểm tra Vcoin và bấm Tạo ảnh để gửi yêu cầu xử lý.', placement: 'top', order: 3, isActive: true },
             ],
         },
         {
             id: 'mobile_video_tool_intro',
-            title: 'HÆ°á»›ng dáº«n táº¡o video Ä‘iá»‡n thoáº¡i',
+            title: 'Hướng dẫn tạo video điện thoại',
             surface: 'mobile',
             screen: 'tool_workspace',
-            featureId: 'video_ai_gen',
+            featureId: 'video_ai_gen,motion_control_gen',
             isActive: true,
             steps: [
-                { id: 'mobile_video_tool_1', targetId: 'mobile.video.upload', title: 'Táº£i áº£nh hoáº·c video máº«u', description: 'Chuáº©n bá»‹ tÆ° liá»‡u Ä‘áº§u vÃ o cho Video AI hoáº·c Motion Control.', placement: 'bottom', order: 1, isActive: true },
-                { id: 'mobile_video_tool_2', targetId: 'mobile.video.prompt', title: 'MÃ´ táº£ video', description: 'Viáº¿t chuyá»ƒn Ä‘á»™ng, bá»‘i cáº£nh vÃ  Ã½ tÆ°á»Ÿng chÃ­nh.', placement: 'top', order: 2, isActive: true },
-                { id: 'mobile_video_tool_3', targetId: 'mobile.video.settings', title: 'Chá»n cáº¥u hÃ¬nh video', description: 'Chá»n model, thá»i lÆ°á»£ng, Ä‘á»™ phÃ¢n giáº£i, tá»‘c Ä‘á»™ xá»­ lÃ½ vÃ  mÃ¡y chá»§.', placement: 'top', order: 3, isActive: true },
-                { id: 'mobile_video_tool_4', targetId: 'mobile.video.generate', title: 'Táº¡o video', description: 'Báº¥m táº¡o Ä‘á»ƒ Ä‘Æ°a video vÃ o hÃ ng Ä‘á»£i xá»­ lÃ½.', placement: 'top', order: 4, isActive: true },
+                { id: 'mobile_video_tool_1', targetId: 'mobile.video.upload', title: 'Tải ảnh hoặc video mẫu', description: 'Chuẩn bị tư liệu đầu vào cho Video AI hoặc Motion Control.', placement: 'bottom', order: 1, isActive: true },
+                { id: 'mobile_video_tool_2', targetId: 'mobile.video.prompt', title: 'Mô tả video', description: 'Viết chuyển động, bối cảnh và ý tưởng chính.', placement: 'top', order: 2, isActive: true },
+                { id: 'mobile_video_tool_3', targetId: 'mobile.video.settings', title: 'Chọn cấu hình video', description: 'Chọn model, thời lượng và độ phân giải phù hợp.', placement: 'top', order: 3, isActive: true },
+                { id: 'mobile_video_tool_4', targetId: 'mobile.video.generate', title: 'Tạo video', description: 'Bấm Tạo video để đưa vào hàng đợi xử lý.', placement: 'top', order: 4, isActive: true },
             ],
         },
     ],
@@ -539,6 +426,209 @@ export const saveGenerationDiscountConfig = async (config: GenerationDiscountCon
         generationDiscountCache = null;
         return { success: true };
     } catch (error: any) { return { success: false, error: error?.message || String(error) }; }
+};
+
+let landingMediaCache: { value: Record<string, any> | null; expiresAt: number } | null = null;
+
+export const getLandingMediaConfig = async (force = false): Promise<Record<string, any> | null> => {
+    if (!supabase) return null;
+    if (!force && landingMediaCache && landingMediaCache.expiresAt > Date.now()) return landingMediaCache.value;
+    try {
+        const { data, error } = await supabase.from('system_settings').select('value').eq('key', 'landing_media_config').maybeSingle();
+        if (error) throw error;
+        const value = (data?.value && typeof data.value === 'object') ? data.value : null;
+        landingMediaCache = { value, expiresAt: Date.now() + PROMOTION_CACHE_TTL_MS };
+        return value;
+    } catch { return null; }
+};
+
+export const saveLandingMediaConfig = async (config: Record<string, any>) => {
+    if (!supabase) return { success: false, error: 'No Database' };
+    try {
+        const value = { ...config, updatedAt: new Date().toISOString() };
+        const { error } = await supabase.from('system_settings').upsert({ key: 'landing_media_config', value }, { onConflict: 'key' });
+        if (error) throw error;
+        landingMediaCache = { value, expiresAt: Date.now() + PROMOTION_CACHE_TTL_MS };
+        return { success: true };
+    } catch (error: any) { return { success: false, error: error?.message || String(error) }; }
+};
+
+export interface CheckinStreakMilestone {
+    days: number;
+    rewardVcoin: number;
+}
+
+export interface CheckinStreakConfig {
+    dailyCheckinVcoin: number;
+    streakEnabled: boolean;
+    requiredImagesPerDay: number;
+    requiredVideosPerDay: number;
+    requiredVcoinSpentPerDay: number;
+    milestones: CheckinStreakMilestone[];
+    updatedAt?: string;
+}
+
+export const DEFAULT_CHECKIN_STREAK_CONFIG: CheckinStreakConfig = {
+    dailyCheckinVcoin: 5,
+    streakEnabled: true,
+    requiredImagesPerDay: 2,
+    requiredVideosPerDay: 1,
+    requiredVcoinSpentPerDay: 20,
+    milestones: [
+        { days: 7, rewardVcoin: 35 },
+        { days: 14, rewardVcoin: 70 },
+        { days: 30, rewardVcoin: 150 },
+        { days: 60, rewardVcoin: 300 },
+        { days: 90, rewardVcoin: 450 },
+    ],
+};
+
+let checkinStreakConfigCache: { value: CheckinStreakConfig; expiresAt: number } | null = null;
+
+export const normalizeCheckinStreakConfig = (value: any): CheckinStreakConfig => {
+    const rawMilestones = Array.isArray(value?.milestones) && value.milestones.length > 0
+        ? value.milestones
+        : DEFAULT_CHECKIN_STREAK_CONFIG.milestones;
+    return {
+        dailyCheckinVcoin: Math.max(1, Math.min(1000, Math.floor(Number(value?.dailyCheckinVcoin ?? DEFAULT_CHECKIN_STREAK_CONFIG.dailyCheckinVcoin)))),
+        streakEnabled: value?.streakEnabled !== false,
+        requiredImagesPerDay: Math.max(0, Math.min(50, Math.floor(Number(value?.requiredImagesPerDay ?? DEFAULT_CHECKIN_STREAK_CONFIG.requiredImagesPerDay)))),
+        requiredVideosPerDay: Math.max(0, Math.min(50, Math.floor(Number(value?.requiredVideosPerDay ?? DEFAULT_CHECKIN_STREAK_CONFIG.requiredVideosPerDay)))),
+        requiredVcoinSpentPerDay: Math.max(0, Math.min(100000, Math.floor(Number(value?.requiredVcoinSpentPerDay ?? DEFAULT_CHECKIN_STREAK_CONFIG.requiredVcoinSpentPerDay)))),
+        milestones: rawMilestones
+            .map((m: any) => ({
+                days: Math.max(1, Math.floor(Number(m?.days || 7))),
+                rewardVcoin: Math.max(1, Math.floor(Number(m?.rewardVcoin || 10))),
+            }))
+            .sort((a: CheckinStreakMilestone, b: CheckinStreakMilestone) => a.days - b.days),
+        updatedAt: typeof value?.updatedAt === 'string' ? value.updatedAt : undefined,
+    };
+};
+
+export const getCheckinStreakConfig = async (force = false): Promise<CheckinStreakConfig> => {
+    if (!supabase) return DEFAULT_CHECKIN_STREAK_CONFIG;
+    if (!force && checkinStreakConfigCache && checkinStreakConfigCache.expiresAt > Date.now()) {
+        return checkinStreakConfigCache.value;
+    }
+    try {
+        const { data, error } = await supabase.from('system_settings').select('value').eq('key', 'checkin_streak_config').maybeSingle();
+        if (error) throw error;
+        const value = normalizeCheckinStreakConfig(data?.value);
+        checkinStreakConfigCache = { value, expiresAt: Date.now() + PROMOTION_CACHE_TTL_MS };
+        return value;
+    } catch {
+        return DEFAULT_CHECKIN_STREAK_CONFIG;
+    }
+};
+
+export const saveCheckinStreakConfig = async (config: CheckinStreakConfig) => {
+    if (!supabase) return { success: false, error: 'No Database' };
+    try {
+        const value = { ...normalizeCheckinStreakConfig(config), updatedAt: new Date().toISOString() };
+        const { error } = await supabase.from('system_settings').upsert({ key: 'checkin_streak_config', value }, { onConflict: 'key' });
+        if (error) throw error;
+        checkinStreakConfigCache = { value, expiresAt: Date.now() + PROMOTION_CACHE_TTL_MS };
+        return { success: true };
+    } catch (error: any) {
+        return { success: false, error: error?.message || String(error) };
+    }
+};
+
+export interface UserStreakStatus {
+    config: CheckinStreakConfig;
+    checkedDailyToday: boolean;
+    todayImages: number;
+    todayVideos: number;
+    todaySpentVcoin: number;
+    streakDays: number;
+    checkedStreakToday: boolean;
+    claimedMilestones: number[];
+}
+
+export const getUserStreakStatus = async (): Promise<UserStreakStatus> => {
+    const fallbackConfig = await getCheckinStreakConfig().catch(() => DEFAULT_CHECKIN_STREAK_CONFIG);
+    if (!supabase) {
+        return {
+            config: fallbackConfig,
+            checkedDailyToday: false,
+            todayImages: 0,
+            todayVideos: 0,
+            todaySpentVcoin: 0,
+            streakDays: 0,
+            checkedStreakToday: false,
+            claimedMilestones: [],
+        };
+    }
+    try {
+        const response = await fetch('/api/checkin-reward', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(await getSessionAuthHeader()),
+            },
+            body: JSON.stringify({ action: 'streak_status' }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload?.success) {
+            throw new Error(payload?.message || 'Failed to load streak status');
+        }
+        return {
+            config: normalizeCheckinStreakConfig(payload.config || fallbackConfig),
+            checkedDailyToday: Boolean(payload.checkedDailyToday),
+            todayImages: Number(payload.todayImages || 0),
+            todayVideos: Number(payload.todayVideos || 0),
+            todaySpentVcoin: Number(payload.todaySpentVcoin || 0),
+            streakDays: Number(payload.streakDays || 0),
+            checkedStreakToday: Boolean(payload.checkedStreakToday),
+            claimedMilestones: Array.isArray(payload.claimedMilestones) ? payload.claimedMilestones.map(Number) : [],
+        };
+    } catch {
+        return {
+            config: fallbackConfig,
+            checkedDailyToday: false,
+            todayImages: 0,
+            todayVideos: 0,
+            todaySpentVcoin: 0,
+            streakDays: 0,
+            checkedStreakToday: false,
+            claimedMilestones: [],
+        };
+    }
+};
+
+export const performStreakCheckin = async (): Promise<{
+    success: boolean;
+    streakDays: number;
+    milestoneReward: number;
+    message?: string;
+}> => {
+    if (!supabase) return { success: false, streakDays: 0, milestoneReward: 0, message: 'No Database' };
+    try {
+        const response = await fetch('/api/checkin-reward', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(await getSessionAuthHeader()),
+            },
+            body: JSON.stringify({ action: 'streak_checkin' }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(payload?.message || payload?.error || 'Streak check-in failed');
+        }
+        if (payload?.success) {
+            invalidateUserProfileCache();
+            window.dispatchEvent(new Event('balance_updated'));
+        }
+        return {
+            success: Boolean(payload?.success),
+            streakDays: Number(payload?.streakDays || 0),
+            milestoneReward: Number(payload?.milestoneReward || 0),
+            message: payload?.message,
+        };
+    } catch (e: any) {
+        return { success: false, streakDays: 0, milestoneReward: 0, message: e?.message || 'Lỗi điểm danh tích lũy' };
+    }
 };
 
 export const invalidateCheckinStatusCache = () => {
@@ -980,6 +1070,7 @@ const parseSettingValue = <T,>(value: any, fallback: T): T => {
 
 const getEdgeConfig = async <T,>(key: string): Promise<T | null> => {
   if (typeof window === 'undefined') return null;
+  if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') return null;
   try {
     const response = await fetch(`/api/edge-config?key=${encodeURIComponent(key)}`, { headers: { Accept: 'application/json' } });
     if (!response.ok) return null;
@@ -2576,7 +2667,7 @@ export const getUnifiedHistory = async (targetUserId?: string): Promise<HistoryI
     // 2. Get Usage/Reward Logs
     const { data: logs } = await supabase
         .from('vcoin_transactions')
-        .select('id, created_at, amount, type, description, metadata, reference_type')
+        .select('id, created_at, amount, type, description, metadata, reference_type, reference_id')
         .eq('user_id', userId)
         .gte('created_at', sinceIso)
         .order('created_at', { ascending: false })
@@ -2588,12 +2679,14 @@ export const getUnifiedHistory = async (targetUserId?: string): Promise<HistoryI
         history.push({
             id: t.id,
             createdAt: t.created_at,
-            description: `Náº¡p Vcoin (${t.order_code})`,
+            description: `Nạp Vcoin (${t.order_code})`,
             vcoinChange: t.vcoin_received,
             amountVnd: t.amount_vnd,
             type: t.status === 'paid' ? 'topup' : 'pending_topup',
             status: t.status === 'paid' ? 'success' : t.status === 'pending' ? 'pending' : 'failed',
             code: t.order_code,
+            referenceType: 'payment_transaction',
+            referenceId: t.id,
             topupGiftcode: t.provider_payload?.topup_giftcode || null,
             discountAmount: Number(t.provider_payload?.discount_amount_vnd || 0),
             originalAmount: Number(t.provider_payload?.original_amount_vnd || t.amount_vnd || 0)
@@ -2610,14 +2703,54 @@ export const getUnifiedHistory = async (targetUserId?: string): Promise<HistoryI
         history.push({
             id: l.id,
             createdAt: l.created_at,
-            description: l.description || l.reason || l.note || l.action || l.details || 'Giao dá»‹ch há»‡ thá»‘ng',
+            description: l.description || l.reason || l.note || l.action || l.details || 'Giao dịch hệ thống',
             vcoinChange: l.amount, // Amount is already signed (negative for usage)
             type: l.type || 'usage', // Fallback to usage if type is missing (for legacy logs)
-            status: 'success'
+            status: 'success',
+            referenceType: l.reference_type || null,
+            referenceId: l.reference_id || l.metadata?.generated_image_id || null,
         });
     });
 
     return history.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+};
+
+export const getUserTotalPaidTopupVnd = async (targetUserId?: string): Promise<number> => {
+    if (!supabase) return 0;
+    let userId = targetUserId;
+    if (!userId) {
+        const user = await getUserProfile();
+        userId = user.id;
+    }
+    if (!userId) return 0;
+
+    let total = 0;
+    const pageSize = 1000;
+    let from = 0;
+
+    while (true) {
+        const { data, error } = await supabase
+            .from('payment_transactions')
+            .select('amount_vnd')
+            .eq('user_id', userId)
+            .eq('status', 'paid')
+            .range(from, from + pageSize - 1);
+
+        if (error) {
+            console.warn('[economyService] Failed to sum paid topup transactions:', error);
+            break;
+        }
+        if (!data || data.length === 0) break;
+
+        for (const row of data) {
+            total += Number(row.amount_vnd || 0);
+        }
+
+        if (data.length < pageSize) break;
+        from += pageSize;
+    }
+
+    return total;
 };
 
 export const getAdminUserHistory = async (targetUserId: string): Promise<HistoryItem[]> => {
@@ -4558,6 +4691,9 @@ export const unlockAdminAccount = async (targetUserId: string, reason: string) =
 };
 
 const getD1VisitSummary = async () => {
+    if (typeof window !== 'undefined' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')) {
+        return null;
+    }
     try {
         const headers = await getSupabaseAuthHeader();
         const response = await fetch('/api/analytics/summary', { headers });
@@ -4566,6 +4702,109 @@ const getD1VisitSummary = async () => {
     } catch {
         return null;
     }
+};
+
+const readAdminRollupSetting = async (key: string) => {
+    if (!supabase) return null;
+    try {
+        const { data } = await supabase
+            .from('system_settings')
+            .select('value')
+            .eq('key', key)
+            .maybeSingle();
+        return data?.value || null;
+    } catch {
+        return null;
+    }
+};
+
+const writeAdminRollupSetting = async (key: string, value: any) => {
+    if (!supabase) return;
+    try {
+        await supabase
+            .from('system_settings')
+            .upsert({ key, value }, { onConflict: 'key' });
+    } catch (err: any) {
+        console.warn(`[Admin] Failed to save rollup ${key}:`, err?.message || err);
+    }
+};
+
+const getIncrementalAiUsageRows = async (): Promise<Array<{ feature: string; count: number; vcoins: number; revenue: number }>> => {
+    if (!supabase) return [];
+    const ROLLUP_KEY = 'admin_ai_usage_rollup_v1';
+    const cached = await readAdminRollupSetting(ROLLUP_KEY);
+
+    if (!cached || cached.version !== 1 || !Array.isArray(cached.rows) || !cached.lastCursorCreatedAt) {
+        // Initial one-time baseline scan across all usage logs
+        const pageSize = 1000;
+        let from = 0;
+        const allLogs: any[] = [];
+        while (true) {
+            const { data, error } = await supabase
+                .from('vcoin_transactions')
+                .select('amount, description, metadata, reference_type, created_at')
+                .or('type.eq.usage,amount.lt.0')
+                .order('created_at', { ascending: true })
+                .range(from, from + pageSize - 1);
+            if (error) throw error;
+            const batch = data || [];
+            allLogs.push(...batch);
+            if (batch.length < pageSize) break;
+            from += pageSize;
+        }
+        const rows = buildAdminUsageRows(allLogs);
+        const lastCursorCreatedAt = allLogs.length > 0
+            ? String(allLogs[allLogs.length - 1].created_at)
+            : new Date().toISOString();
+        await writeAdminRollupSetting(ROLLUP_KEY, {
+            version: 1,
+            lastCursorCreatedAt,
+            updatedAt: new Date().toISOString(),
+            rows,
+        });
+        return rows;
+    }
+
+    // Incremental delta query: only logs strictly newer than lastCursorCreatedAt
+    const { data: deltaLogs, error: deltaErr } = await supabase
+        .from('vcoin_transactions')
+        .select('amount, description, metadata, reference_type, created_at')
+        .or('type.eq.usage,amount.lt.0')
+        .gt('created_at', cached.lastCursorCreatedAt)
+        .order('created_at', { ascending: true })
+        .limit(1000);
+
+    if (deltaErr || !deltaLogs || deltaLogs.length === 0) {
+        return cached.rows;
+    }
+
+    const merged = new Map<string, { count: number; vcoins: number }>();
+    for (const r of cached.rows) {
+        if (!r?.feature) continue;
+        merged.set(r.feature, { count: Number(r.count || 0), vcoins: Number(r.vcoins || 0) });
+    }
+    for (const d of buildAdminUsageRows(deltaLogs)) {
+        const prev = merged.get(d.feature) || { count: 0, vcoins: 0 };
+        merged.set(d.feature, { count: prev.count + d.count, vcoins: prev.vcoins + d.vcoins });
+    }
+
+    const nextRows = Array.from(merged.entries())
+        .map(([feature, values]) => ({
+            feature,
+            count: values.count,
+            vcoins: values.vcoins,
+            revenue: values.vcoins * 1000,
+        }))
+        .sort((a, b) => b.count - a.count);
+
+    const lastCursorCreatedAt = String(deltaLogs[deltaLogs.length - 1].created_at || cached.lastCursorCreatedAt);
+    await writeAdminRollupSetting(ROLLUP_KEY, {
+        version: 1,
+        lastCursorCreatedAt,
+        updatedAt: new Date().toISOString(),
+        rows: nextRows,
+    });
+    return nextRows;
 };
 
 export const getAdminOverviewStats = async () => {
@@ -4593,7 +4832,7 @@ export const getAdminOverviewStats = async () => {
         imagesToday,
         visitsRecent,
         visitsToday,
-        usageResult,
+        aiUsageRows,
     ] = await Promise.all([
         countAdminRows('users'),
         countAdminRows('users', startOfToday),
@@ -4601,18 +4840,8 @@ export const getAdminOverviewStats = async () => {
         countAdminRows('generated_images', startOfToday),
         d1Visits ? Promise.resolve(d1Visits.total) : countAdminRows('app_visits', lookbackIso),
         d1Visits ? Promise.resolve(d1Visits.today) : countAdminRows('app_visits', startOfToday),
-        supabase
-            .from('vcoin_transactions')
-            .select('amount, description, metadata, reference_type, created_at')
-            .gte('created_at', lookbackIso)
-            .or('type.eq.usage,amount.lt.0')
-            .order('created_at', { ascending: false })
-            .limit(ADMIN_STATS_USAGE_LOG_LIMIT),
+        getIncrementalAiUsageRows().catch(() => []),
     ]);
-
-    if (usageResult.error) {
-        console.warn('[Admin] Recent usage query failed:', usageResult.error.message);
-    }
 
     return {
         visitsToday,
@@ -4621,7 +4850,7 @@ export const getAdminOverviewStats = async () => {
         usersTotal,
         imagesToday,
         imagesTotal: imagesRecent,
-        aiUsage: buildAdminUsageRows(usageResult.data || []),
+        aiUsage: aiUsageRows,
         lookbackDays: ADMIN_OVERVIEW_LOOKBACK_DAYS,
     };
 };
@@ -4662,16 +4891,31 @@ export const getAdminUsers = async (options?: { search?: string; limit?: number 
 export const getAdminTransactions = async (options?: { limit?: number; days?: number }) => {
     if (!supabase) return [];
     const limit = Math.max(1, Math.min(options?.limit || ADMIN_LIST_LIMIT, ADMIN_LIST_LIMIT));
-    const [{ data: txs, error }, { data: packages }] = await Promise.all([
+    const [{ data: recentTxs, error }, { data: pendingTxs }, { data: packages }] = await Promise.all([
         supabase
             .from('payment_transactions')
             .select('id, user_id, package_id, amount_vnd, original_amount_vnd, discount_amount_vnd, vcoin_received, status, created_at, order_code, payment_method, topup_giftcode, provider_payload')
             .gte('created_at', getAdminLookbackIso(options?.days || ADMIN_OVERVIEW_LOOKBACK_DAYS))
             .order('created_at', { ascending: false })
             .limit(limit),
+        supabase
+            .from('payment_transactions')
+            .select('id, user_id, package_id, amount_vnd, original_amount_vnd, discount_amount_vnd, vcoin_received, status, created_at, order_code, payment_method, topup_giftcode, provider_payload')
+            .eq('status', 'pending')
+            .order('created_at', { ascending: false })
+            .limit(200),
         supabase.from('credit_packages').select('id, name, credits_amount, bonus_credits'),
     ]);
     if (error) throw error;
+
+    const seenTxIds = new Set<string>();
+    const txs: any[] = [];
+    for (const row of [...(pendingTxs || []), ...(recentTxs || [])]) {
+        if (!row?.id || seenTxIds.has(row.id)) continue;
+        seenTxIds.add(row.id);
+        txs.push(row);
+    }
+    txs.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
 
     const userIds = Array.from(new Set((txs || []).map((tx: any) => tx.user_id).filter(Boolean)));
     const { data: users } = userIds.length > 0
@@ -4705,6 +4949,209 @@ export const getAdminTransactions = async (options?: { limit?: number; days?: nu
             paymentMethod: tx.payment_method || 'sepay',
         };
     });
+};
+
+export interface AdminTransactionsSummary {
+    totalOrders: number;
+    completedOrders: number;
+    pendingOrders: number;
+    todayPaidOrders: number;
+    totalRevenueVnd: number;
+    todayRevenueVnd: number;
+    totalVcoinIssued: number;
+    uniquePayingUsers: number;
+}
+
+export const getAdminTransactionsSummary = async (): Promise<AdminTransactionsSummary> => {
+    const empty: AdminTransactionsSummary = {
+        totalOrders: 0,
+        completedOrders: 0,
+        pendingOrders: 0,
+        todayPaidOrders: 0,
+        totalRevenueVnd: 0,
+        todayRevenueVnd: 0,
+        totalVcoinIssued: 0,
+        uniquePayingUsers: 0,
+    };
+    if (!supabase) return empty;
+
+    const ROLLUP_KEY = 'admin_tx_rollup_v1';
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayStartIso = todayStart.toISOString();
+    const isCompleted = (st?: string) => ['paid', 'completed', 'success', 'approved'].includes((st || '').toLowerCase());
+
+    const cached = await readAdminRollupSetting(ROLLUP_KEY);
+
+    if (!cached || cached.version !== 1 || !cached.lastCursorCreatedAt) {
+        // Initial one-time baseline scan across all payment_transactions
+        const pageSize = 1000;
+        let from = 0;
+        const allRows: any[] = [];
+        while (true) {
+            const { data, error } = await supabase
+                .from('payment_transactions')
+                .select('id, user_id, amount_vnd, vcoin_received, status, created_at')
+                .order('created_at', { ascending: true })
+                .range(from, from + pageSize - 1);
+            if (error) throw error;
+            const batch = data || [];
+            allRows.push(...batch);
+            if (batch.length < pageSize) break;
+            from += pageSize;
+        }
+
+        const payingUsers = new Set<string>();
+        const pendingIds: string[] = [];
+        let completedOrders = 0;
+        let todayPaidOrders = 0;
+        let totalRevenueVnd = 0;
+        let todayRevenueVnd = 0;
+        let totalVcoinIssued = 0;
+        const todayStartMs = todayStart.getTime();
+
+        for (const row of allRows) {
+            const status = (row.status || '').toLowerCase();
+            if (status === 'pending' && row.id) pendingIds.push(String(row.id));
+            if (isCompleted(status)) {
+                completedOrders += 1;
+                const amount = Number(row.amount_vnd || 0);
+                totalRevenueVnd += amount;
+                totalVcoinIssued += Number(row.vcoin_received || 0);
+                if (row.user_id) payingUsers.add(String(row.user_id));
+                if (row.created_at && new Date(row.created_at).getTime() >= todayStartMs) {
+                    todayPaidOrders += 1;
+                    todayRevenueVnd += amount;
+                }
+            }
+        }
+
+        const lastCursorCreatedAt = allRows.length > 0
+            ? String(allRows[allRows.length - 1].created_at)
+            : new Date().toISOString();
+
+        await writeAdminRollupSetting(ROLLUP_KEY, {
+            version: 1,
+            lastCursorCreatedAt,
+            updatedAt: new Date().toISOString(),
+            totalOrders: allRows.length,
+            completedOrders,
+            totalRevenueVnd,
+            totalVcoinIssued,
+            payingUserIds: Array.from(payingUsers),
+            pendingIds,
+        });
+
+        return {
+            totalOrders: allRows.length,
+            completedOrders,
+            pendingOrders: pendingIds.length,
+            todayPaidOrders,
+            totalRevenueVnd,
+            todayRevenueVnd,
+            totalVcoinIssued,
+            uniquePayingUsers: payingUsers.size,
+        };
+    }
+
+    // Incremental delta queries: new transactions + previously pending transactions + today's paid
+    const prevPendingIds: string[] = Array.isArray(cached.pendingIds) ? cached.pendingIds : [];
+    const [newTxRes, pendingCheckRes, todayTxRes] = await Promise.all([
+        supabase
+            .from('payment_transactions')
+            .select('id, user_id, amount_vnd, vcoin_received, status, created_at')
+            .gt('created_at', cached.lastCursorCreatedAt)
+            .order('created_at', { ascending: true })
+            .limit(1000),
+        prevPendingIds.length > 0
+            ? supabase
+                .from('payment_transactions')
+                .select('id, user_id, amount_vnd, vcoin_received, status')
+                .in('id', prevPendingIds)
+            : Promise.resolve({ data: [] as any[], error: null }),
+        supabase
+            .from('payment_transactions')
+            .select('amount_vnd, status')
+            .gte('created_at', todayStartIso),
+    ]);
+
+    const newTxs = newTxRes.data || [];
+    const resolvedPending = pendingCheckRes.data || [];
+    const todayTxs = todayTxRes.data || [];
+
+    let totalOrders = Number(cached.totalOrders || 0);
+    let completedOrders = Number(cached.completedOrders || 0);
+    let totalRevenueVnd = Number(cached.totalRevenueVnd || 0);
+    let totalVcoinIssued = Number(cached.totalVcoinIssued || 0);
+    const payingUsers = new Set<string>(Array.isArray(cached.payingUserIds) ? cached.payingUserIds : []);
+    const pendingSet = new Set<string>(prevPendingIds);
+    let dirty = false;
+
+    for (const row of resolvedPending) {
+        const status = (row.status || '').toLowerCase();
+        if (status !== 'pending' && pendingSet.has(row.id)) {
+            pendingSet.delete(row.id);
+            dirty = true;
+            if (isCompleted(status)) {
+                completedOrders += 1;
+                totalRevenueVnd += Number(row.amount_vnd || 0);
+                totalVcoinIssued += Number(row.vcoin_received || 0);
+                if (row.user_id) payingUsers.add(String(row.user_id));
+            }
+        }
+    }
+
+    for (const row of newTxs) {
+        dirty = true;
+        totalOrders += 1;
+        const status = (row.status || '').toLowerCase();
+        if (status === 'pending' && row.id) {
+            pendingSet.add(String(row.id));
+        } else if (isCompleted(status)) {
+            completedOrders += 1;
+            totalRevenueVnd += Number(row.amount_vnd || 0);
+            totalVcoinIssued += Number(row.vcoin_received || 0);
+            if (row.user_id) payingUsers.add(String(row.user_id));
+        }
+    }
+
+    const lastCursorCreatedAt = newTxs.length > 0
+        ? String(newTxs[newTxs.length - 1].created_at || cached.lastCursorCreatedAt)
+        : cached.lastCursorCreatedAt;
+
+    if (dirty) {
+        await writeAdminRollupSetting(ROLLUP_KEY, {
+            version: 1,
+            lastCursorCreatedAt,
+            updatedAt: new Date().toISOString(),
+            totalOrders,
+            completedOrders,
+            totalRevenueVnd,
+            totalVcoinIssued,
+            payingUserIds: Array.from(payingUsers),
+            pendingIds: Array.from(pendingSet),
+        });
+    }
+
+    let todayPaidOrders = 0;
+    let todayRevenueVnd = 0;
+    for (const row of todayTxs) {
+        if (isCompleted(row.status)) {
+            todayPaidOrders += 1;
+            todayRevenueVnd += Number(row.amount_vnd || 0);
+        }
+    }
+
+    return {
+        totalOrders,
+        completedOrders,
+        pendingOrders: pendingSet.size,
+        todayPaidOrders,
+        totalRevenueVnd,
+        todayRevenueVnd,
+        totalVcoinIssued,
+        uniquePayingUsers: payingUsers.size,
+    };
 };
 
 export const getAdminCommerceCatalog = async () => {

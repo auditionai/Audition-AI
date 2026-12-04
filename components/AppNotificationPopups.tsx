@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Icons } from './Icons';
 import type { SystemAnnouncementConfig } from '../services/economyService';
+import type { GeneratedImage } from '../types';
 import { useModalViewportLock } from './useModalViewportLock';
 
 export type AppEventPopupData = {
@@ -9,6 +10,7 @@ export type AppEventPopupData = {
   title: string;
   message: string;
   actionLabel?: string;
+  jobResult?: GeneratedImage | null;
 };
 
 const announcementStyles = {

@@ -29,6 +29,7 @@ const Auth = lazy(() => import('./views/Auth').then((module) => ({ default: modu
 const TopUp = lazy(() => import('./views/TopUp').then((module) => ({ default: module.TopUp })));
 const ManualPaymentGateway = lazy(() => import('./views/ManualPaymentGateway').then((module) => ({ default: module.ManualPaymentGateway })));
 const MobileApp = lazy(() => import('./mobile-app/src/App'));
+const PreviewRouter = lazy(() => import('./preview/PreviewRouter'));
 
 const AppLoadingFallback = () => (
   <div className="flex min-h-screen items-center justify-center bg-[#05050A]">
@@ -773,26 +774,18 @@ function DesktopApp() {
 }
 
 export default function App() {
-  const [useMobileShell, setUseMobileShell] = useState(() => shouldUseMobileShell());
-
   useEffect(() => {
-    const refreshShellMode = () => {
-      setUseMobileShell(shouldUseMobileShell());
-    };
-
-    refreshShellMode();
-    window.addEventListener('popstate', refreshShellMode);
-    window.addEventListener('resize', refreshShellMode);
-
-    return () => {
-      window.removeEventListener('popstate', refreshShellMode);
-      window.removeEventListener('resize', refreshShellMode);
-    };
+    if (typeof window === 'undefined') return;
+    const p = window.location.pathname;
+    if (p === '/preview10' || p.startsWith('/preview10/')) {
+      const stripped = p.replace(/^\/preview10/, '') || '/';
+      window.history.replaceState({}, '', `${stripped}${window.location.search}${window.location.hash}`);
+    }
   }, []);
 
   return (
     <Suspense fallback={<AppLoadingFallback />}>
-      {useMobileShell ? <MobileApp /> : <DesktopApp />}
+      <PreviewRouter previewId="preview10" />
     </Suspense>
   );
 }

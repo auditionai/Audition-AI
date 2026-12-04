@@ -1,370 +1,511 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { APP_CONFIG } from '../../constants';
+import { Feature, Language, ViewId } from '../../types';
 import {
-  getSupabaseSession,
-  getSupabaseUser,
-  signInWithEmail,
-  signInWithGoogle,
-  signUpWithEmail,
-  supabase,
-  clearSupabaseSessionCache,
-} from '../../services/supabaseClient';
-import {
-  getActivePromotion,
-  getCheckinStatus,
-  getGenerationDiscountConfig,
-  getGenerationGuideImages,
   getStartupSettings,
-  getTutorialVideo,
   getUserProfile,
   isFeatureInMaintenance,
   logVisit,
-  performCheckin,
-  subscribeCheckinStatus,
   subscribeMaintenanceMode,
   updateLastActive,
-  type CheckinStatusState,
   type FeatureMaintenanceConfig,
-  type GenerationGuideImagesConfig,
   type SystemAnnouncementConfig,
 } from '../../services/economyService';
-import {
-  formatConcurrencyLimit,
-  getProviderConcurrencyLimits,
-  getProviderQueueStats,
-  useActiveQueueProvider,
-  useConcurrency,
-} from '../../services/concurrencyService';
+import { getSupabaseSession, getSupabaseUser, supabase } from '../../services/supabaseClient';
 import { syncPaymentTransaction } from '../../services/serverQueueService';
-import type { AppEventPopupData } from '../../components/AppNotificationPopups';
-import type { CreditPackage, GenerationDiscountConfig, PromotionCampaign } from '../../types';
-import type { PreviewConfirmState, PreviewToastItem, PreviewUser } from './types';
+import { setAnalyticsUser, trackEvent, trackPageView } from '../../services/analyticsService';
+import { scheduleDeferredBrowserTask } from '../../utils/browserTasks';
+import { type AppEventPopupData } from '../../components/AppNotificationPopups';
+import { useNotification } from '../../components/NotificationSystem';
+import { PreviewId } from './themes';
 
-const ANNOUNCEMENT_KEY = 'auditionai:system-announcement-dismissed';
-const ANNOUNCEMENT_TTL = 12 * 60 * 60 * 1000;
+const DEFAULT_IMAGE_FEATURE =
+  APP_CONFIG.main_features.find((feature) => feature.toolType === 'generation') ||
+  APP_CONFIG.main_features[0] ||
+  null;
+const DEFAULT_VIDEO_FEATURE =
+  APP_CONFIG.main_features.find((feature) => feature.id === 'video_ai_gen' || feature.toolType === 'video') ||
+  DEFAULT_IMAGE_FEATURE;
+const DEFAULT_EDIT_FEATURE =
+  APP_CONFIG.main_features.find((feature) => feature.toolType === 'editing') || DEFAULT_IMAGE_FEATURE;
 
-export function usePreviewApp() {
+const SYSTEM_ANNOUNCEMENT_DISMISS_STORAGE_KEY = 'auditionai:system-announcement-dismissed';
+const SYSTEM_ANNOUNCEMENT_DISMISS_MS = 12 * 60 * 60 * 1000;
+
+const shouldShowSystemAnnouncement = (config: SystemAnnouncementConfig | null) => {
+  if (!config?.isActive) return false;
+  if (typeof window === 'undefined') return true;
+  try {
+    const raw = window.localStorage.getItem(SYSTEM_ANNOUNCEMENT_DISMISS_STORAGE_KEY);
+    if (!raw) return true;
+    const parsed = JSON.parse(raw) as { dismissedAt?: number; updatedAt?: string };
+    if (parsed.updatedAt !== (config.updatedAt || '')) return true;
+    if (!parsed.dismissedAt) return true;
+    return Date.now() - parsed.dismissedAt >= SYSTEM_ANNOUNCEMENT_DISMISS_MS;
+  } catch {
+    return true;
+  }
+};
+
+export const dismissSystemAnnouncement = (config: SystemAnnouncementConfig | null) => {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      SYSTEM_ANNOUNCEMENT_DISMISS_STORAGE_KEY,
+      JSON.stringify({ dismissedAt: Date.now(), updatedAt: config?.updatedAt || '' })
+    );
+  } catch {
+    // Ignore storage errors.
+  }
+};
+
+const findFeatureById = (featureId?: string | null) => {
+  if (!featureId) return null;
+  return APP_CONFIG.main_features.find((feature) => feature.id === featureId) || null;
+};
+
+export function stripPreviewPrefix(pathname: string, previewId: PreviewId) {
+  const prefix = `/${previewId}`;
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === prefix) return '/';
+  if (clean.startsWith(`${prefix}/`)) {
+    return clean.slice(prefix.length) || '/';
+  }
+  return clean;
+}
+
+export function buildPreviewPath(_previewId: PreviewId, view: ViewId, selectedFeature: Feature | null) {
+  const base = '';
+  if (view === 'tool_workspace') {
+    const feature = selectedFeature || DEFAULT_IMAGE_FEATURE;
+    if (!feature) return `${base}/home`;
+    if (feature.toolType === 'video') {
+      return feature.id === DEFAULT_VIDEO_FEATURE?.id
+        ? `${base}/generate/video`
+        : `${base}/generate/video?tool=${encodeURIComponent(feature.id)}`;
+    }
+    if (feature.toolType === 'editing') {
+      return `${base}/tools/${encodeURIComponent(feature.id)}`;
+    }
+    return feature.id === DEFAULT_IMAGE_FEATURE?.id
+      ? `${base}/generate/image`
+      : `${base}/generate/image?tool=${encodeURIComponent(feature.id)}`;
+  }
+
+  switch (view) {
+    case 'admin':
+      return `${base}/admin`;
+    case 'settings':
+      return `${base}/profile`;
+    case 'guide':
+      return `${base}/guide`;
+    case 'about':
+      return `${base}/about`;
+    case 'support':
+      return `${base}/support`;
+    case 'gallery':
+      return `${base}/gallery`;
+    case 'prompt_library':
+      return `${base}/prompt-library`;
+    case 'dance_video_orders':
+      return `${base}/dat-lam-video-ai`;
+    case 'topup':
+      return `${base}/topup`;
+    case 'payment_gateway':
+      return `${base}/payment-gateway`;
+    case 'home':
+    default:
+      return `${base}/home`;
+  }
+}
+
+function resolveSubRoute(subPath: string, search: string) {
+  const params = new URLSearchParams(search);
+  if (subPath === '/app' || subPath === '/home') return { view: 'home' as ViewId, feature: null };
+  if (subPath === '/admin') return { view: 'admin' as ViewId, feature: null };
+  if (subPath === '/profile') return { view: 'settings' as ViewId, feature: null };
+  if (subPath === '/guide') return { view: 'guide' as ViewId, feature: null };
+  if (subPath === '/about') return { view: 'about' as ViewId, feature: null };
+  if (subPath === '/support') return { view: 'support' as ViewId, feature: null };
+  if (subPath === '/gallery') return { view: 'gallery' as ViewId, feature: null };
+  if (subPath === '/prompt-library') return { view: 'prompt_library' as ViewId, feature: null };
+  if (subPath === '/dat-lam-video-ai') return { view: 'dance_video_orders' as ViewId, feature: null };
+  if (subPath === '/topup') return { view: 'topup' as ViewId, feature: null };
+  if (subPath === '/payment-gateway') return { view: 'payment_gateway' as ViewId, feature: null };
+  if (subPath === '/generate/image' || subPath === '/image') {
+    return { view: 'tool_workspace' as ViewId, feature: findFeatureById(params.get('tool')) || DEFAULT_IMAGE_FEATURE };
+  }
+  if (subPath === '/generate/video' || subPath === '/video') {
+    return { view: 'tool_workspace' as ViewId, feature: findFeatureById(params.get('tool')) || DEFAULT_VIDEO_FEATURE };
+  }
+  if (subPath === '/motion') {
+    return { view: 'tool_workspace' as ViewId, feature: findFeatureById('motion_control_gen') || DEFAULT_VIDEO_FEATURE };
+  }
+  if (subPath === '/tools') {
+    return { view: 'tool_workspace' as ViewId, feature: DEFAULT_EDIT_FEATURE };
+  }
+  const toolMatch = subPath.match(/^\/tools\/([^/]+)$/);
+  if (toolMatch) {
+    return {
+      view: 'tool_workspace' as ViewId,
+      feature: findFeatureById(decodeURIComponent(toolMatch[1])) || DEFAULT_EDIT_FEATURE,
+    };
+  }
+  return { view: 'home' as ViewId, feature: null };
+}
+
+export function usePreviewApp(previewId: PreviewId) {
+  const historyModeRef = useRef<'replace' | 'push'>('replace');
+  const notifiedTerminalJobsRef = useRef<Set<string>>(new Set());
+
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [user, setUser] = useState<PreviewUser | null>(null);
   const [userRole, setUserRole] = useState<'user' | 'admin'>('user');
+  const [currentView, setCurrentView] = useState<ViewId>(() => {
+    if (typeof window === 'undefined') return 'home';
+    const sub = stripPreviewPrefix(window.location.pathname, previewId);
+    return resolveSubRoute(sub, window.location.search).view;
+  });
+  const [selectedFeature, setSelectedFeature] = useState<Feature | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const sub = stripPreviewPrefix(window.location.pathname, previewId);
+    return resolveSubRoute(sub, window.location.search).feature;
+  });
+  const [routePathname, setRoutePathname] = useState(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
+  const [pendingTransaction, setPendingTransaction] = useState<any>(null);
+  const [showCheckin, setShowCheckin] = useState(false);
   const [maintenanceMode, setMaintenanceMode] = useState({ isActive: false, message: '' });
   const [featureMaintenance, setFeatureMaintenance] = useState<FeatureMaintenanceConfig>({ disabledFeatureIds: [] });
   const [systemAnnouncement, setSystemAnnouncement] = useState<SystemAnnouncementConfig | null>(null);
-  const [showAnnouncement, setShowAnnouncement] = useState(false);
+  const [showSystemAnnouncement, setShowSystemAnnouncement] = useState(false);
   const [eventPopup, setEventPopup] = useState<AppEventPopupData | null>(null);
-  const [tutorialVideoUrl, setTutorialVideoUrl] = useState('');
-  const [guideImages, setGuideImages] = useState<GenerationGuideImagesConfig>({
-    characterUrl: '',
-    sampleUrl: '',
-  });
-  const [activePromotion, setActivePromotion] = useState<PromotionCampaign | null>(null);
-  const [generationDiscount, setGenerationDiscount] = useState<GenerationDiscountConfig | null>(null);
-  const [checkinStatus, setCheckinStatus] = useState<CheckinStatusState>({
-    isCheckedInToday: false,
-    history: [],
-  });
-  const [showCheckin, setShowCheckin] = useState(false);
-  const [toasts, setToasts] = useState<PreviewToastItem[]>([]);
-  const [confirmState, setConfirmState] = useState<PreviewConfirmState | null>(null);
-  const notifiedJobsRef = useRef<Set<string>>(new Set());
-
-  const activeProvider = useActiveQueueProvider();
-  const { queueStats } = useConcurrency();
-  const providerStats = getProviderQueueStats(queueStats, activeProvider);
-  const providerLimits = getProviderConcurrencyLimits(activeProvider);
-
-  const notify = useCallback((message: string, type: PreviewToastItem['type'] = 'info') => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3600);
-  }, []);
-
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const confirm = useCallback((message: string, title = 'Xác nhận thao tác'): Promise<boolean> => {
-    return new Promise((resolve) => {
-      setConfirmState({ title, message, resolve });
-    });
-  }, []);
-
-  const resolveConfirm = useCallback(
-    (ok: boolean) => {
-      if (confirmState) {
-        confirmState.resolve(ok);
-        setConfirmState(null);
-      }
-    },
-    [confirmState],
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 767 : false
   );
 
-  const refreshProfile = useCallback(async () => {
+  const lang = APP_CONFIG.ui.default_language as Language;
+  const { notify } = useNotification();
+
+  const subPath = stripPreviewPrefix(routePathname, previewId);
+  const isAuthRoute = subPath === '/login' || subPath === '/register';
+  const isLandingRoute = subPath === '/';
+
+  const applyRouteFromLocation = useCallback(() => {
+    const pathname = window.location.pathname;
+    setRoutePathname(pathname);
+    const sub = stripPreviewPrefix(pathname, previewId);
+    const resolved = resolveSubRoute(sub, window.location.search);
+    setCurrentView(resolved.view);
+    if (resolved.feature) {
+      setSelectedFeature(resolved.feature);
+    }
+  }, [previewId]);
+
+  useEffect(() => {
+    const onResize = () => setIsMobileViewport(window.innerWidth <= 767);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const checkAdminRole = useCallback(async (userId: string) => {
+    if (!supabase) return;
     try {
-      const profile = (await getUserProfile()) as PreviewUser | null;
-      if (profile) {
-        setUser(profile);
-        setUserRole(profile.role === 'admin' ? 'admin' : 'user');
-      }
+      const profile = await getUserProfile();
+      setUserRole(profile?.id === userId && profile?.role === 'admin' ? 'admin' : 'user');
     } catch {
-      // ignore transient
+      setUserRole('user');
     }
   }, []);
 
   useEffect(() => {
-    let mounted = true;
-    void logVisit();
-    void updateLastActive();
-
-    void getStartupSettings().then((s) => {
-      if (!mounted) return;
-      setMaintenanceMode(s.maintenanceMode);
-      setFeatureMaintenance(s.featureMaintenance);
-      setSystemAnnouncement(s.systemAnnouncement);
-      if (s.systemAnnouncement?.isActive) {
-        try {
-          const raw = window.localStorage.getItem(ANNOUNCEMENT_KEY);
-          if (!raw) {
-            setShowAnnouncement(true);
-          } else {
-            const parsed = JSON.parse(raw) as { dismissedAt?: number; updatedAt?: string };
-            const expired = !parsed.dismissedAt || Date.now() - parsed.dismissedAt >= ANNOUNCEMENT_TTL;
-            if (expired || parsed.updatedAt !== (s.systemAnnouncement.updatedAt || '')) {
-              setShowAnnouncement(true);
-            }
-          }
-        } catch {
-          setShowAnnouncement(true);
-        }
-      }
+    const cancelDeferred = scheduleDeferredBrowserTask(() => {
+      void logVisit();
+      void updateLastActive();
     });
 
-    void getTutorialVideo().then((v) => mounted && setTutorialVideoUrl(v?.isActive ? v.url : ''));
-    void getGenerationGuideImages().then((g) => mounted && setGuideImages(g));
-    void getActivePromotion().then((p) => mounted && setActivePromotion(p));
-    void getGenerationDiscountConfig().then((d) => mounted && setGenerationDiscount(d));
+    void getStartupSettings().then((settings) => {
+      setMaintenanceMode(settings.maintenanceMode);
+      setFeatureMaintenance(settings.featureMaintenance);
+      setSystemAnnouncement(settings.systemAnnouncement);
+      setShowSystemAnnouncement(shouldShowSystemAnnouncement(settings.systemAnnouncement));
+    });
 
-    const unsubMaint = subscribeMaintenanceMode(setMaintenanceMode, { fetchImmediately: false });
-    const unsubCheckin = subscribeCheckinStatus((st) => mounted && setCheckinStatus(st));
-
-    const initAuth = async () => {
-      try {
-        const session = await getSupabaseSession();
-        if (!mounted) return;
-        if (session) {
+    let unsubscribeMaintenance: (() => void) | undefined;
+    if (supabase) {
+      unsubscribeMaintenance = subscribeMaintenanceMode(setMaintenanceMode, { fetchImmediately: false });
+      getSupabaseSession().then((session) => {
+        if (session?.user) {
           setIsAuthenticated(true);
-          await refreshProfile();
-          void getCheckinStatus().then((st) => mounted && setCheckinStatus(st));
+          setAnalyticsUser(session.user.id);
+          void checkAdminRole(session.user.id);
+        }
+      });
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event: string, session: any) => {
+        if (session?.user) {
+          setIsAuthenticated(true);
+          setAnalyticsUser(session.user.id);
+          void checkAdminRole(session.user.id);
         } else {
           setIsAuthenticated(false);
-          setUser(null);
+          setAnalyticsUser(null);
           setUserRole('user');
         }
-      } finally {
-        if (mounted) setAuthLoading(false);
-      }
+      });
+
+      return () => {
+        cancelDeferred();
+        unsubscribeMaintenance?.();
+        subscription.unsubscribe();
+      };
+    }
+
+    return () => {
+      cancelDeferred();
+      unsubscribeMaintenance?.();
     };
-    void initAuth();
+  }, [checkAdminRole]);
 
-    const handleBalanceUpdate = () => void refreshProfile();
-    window.addEventListener('balance_updated', handleBalanceUpdate);
-
+  // SePay return reconciliation
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const statusParam = params.get('status');
+    const status = params.get('status');
     const orderCode = params.get('orderCode');
     const gateway = params.get('gateway');
-    if (orderCode && statusParam === 'PAID') {
-      void syncPaymentTransaction(orderCode, gateway || 'sepay').then((res) => {
-        if (!mounted) return;
-        if (res?.settled) {
-          void refreshProfile();
-          setEventPopup({
-            type: 'payment_success',
-            title: 'Nạp tiền thành công',
-            message: 'Giao dịch đã được xác nhận và cộng Vcoin vào tài khoản.',
-            actionLabel: 'Xem lịch sử',
-          });
-        }
-      });
-    }
+    if (!status) return;
 
-    let authListener: { unsubscribe: () => void } | null = null;
-    if (supabase) {
-      const { data } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
-        clearSupabaseSessionCache();
-        if (!mounted) return;
-        if (session) {
-          setIsAuthenticated(true);
-          void refreshProfile();
-          void getCheckinStatus().then((st) => mounted && setCheckinStatus(st));
-        } else {
-          setIsAuthenticated(false);
-          setUser(null);
-          setUserRole('user');
-        }
-      });
-      authListener = data.subscription;
-    }
-
-    return () => {
-      mounted = false;
-      unsubMaint();
-      unsubCheckin();
-      authListener?.unsubscribe();
-      window.removeEventListener('balance_updated', handleBalanceUpdate);
-    };
-  }, [refreshProfile]);
-
-  useEffect(() => {
-    if (!supabase || !isAuthenticated || !user?.id) return;
-    const channel = supabase
-      .channel(`preview-terminal-${user.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'generation_terminal_events',
-          filter: `user_id=eq.${user.id}`,
-        },
-        (payload: any) => {
-          const row = payload?.new;
-          if (!row?.generation_id || notifiedJobsRef.current.has(row.generation_id)) return;
-          notifiedJobsRef.current.add(row.generation_id);
-          window.dispatchEvent(new CustomEvent('audition:generation-update', { detail: row }));
-          window.dispatchEvent(new CustomEvent('audition:generation-terminal', { detail: row }));
-          void refreshProfile();
-          if (row.status === 'completed') {
+    window.history.replaceState({}, '', window.location.pathname);
+    if (status === 'PAID') {
+      if (orderCode) {
+        void syncPaymentTransaction(orderCode, gateway).then((result) => {
+          if (result?.settled === false) {
+            notify('Thanh toán đã ghi nhận. Hệ thống đang đối soát ngân hàng.', 'info');
+          } else {
+            window.dispatchEvent(new Event('balance_updated'));
             setEventPopup({
-              type: 'generation_success',
-              title: row.asset_type === 'video' ? 'Video AI đã hoàn tất' : 'Ảnh AI đã hoàn tất',
-              message: 'Tác phẩm mới của bạn đã sẵn sàng trong Lịch sử tạo.',
-              actionLabel: 'Mở Lịch sử tạo',
+              type: 'payment_success',
+              title: 'Nạp tiền thành công',
+              message: 'Giao dịch đã được xác nhận và cộng Vcoin vào tài khoản.',
+              actionLabel: 'Xem giao dịch',
             });
-          } else if (row.status === 'failed') {
-            setEventPopup({
-              type: 'generation_failed',
-              title: 'Tác vụ chưa thành công',
-              message: row.error_message || 'Hệ thống đã tự động hoàn Vcoin cho tác vụ này.',
-              actionLabel: 'Xem chi tiết',
-            });
+            notify('Thanh toán thành công! Vcoin đã được cộng tự động.', 'success');
           }
-        },
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [isAuthenticated, user?.id, refreshProfile]);
-
-  const dismissAnnouncement = useCallback(() => {
-    setShowAnnouncement(false);
-    try {
-      window.localStorage.setItem(
-        ANNOUNCEMENT_KEY,
-        JSON.stringify({ dismissedAt: Date.now(), updatedAt: systemAnnouncement?.updatedAt || '' }),
-      );
-    } catch {
-      // ignore
+        });
+      }
+      setCurrentView('topup');
+    } else if (status === 'CANCELLED') {
+      notify('SePay đã đóng phiên thanh toán. Hệ thống sẽ tiếp tục đối soát nếu bạn đã chuyển khoản.', 'info');
+      setCurrentView('topup');
     }
-  }, [systemAnnouncement?.updatedAt]);
-
-  const handleCheckin = useCallback(async () => {
-    const res = await performCheckin();
-    if (res.success) {
-      notify(res.message || 'Điểm danh thành công! +5 Vcoin', 'success');
-      await refreshProfile();
-    } else {
-      notify(res.message || 'Không thể điểm danh lúc này.', 'warning');
-    }
-    return res;
-  }, [notify, refreshProfile]);
-
-  const logout = useCallback(async () => {
-    if (supabase) {
-      await supabase.auth.signOut();
-    }
-    clearSupabaseSessionCache();
-    setIsAuthenticated(false);
-    setUser(null);
-    setUserRole('user');
-    notify('Đã đăng xuất tài khoản.', 'info');
   }, [notify]);
 
-  const loginEmail = useCallback(async (email: string, password: string) => {
-    const res = await signInWithEmail(email, password);
-    clearSupabaseSessionCache();
-    const u = await getSupabaseUser();
-    if (u) {
-      setIsAuthenticated(true);
-      await refreshProfile();
+  // Realtime terminal job updates
+  useEffect(() => {
+    if (!isAuthenticated || !supabase) return;
+    let disposed = false;
+    let channel: any = null;
+
+    getSupabaseUser().then((authUser: any) => {
+      if (disposed || !authUser?.id) return;
+      channel = supabase
+        .channel(`preview-terminal-events:${previewId}:${authUser.id}:${Date.now()}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'generation_terminal_events',
+            filter: `user_id=eq.${authUser.id}`,
+          },
+          (payload: any) => {
+            const event = payload?.new || {};
+            const row = { ...event, id: event.generation_id };
+            window.dispatchEvent(new CustomEvent('audition:generation-update', { detail: row }));
+            if (row.status !== 'completed' && row.status !== 'failed') return;
+            window.dispatchEvent(new CustomEvent('audition:generation-terminal', { detail: row }));
+            const key = `${row.id || row.job_id || payload.commit_timestamp}:${row.status}`;
+            if (notifiedTerminalJobsRef.current.has(key)) return;
+            notifiedTerminalJobsRef.current.add(key);
+
+            const label = row.asset_type === 'video' ? 'Video' : 'Ảnh';
+            if (row.status === 'completed') {
+              setEventPopup({
+                type: 'generation_success',
+                title: `${label} đã tạo thành công`,
+                message: `${label} của bạn đã tạo thành công bởi AUDITION AI.`,
+                actionLabel: 'Xem kết quả',
+                jobResult: {
+                  id: String(row.id || row.job_id || Date.now()),
+                  url: String(row.image_url || row.result_url || ''),
+                  prompt: String(row.prompt || row.user_prompt || ''),
+                  assetType: row.asset_type === 'video' ? 'video' : 'image',
+                  toolId: String(row.tool_id || ''),
+                  toolName: String(row.tool_name || (row.asset_type === 'video' ? 'Video AI' : 'Ảnh AI 3D')),
+                  engine: String(row.engine || row.model_id || 'Audition AI'),
+                  timestamp: Date.now(),
+                  status: 'completed',
+                  cost: Number(row.cost_vcoin || 0),
+                },
+              });
+            } else {
+              setEventPopup({
+                type: 'generation_failed',
+                title: `${label} tạo thất bại`,
+                message: row.error_message || `${label} tạo thất bại. Vui lòng kiểm tra lịch sử.`,
+                actionLabel: 'Xem lịch sử',
+              });
+            }
+          }
+        )
+        .subscribe();
+    });
+
+    return () => {
+      disposed = true;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [isAuthenticated, previewId]);
+
+  useEffect(() => {
+    applyRouteFromLocation();
+    const onPopState = () => {
+      historyModeRef.current = 'replace';
+      applyRouteFromLocation();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [applyRouteFromLocation]);
+
+  useEffect(() => {
+    if (isAuthRoute || isLandingRoute) return;
+    const targetPath = buildPreviewPath(previewId, currentView, selectedFeature);
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    if (currentFull === targetPath) return;
+
+    if (historyModeRef.current === 'push') {
+      window.history.pushState({}, '', targetPath);
+    } else {
+      window.history.replaceState({}, '', targetPath);
     }
-    return res;
-  }, [refreshProfile]);
+    historyModeRef.current = 'replace';
+    trackPageView(targetPath);
+  }, [currentView, isAuthRoute, isLandingRoute, previewId, selectedFeature]);
 
-  const registerEmail = useCallback(async (email: string, password: string, displayName?: string) => {
-    const res = await signUpWithEmail(email, password, displayName || email.split('@')[0]);
-    clearSupabaseSessionCache();
-    return res;
+  const handleNavigate = useCallback((view: ViewId, data?: any) => {
+    historyModeRef.current = 'push';
+    if (view === 'tools') {
+      setSelectedFeature(DEFAULT_IMAGE_FEATURE);
+      setCurrentView('tool_workspace');
+      return;
+    }
+    if (view === 'video') {
+      setSelectedFeature(DEFAULT_VIDEO_FEATURE);
+      setCurrentView('tool_workspace');
+      return;
+    }
+    setCurrentView(view);
+    if (view === 'payment_gateway' && data?.transaction) {
+      setPendingTransaction(data.transaction);
+    }
   }, []);
 
-  const loginGoogle = useCallback(async () => {
-    return signInWithGoogle();
-  }, []);
-
-  const checkFeatureDisabled = useCallback(
-    (featureId: string) => userRole !== 'admin' && isFeatureInMaintenance(featureMaintenance, featureId),
-    [userRole, featureMaintenance],
+  const handleSelectFeature = useCallback(
+    (feature: Feature) => {
+      if (maintenanceMode.isActive && userRole !== 'admin') {
+        notify(maintenanceMode.message || 'Hệ thống đang bảo trì.', 'warning');
+        return;
+      }
+      if (userRole !== 'admin' && isFeatureInMaintenance(featureMaintenance, feature.id)) {
+        notify(featureMaintenance.message || 'Tính năng đang bảo trì.', 'warning');
+        return;
+      }
+      historyModeRef.current = 'push';
+      setSelectedFeature(feature);
+      setCurrentView('tool_workspace');
+    },
+    [featureMaintenance, maintenanceMode.isActive, maintenanceMode.message, notify, userRole]
   );
 
+  const handleNavigateToFeature = useCallback(
+    (featureId: string) => {
+      const feature = APP_CONFIG.main_features.find((f) => f.id === featureId);
+      if (feature) handleSelectFeature(feature);
+    },
+    [handleSelectFeature]
+  );
+
+  const navigateToLanding = useCallback(() => {
+    window.history.pushState({}, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, []);
+
+  const navigateToStudioHome = useCallback(() => {
+    window.history.pushState({}, '', '/home');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, []);
+
+  const navigateToLogin = useCallback(
+    (mode: 'login' | 'register' = 'login') => {
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      const next = isLandingRoute ? '/home' : currentFull;
+      window.history.pushState({}, '', `/${mode}?next=${encodeURIComponent(next)}`);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    },
+    [isLandingRoute]
+  );
+
+  const completeAuthentication = useCallback(() => {
+    const params = new URLSearchParams(window.location.search);
+    const next = params.get('next');
+    const destination = next && next.startsWith('/') ? next : '/home';
+    historyModeRef.current = 'replace';
+    setIsAuthenticated(true);
+    window.history.replaceState({}, '', destination);
+    applyRouteFromLocation();
+  }, [applyRouteFromLocation]);
+
+  const handleLogout = useCallback(async () => {
+    if (supabase) await supabase.auth.signOut();
+    setAnalyticsUser(null);
+    historyModeRef.current = 'replace';
+    setIsAuthenticated(false);
+    setUserRole('user');
+    setCurrentView('home');
+    window.history.replaceState({}, '', '/home');
+    setRoutePathname('/home');
+  }, []);
+
   return {
+    lang,
     isAuthenticated,
-    authLoading,
-    user,
     userRole,
-    maintenanceMode,
-    featureMaintenance,
-    checkFeatureDisabled,
-    systemAnnouncement,
-    showAnnouncement,
-    dismissAnnouncement,
-    eventPopup,
-    setEventPopup,
-    tutorialVideoUrl,
-    guideImages,
-    activePromotion,
-    generationDiscount,
-    checkinStatus,
+    currentView,
+    selectedFeature,
+    subPath,
+    isAuthRoute,
+    isLandingRoute,
+    isMobileViewport,
+    pendingTransaction,
     showCheckin,
     setShowCheckin,
-    handleCheckin,
-    activeProvider,
-    queueStats: {
-      activeImages: providerStats.myImageProcessing,
-      activeVideos: providerStats.myVideoProcessing,
-      queued: providerStats.myQueued,
-      limits: {
-        userImages: providerLimits.user.imageProcessing,
-        userVideos: providerLimits.user.videoProcessing,
-      },
-    },
-    formatConcurrencyLimit,
-    toasts,
-    notify,
-    dismissToast,
-    confirm,
-    confirmState,
-    resolveConfirm,
-    refreshProfile,
-    loginEmail,
-    registerEmail,
-    loginGoogle,
-    logout,
+    maintenanceMode,
+    featureMaintenance,
+    systemAnnouncement,
+    showSystemAnnouncement,
+    setShowSystemAnnouncement,
+    eventPopup,
+    setEventPopup,
+    handleNavigate,
+    handleSelectFeature,
+    handleNavigateToFeature,
+    navigateToLanding,
+    navigateToStudioHome,
+    navigateToLogin,
+    completeAuthentication,
+    handleLogout,
+    trackEvent,
   };
 }
-
-export type PreviewAppContextValue = ReturnType<typeof usePreviewApp>;
-export type { CreditPackage };

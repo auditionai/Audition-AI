@@ -260,8 +260,12 @@ const mergeImageVersions = (cloudImage: GeneratedImage, localImage: GeneratedIma
   };
 };
 
+const UUID_LIKE_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const STALE_LOCAL_PENDING_TTL_MS = 2 * 60 * 1000;
+
 const mergeCloudAndLocalImages = (cloudImages: GeneratedImage[], localImages: GeneratedImage[]): GeneratedImage[] => {
   const merged = new Map<string, GeneratedImage>();
+  const now = Date.now();
 
   for (const image of cloudImages) {
     merged.set(image.id, image);
@@ -270,6 +274,12 @@ const mergeCloudAndLocalImages = (cloudImages: GeneratedImage[], localImages: Ge
   for (const localImage of localImages) {
     const existing = merged.get(localImage.id);
     if (!existing) {
+      // Drop phantom/lagged local-only pending jobs (e.g. legacy `img-*` temp IDs or >2m stale entries)
+      // when they do not exist in the authoritative cloud list.
+      const isPendingWithoutUrl = !isTerminalStatus(localImage.status) && !localImage.url;
+      if (isPendingWithoutUrl && (!UUID_LIKE_PATTERN.test(localImage.id) || now - getVersionTimestamp(localImage) > STALE_LOCAL_PENDING_TTL_MS)) {
+        continue;
+      }
       merged.set(localImage.id, localImage);
       continue;
     }
@@ -1247,6 +1257,8 @@ export const getUserImagesFromStorage = async (userId: string, limit = 80): Prom
 
 
 export const deleteImageFromStorage = async (id: string, _targetUserId?: string, _imageUrl?: string): Promise<void> => {
+  galleryFetchCache = null;
+
   const authHeader = await getSessionAuthHeader();
   const response = await fetch('/api/storage-delete', {
     method: 'POST',
@@ -1257,7 +1269,8 @@ export const deleteImageFromStorage = async (id: string, _targetUserId?: string,
     body: JSON.stringify({ imageId: id }),
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok && response.status !== 404) {
+  const isIgnorableLocalIdError = !UUID_LIKE_PATTERN.test(id) && (response.status === 400 || response.status === 404);
+  if (!response.ok && response.status !== 404 && !isIgnorableLocalIdError) {
     throw new Error(payload?.error || 'Không thể xóa tác phẩm.');
   }
 

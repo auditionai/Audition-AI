@@ -526,7 +526,7 @@ const resolveServerCostVcoin = async (
     && (appliesTo === 'all' || appliesTo === (queueKind === 'image_generate' ? 'image' : 'video'))
     && Date.parse(String(discount.startTime || '')) <= Date.now()
     && Date.parse(String(discount.endTime || '')) > Date.now();
-  const costVcoin = activeDiscount ? Math.max(1, Math.ceil(originalCostVcoin * (100 - discountPercent) / 100)) : originalCostVcoin;
+  const costVcoin = activeDiscount ? Math.max(1, Math.floor(originalCostVcoin * (100 - discountPercent) / 100)) : originalCostVcoin;
 
   if (!Number.isFinite(costVcoin) || costVcoin <= 0) {
     throw new Error('INVALID_SERVER_PRICE');

@@ -21,7 +21,7 @@ export function GenerationDiscountPrice({ originalCost, assetType, compact = fal
   useEffect(() => { void getGenerationDiscountConfig().then(setConfig); }, []);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
   const active = config && activeFor(config, assetType, now);
-  const price = active ? Math.max(1, Math.ceil(originalCost * (100 - config.discountPercent) / 100)) : originalCost;
+  const price = active ? Math.max(1, Math.floor(originalCost * (100 - config.discountPercent) / 100)) : originalCost;
   if (!active) return <span className="inline-flex items-center gap-1 font-black text-amber-500">{originalCost} <Gem size={15} /></span>;
   if (compact) return <span className="generation-offer-compact"><s>{originalCost}</s><b>{price}</b><i>-{config.discountPercent}%</i></span>;
   const left = countdown(Date.parse(config.endTime) - now);

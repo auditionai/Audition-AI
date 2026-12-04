@@ -3331,7 +3331,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                               TRANG QUẢN TRỊ AUDITION 3D
                           </h1>
                           <span className="neu-inset-sm px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold text-[#00F2FE]">
-                              v42.0 PRO
+                              2027 PRO
                           </span>
                       </div>
                       <p className="text-[10px] text-slate-700 dark:text-slate-400 font-semibold dark:text-slate-700 dark:text-slate-300 font-semibold font-mono tracking-widest mt-0.5">

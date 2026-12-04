@@ -1,25 +1,44 @@
-import type { PreviewPageKey } from './types';
+import { Feature, ViewId } from '../../types';
+import { PvIconName } from './PreviewIcons';
 
 export interface PreviewNavItem {
-  key: PreviewPageKey;
+  id: ViewId;
   label: string;
   shortLabel: string;
   code: string;
-  iconName: 'Home' | 'Image' | 'Video' | 'Music' | 'BookOpen' | 'Coins' | 'History' | 'User' | 'Shield';
-  adminOnly?: boolean;
+  icon: PvIconName;
   badge?: string;
+  adminOnly?: boolean;
 }
 
-export const PREVIEW_NAV_ITEMS: PreviewNavItem[] = [
-  { key: 'home', label: 'Trang chủ', shortLabel: 'Home', code: '01', iconName: 'Home' },
-  { key: 'image', label: 'Tạo Ảnh AI', shortLabel: 'Ảnh AI', code: '02', iconName: 'Image', badge: 'HOT' },
-  { key: 'video', label: 'Tạo Video AI', shortLabel: 'Video', code: '03', iconName: 'Video' },
-  { key: 'dance_orders', label: 'Đặt Làm Video', shortLabel: 'Đặt Video', code: '04', iconName: 'Music' },
-  { key: 'prompt_library', label: 'Thư Viện Prompt', shortLabel: 'Mẫu HOT', code: '05', iconName: 'BookOpen', badge: 'HOT' },
-  { key: 'topup', label: 'Nạp Vcoin', shortLabel: 'Nạp tiền', code: '06', iconName: 'Coins' },
-  { key: 'gallery', label: 'Lịch Sử Tạo', shortLabel: 'Lịch sử', code: '07', iconName: 'History' },
-  { key: 'profile', label: 'Tài Khoản', shortLabel: 'Tài khoản', code: '08', iconName: 'User' },
-  { key: 'admin', label: 'Quản Trị Admin', shortLabel: 'Admin', code: '09', iconName: 'Shield', adminOnly: true },
+export const PRIMARY_NAV: PreviewNavItem[] = [
+  { id: 'home', label: 'Trang Chủ', shortLabel: 'Home', code: '01', icon: 'home' },
+  { id: 'tools', label: 'Tạo Ảnh AI', shortLabel: 'Ảnh AI', code: '02', icon: 'image', badge: 'HOT' },
+  { id: 'video', label: 'Tạo Video AI', shortLabel: 'Video', code: '03', icon: 'video' },
+  { id: 'dance_video_orders', label: 'Đặt Làm Video', shortLabel: 'Đặt Dance', code: '04', icon: 'film' },
+  { id: 'prompt_library', label: 'Thư Viện Prompt', shortLabel: 'Prompt', code: '05', icon: 'book' },
+  { id: 'topup', label: 'Nạp Vcoin', shortLabel: 'Nạp VC', code: '06', icon: 'coins' },
+  { id: 'gallery', label: 'Lịch Sử Tạo', shortLabel: 'Lịch sử', code: '07', icon: 'layers' },
+  { id: 'admin', label: 'Quản Trị Admin', shortLabel: 'Admin', code: '08', icon: 'shield', adminOnly: true },
 ];
 
-export const MOBILE_DOCK_KEYS: PreviewPageKey[] = ['home', 'prompt_library', 'gallery', 'topup', 'profile'];
+export const SECONDARY_NAV: PreviewNavItem[] = [
+  { id: 'settings', label: 'Hồ sơ & Cài đặt', shortLabel: 'Hồ sơ', code: '09', icon: 'settings' },
+  { id: 'guide', label: 'Hướng dẫn', shortLabel: 'Guide', code: '10', icon: 'guide' },
+  { id: 'support', label: 'Hỗ trợ', shortLabel: 'Hỗ trợ', code: '11', icon: 'support' },
+  { id: 'about', label: 'Giới thiệu', shortLabel: 'About', code: '12', icon: 'about' },
+];
+
+export function isPreviewNavActive(
+  itemId: ViewId,
+  currentView: ViewId,
+  selectedFeature: Feature | null
+) {
+  if (itemId === 'tools') {
+    return currentView === 'tool_workspace' && selectedFeature?.toolType !== 'video';
+  }
+  if (itemId === 'video') {
+    return currentView === 'tool_workspace' && selectedFeature?.toolType === 'video';
+  }
+  return currentView === itemId;
+}

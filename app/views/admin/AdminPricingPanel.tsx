@@ -260,7 +260,7 @@ export const PricingPanel: React.FC = () => {
         models.set('gpt-image-2.5-sunburst', 'GPT · GPT Image 2.5 Sunburst');
         models.set('gpt-image-2.6-flare', 'GPT · GPT Image 2.6 Flare');
         models.set('gpt-image-2.6-sunburst', 'GPT · GPT Image 2.6 Sunburst');
-        models.set('nano-banana-2', 'GPTi2 · Nano Banana 2');
+        models.set('nano-banana-2.1', 'GPTi2 · Nano Banana 2.1');
         models.set('nano-banana-pro', 'GPTi2 · Nano Banana Pro');
       }
       if (route.key === 'video_generation') {
@@ -771,7 +771,7 @@ export const PricingPanel: React.FC = () => {
                     'gpt-image-2.5-sunburst',
                     'gpt-image-2.6-flare',
                     'gpt-image-2.6-sunburst',
-                    'nano-banana-2',
+                    'nano-banana-2.1',
                     'nano-banana-pro',
                   ].includes(model.id)
                 : liveRows.some((row) => row.modelId.trim().toLowerCase() === model.id)

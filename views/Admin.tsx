@@ -1080,7 +1080,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
   }, [gommoCatalog]);
 
   const isGpti2ModelId = (modelId: string) =>
-      ['image-gpt-2', 'gpt-image-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro'].includes(modelId.trim().toLowerCase());
+      ['image-gpt-2', 'gpt-image-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-pro'].includes(modelId.trim().toLowerCase());
 
   const allPricingRows = useMemo(() => {
       const union = new Map<string, TstPricingRow>();
@@ -1148,7 +1148,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
               models.set('gpt-image-2.5-sunburst', 'GPT · GPT Image 2.5 Sunburst');
               models.set('gpt-image-2.6-flare', 'GPT · GPT Image 2.6 Flare');
               models.set('gpt-image-2.6-sunburst', 'GPT · GPT Image 2.6 Sunburst');
-              models.set('nano-banana-2', 'GPTi2 · Nano Banana 2');
+              models.set('nano-banana-2.1', 'GPTi2 · Nano Banana 2.1');
               models.set('nano-banana-pro', 'GPTi2 · Nano Banana Pro');
           }
           if (route.key === 'video_generation') {
@@ -4799,7 +4799,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                const usesDefaultModels = !explicitModels;
                                const allowsAllModels = explicitModels?.includes('*') || (!explicitModels && !DEFAULT_ALLOWED_MODELS_BY_FEATURE[route.key]);
                                const providerModelOptions = modelOptions.filter((model) => effectiveProvider === 'gpti2'
-                                   ? ['gpt-image-2', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro'].includes(model.id)
+                                   ? ['gpt-image-2', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-pro'].includes(model.id)
                                    : effectiveProvider === 'tst'
                                    ? pricingRows.some((row) => row.modelId.trim().toLowerCase() === model.id)
                                    : gommoCatalog?.models.some((entry) =>
@@ -5002,7 +5002,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                       <div className="neu-card p-5 rounded-3xl border border-slate-300 dark:border-slate-800 shadow-xl p-4">
                           <div className="text-xs uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold font-bold">Cấu hình live</div>
                           <div className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{allPricingRows.length}</div>
-                          <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold mt-1">Bao gồm image, video, motion control, Grok và 3 tool Nano Banana 2.</div>
+                          <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold mt-1">Bao gồm image, video, motion control, Grok và 3 tool Nano Banana 2.1.</div>
                       </div>
                       <div className="neu-card p-5 rounded-3xl border border-slate-300 dark:border-slate-800 shadow-xl p-4">
                           <div className="text-xs uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold font-bold">Models</div>

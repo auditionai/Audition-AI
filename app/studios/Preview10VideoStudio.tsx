@@ -204,6 +204,31 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const keyframeInputRef = useRef<HTMLInputElement | null>(null);
   const motionVideoInputRef = useRef<HTMLInputElement | null>(null);
+  const promptInputRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const insertReferenceTag = useCallback((tag: string) => {
+    const el = promptInputRef.current;
+    if (!el) {
+      setPrompt((prev) => {
+        const trimmed = prev.trimEnd();
+        return trimmed ? `${trimmed} ${tag} ` : `${tag} `;
+      });
+      return;
+    }
+    const start = el.selectionStart ?? prompt.length;
+    const end = el.selectionEnd ?? prompt.length;
+    const before = prompt.slice(0, start);
+    const after = prompt.slice(end);
+    const needsLeadingSpace = before.length > 0 && !/\s$/.test(before);
+    const needsTrailingSpace = after.length === 0 || !/^\s/.test(after);
+    const inserted = `${needsLeadingSpace ? ' ' : ''}${tag}${needsTrailingSpace ? ' ' : ''}`;
+    setPrompt(`${before}${inserted}${after}`);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      const caret = before.length + inserted.length;
+      el.setSelectionRange(caret, caret);
+    });
+  }, [prompt]);
 
   const loadJobs = useCallback(async () => {
     try {
@@ -827,13 +852,31 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
                     <span>Chọn video mẫu</span>
                   </button>
                 </div>
-                <textarea
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  rows={4}
-                  placeholder="Mô tả chuyển động nhân vật, góc máy, hiệu ứng sân khấu..."
-                  className="w-full flex-1 min-h-[112px] rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus:border-[#22d3ee] p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
-                />
+                <div className="w-full flex-1 flex flex-col rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus-within:border-[#22d3ee] overflow-hidden transition-colors">
+                  <textarea
+                    ref={promptInputRef}
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    rows={4}
+                    placeholder="Mô tả chuyển động nhân vật, góc máy, hiệu ứng sân khấu (có thể bấm @image1 bên dưới để tham chiếu)..."
+                    className="w-full flex-1 min-h-[96px] bg-transparent p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
+                  />
+                  {keyframe && (
+                    <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-semibold text-[#64748b]">Tham chiếu:</span>
+                        <button
+                          type="button"
+                          onClick={() => insertReferenceTag('@image1')}
+                          title="Bấm để chèn @image1 vào mô tả video"
+                          className="px-2 py-0.5 rounded-full text-[11px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] hover:bg-[#0ea5ad]/20 transition cursor-pointer"
+                        >
+                          @image1
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Step 2: Khung hình bắt đầu */}
@@ -854,7 +897,12 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
                 >
                   <div className="flex items-center gap-3">
                     {keyframe ? (
-                      <img src={keyframe} alt="Keyframe" className="w-10 h-10 rounded-lg object-cover border border-[#cfd9e2]" />
+                      <div className="relative w-11 h-11 rounded-lg overflow-hidden border border-[#cfd9e2] shrink-0">
+                        <img src={keyframe} alt="Keyframe" className="w-full h-full object-cover" />
+                        <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/75 text-[#22d3ee] text-[8px] font-extrabold pv-mono">
+                          @image1
+                        </span>
+                      </div>
                     ) : (
                       <span className="w-10 h-10 rounded-full bg-[var(--pv-panel,#f1f5f9)] flex items-center justify-center text-[#4e687b]">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

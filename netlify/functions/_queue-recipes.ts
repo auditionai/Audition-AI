@@ -7,6 +7,8 @@ import {
   getImageRenderReferenceEntries,
   getImageRenderReferenceSources,
   isProImageGenerationModel,
+  resolveReferenceMentionsForImagePrompt,
+  resolveReferenceMentionsForVideoPrompt,
   trimProviderPromptForServer,
 } from '../../shared/queueRecipes';
 import { getTstApiKey as getSecretTstApiKey } from './_secrets';
@@ -725,8 +727,12 @@ const prepareProviderPayloadFromQueueRecipe = async (
     }
 
     case 'video_generate_recipe_v1': {
-      const providerPrompt = await prepareDirectPromptWithinLimit(
+      const resolvedVideoPrompt = resolveReferenceMentionsForVideoPrompt(
         payload.prompt || 'Create a cinematic video',
+        { mode: 'video', hasCharacterImage: Boolean(payload.keyframeImage) },
+      );
+      const providerPrompt = await prepareDirectPromptWithinLimit(
+        resolvedVideoPrompt || 'Create a cinematic video',
         'video generation',
       );
       const providerPayload: Record<string, unknown> = {
@@ -762,8 +768,15 @@ const prepareProviderPayloadFromQueueRecipe = async (
     }
 
     case 'motion_generate_recipe_v1': {
-      const providerPrompt = payload.prompt?.trim()
-        ? await prepareDirectPromptWithinLimit(payload.prompt, 'motion generation')
+      const resolvedMotionPrompt = payload.prompt?.trim()
+        ? resolveReferenceMentionsForVideoPrompt(payload.prompt, {
+            mode: 'motion',
+            hasCharacterImage: Boolean(payload.characterImage),
+            hasMotionVideo: Boolean(payload.motionVideoDataUrl),
+          })
+        : '';
+      const providerPrompt = resolvedMotionPrompt
+        ? await prepareDirectPromptWithinLimit(resolvedMotionPrompt, 'motion generation')
         : '';
       const [characterImageUrl, motionVideoUrl] = await Promise.all([
         uploadImageToTst(payload.characterImage),
@@ -811,7 +824,10 @@ export const prepareGpti2ProviderPayloadFromQueueRecipe = (payload: QueueRecipeP
     const references = getImageRenderReferenceSources(imagePayload);
     return Promise.resolve({
       model: imagePayload.modelId,
-      prompt: String(imagePayload.userPromptInput || imagePayload.prompt || '').trim(),
+      prompt: resolveReferenceMentionsForImagePrompt(
+        String(imagePayload.userPromptInput || imagePayload.prompt || '').trim(),
+        imagePayload,
+      ),
       img_url: references,
       resolution: imagePayload.resolution?.toLowerCase(),
       aspect_ratio: imagePayload.aspectRatio,
@@ -835,9 +851,16 @@ export const prepareGpti2ProviderPayloadFromQueueRecipe = (payload: QueueRecipeP
 
 export const prepareGommoProviderPayloadFromQueueRecipe = (payload: QueueRecipePayload) => {
   if (payload.recipeType === 'motion_generate_recipe_v1') {
+    const resolvedMotionPrompt = payload.prompt?.trim()
+      ? resolveReferenceMentionsForVideoPrompt(payload.prompt, {
+          mode: 'motion',
+          hasCharacterImage: Boolean(payload.characterImage),
+          hasMotionVideo: Boolean(payload.motionVideoDataUrl),
+        })
+      : '';
     return Promise.resolve({
       model: payload.modelId,
-      prompt: String(payload.prompt || '').trim(),
+      prompt: resolvedMotionPrompt,
       resolution: payload.resolution?.toLowerCase(),
       provider_mode: payload.providerMode,
       config_key: payload.pricingOptionId,

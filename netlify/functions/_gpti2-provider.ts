@@ -7,7 +7,7 @@ const GPTI2_BASE = 'https://gpti2.store/v1';
 // unsafe because the provider may have accepted it before the response was lost.
 const GPTI2_TIMEOUT_MS = 295_000;
 const GPTI2_REFERENCE_TIMEOUT_MS = 30_000;
-const MODEL_ALIASES: Record<string, string> = { 'image-gpt-2': 'gpt-image-2' };
+const MODEL_ALIASES: Record<string, string> = { 'image-gpt-2': 'gpt-image-2', 'nano-banana-2.1': 'nano-banana-2' };
 const ALLOWED_MODELS = new Set(['gpt-image-2', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro']);
 const NANO_ASPECT_RATIOS = new Set(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3']);
 const MAX_NANO_REFERENCE_IMAGES = 8;

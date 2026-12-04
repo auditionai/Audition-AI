@@ -620,12 +620,127 @@ const dedupeCsvPromptTerms = (...sources: Array<string | null | undefined>) => {
   return ordered.join(', ');
 };
 
+export const resolveReferenceMentionsForImagePrompt = (
+  rawPrompt: string,
+  payload: Pick<
+    ImageGenerateRecipePayload,
+    'characterImages' | 'characterCount' | 'characterReferenceGroups' | 'styleImage'
+  > & {
+    modelId?: string | null;
+    sampleImage?: string | null;
+  },
+) => {
+  const entries = getImageRenderReferenceEntries({ ...payload, modelId: payload.modelId || '' });
+  const charGroups = getImageCharacterReferenceGroups(payload);
+  const basePrompt = collapsePromptWhitespace(rawPrompt);
+  if (entries.length === 0) {
+    return basePrompt;
+  }
+
+  const tagToImageNumber = new Map<string, number>();
+  const roleLines: string[] = [];
+  let charCounter = 0;
+
+  entries.forEach((entry, index) => {
+    const imgNum = index + 1;
+    if (entry.role === 'character') {
+      charCounter += 1;
+      const group = charGroups[charCounter - 1];
+      const charIdx = group?.characterIndex || charCounter;
+      const tag = `@image${charIdx}`;
+      if (!tagToImageNumber.has(tag)) {
+        tagToImageNumber.set(tag, imgNum);
+        const genderHint = group?.gender === 'male' ? 'male' : group?.gender === 'female' ? 'female' : '';
+        roleLines.push(
+          `Image ${imgNum} (${tag}): ${genderHint ? `${genderHint} ` : ''}character reference #${charIdx} — preserve 100% exact face, facial expression, makeup, hairstyle, outfit, accessories (glasses, earrings, hat), and footwear.`
+        );
+      }
+    } else if (entry.role === 'sample') {
+      tagToImageNumber.set('@posemau', imgNum);
+      tagToImageNumber.set('@pose', imgNum);
+      roleLines.push(
+        `Image ${imgNum} (@posemau): pose & scene composition template ONLY — copy ONLY the pose, camera framing, and scene layout; DO NOT copy face, expression, makeup, hairstyle, outfit, accessories, or footwear from Image ${imgNum}.`
+      );
+    }
+  });
+
+  const hasMentionOrSample =
+    Boolean(payload.sampleImage) || /@(?:image\d+|posemau|pose)\b/i.test(basePrompt);
+
+  let resolvedPrompt = basePrompt;
+  tagToImageNumber.forEach((imgNum, tag) => {
+    const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    resolvedPrompt = resolvedPrompt.replace(new RegExp(`${escaped}\\b`, 'gi'), `Image ${imgNum}`);
+  });
+
+  if (!hasMentionOrSample || roleLines.length === 0) {
+    return resolvedPrompt;
+  }
+
+  return `[IMAGE ROLE MAPPING]\n${roleLines.join('\n')}\n\n[TASK]\n${resolvedPrompt || 'Insert the referenced characters into the pose and composition of the pose template while preserving 100% of each character identity, makeup, outfit, and accessories.'}`.trim();
+};
+
+export const resolveReferenceMentionsForVideoPrompt = (
+  rawPrompt: string,
+  options: {
+    mode: 'video' | 'motion';
+    hasCharacterImage?: boolean;
+    hasMotionVideo?: boolean;
+  },
+) => {
+  const basePrompt = collapsePromptWhitespace(rawPrompt);
+  const hasImageMention = /@image1\b/i.test(basePrompt);
+  const hasVideoMention = /@video1\b/i.test(basePrompt);
+
+  let resolved = basePrompt;
+  if (options.mode === 'motion') {
+    resolved = resolved
+      .replace(/@image1\b/gi, 'Character Image (character_image_url)')
+      .replace(/@video1\b/gi, 'Motion Video (motion_video_url)');
+
+    if (!resolved && !hasImageMention && !hasVideoMention) {
+      return '';
+    }
+
+    const lines = [
+      options.hasCharacterImage !== false
+        ? 'Character Image (@image1 -> character_image_url): preserve 100% exact face, expression, makeup, hairstyle, outfit, accessories (glasses, earrings, hat), and footwear.'
+        : '',
+      options.hasMotionVideo !== false
+        ? 'Motion Video (@video1 -> motion_video_url): copy ONLY body motion, dance choreography, and timing; DO NOT copy face, makeup, hairstyle, or clothing from @video1.'
+        : '',
+    ].filter(Boolean);
+
+    if (lines.length === 0) return resolved;
+    return `[REFERENCE MAPPING]\n${lines.join('\n')}\n\n[TASK]\n${resolved}`.trim();
+  }
+
+  // Video AI mode (keyframe img_url)
+  resolved = resolved.replace(/@image1\b/gi, 'Image 1');
+  if (!hasImageMention) {
+    return resolved;
+  }
+  return `[REFERENCE MAPPING]\nImage 1 (@image1): uploaded start keyframe character & scene reference — preserve character identity, face, makeup, hairstyle, outfit, and accessories.\n\n[TASK]\n${resolved}`.trim();
+};
+
 const getPrimaryUserRequestText = (
-  payload: Pick<ImageGenerateRecipePayload, 'prompt' | 'userPromptInput'>,
-) => collapsePromptWhitespace(payload.userPromptInput || payload.prompt || '');
+  payload: Pick<
+    ImageGenerateRecipePayload,
+    'prompt' | 'userPromptInput' | 'characterImages' | 'characterCount' | 'characterReferenceGroups' | 'styleImage'
+  > & {
+    modelId?: string | null;
+    sampleImage?: string | null;
+  },
+) => resolveReferenceMentionsForImagePrompt(payload.userPromptInput || payload.prompt || '', payload);
 
 const buildGptUserOnlyProviderPrompt = (
-  payload: Pick<ImageGenerateRecipePayload, 'prompt' | 'userPromptInput' | 'serverId'>,
+  payload: Pick<
+    ImageGenerateRecipePayload,
+    'prompt' | 'userPromptInput' | 'serverId' | 'characterImages' | 'characterCount' | 'characterReferenceGroups' | 'styleImage'
+  > & {
+    modelId?: string | null;
+    sampleImage?: string | null;
+  },
 ) =>
   buildProviderPromptWithinServerBudget([
     { locked: true, text: getPrimaryUserRequestText(payload) || 'Create one new image from the uploaded references.' },

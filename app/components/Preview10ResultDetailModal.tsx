@@ -32,7 +32,7 @@ export const formatFriendlyModelName = (raw?: string): string => {
     return 'Nano Banana Pro';
   }
   if (lower.includes('nano-banana-2') || lower.includes('flash')) {
-    return 'Nano Banana 2';
+    return 'Nano Banana 2.1';
   }
   if (lower.includes('grok')) {
     return 'Grok Imagine';

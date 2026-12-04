@@ -170,13 +170,13 @@ const TST_DOCS_IMAGE_ASPECT_RATIO_FALLBACKS: Record<string, string[]> = {
   'image-gpt-2.5-sunburst': ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
   'image-gpt-2.6-flare': ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
   'image-gpt-2.6-sunburst': ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
-  'nano-banana-2': ['auto', '1:1', '4:3', '16:9', '9:16'],
+  'nano-banana-2.1': ['auto', '1:1', '4:3', '16:9', '9:16', '3:2', '2:3'],
   'nano-banana-pro': ['auto', '1:1', '4:3', '16:9', '21:9', '9:16', '3:4'],
 };
 const GROK_VIDEO_DURATIONS = ['6s', '10s'];
 
 const tierToModelId: Record<TstGenerationTier, string> = {
-  flash: 'nano-banana-2',
+  flash: 'nano-banana-2.1',
   pro: 'nano-banana-pro',
   gpt: 'image-gpt-2',
   gpt_flare: 'image-gpt-2.5-flare',
@@ -378,7 +378,7 @@ export const DEFAULT_TST_SERVER_AVAILABILITY_CONFIG: TstServerAvailabilityConfig
 };
 
 export const ADMIN_MANAGED_MODEL_LABELS = [
-  'Nano Banana 2',
+  'Nano Banana 2.1',
   'Nano Banana PRO',
   'GPT Image 2',
   'GPT Image 2.5 Flare',
@@ -408,7 +408,7 @@ export const ADMIN_MANAGED_MODEL_LABELS = [
 ] as const;
 
 const ADMIN_MANAGED_MODEL_IDS = [
-  'nano-banana-2',
+  'nano-banana-2.1',
   'nano-banana-pro',
   'image-gpt-2',
   'image-gpt-2.5-flare',
@@ -823,7 +823,7 @@ const isCacheFresh = (fetchedAt: number) => fetchedAt > 0 && Date.now() - fetche
 const getFallbackImageSpec = (tier: TstGenerationTier): TstImageModelSpec => {
   const modelId = tierToModelId[tier];
   const displayName =
-    tier === 'flash' ? 'Nano Banana 2' :
+    tier === 'flash' ? 'Nano Banana 2.1' :
     tier === 'pro' ? 'Nano Banana PRO' :
     tier === 'gpt_flare' ? 'GPT Image 2.5 Flare' :
     tier === 'gpt_sunburst' ? 'GPT Image 2.5 Sunburst' :

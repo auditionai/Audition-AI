@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNotification } from '../../components/NotificationSystem';
 import {
   getGenerationDiscountConfig,
@@ -170,7 +170,7 @@ const BASE_IMAGE_MODEL_OPTIONS: Array<{
   },
   {
     tier: 'flash',
-    name: 'Nano Banana 2',
+    name: 'Nano Banana 2.1',
     provider: 'google',
     providerLabel: 'Google',
     tag: 'GIÁ RẺ',
@@ -242,6 +242,62 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
   const [selectedJobIds, setSelectedJobIds] = useState<string[]>([]);
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
   const [detailJob, setDetailJob] = useState<GeneratedImage | null>(null);
+
+  const promptInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const prevPoseImageRef = useRef<string | null>(null);
+
+  const uploadedReferenceTags = useMemo(() => {
+    const tags: Array<{ tag: string; label: string; kind: 'char' | 'pose' }> = [];
+    characters.forEach((c, idx) => {
+      if (c.image) {
+        tags.push({ tag: `@image${idx + 1}`, label: `@image${idx + 1}`, kind: 'char' });
+      }
+    });
+    if (poseImage && feature.toolType !== 'editing') {
+      tags.push({ tag: '@posemau', label: '@posemau', kind: 'pose' });
+    }
+    return tags;
+  }, [characters, feature.toolType, poseImage]);
+
+  const buildStrictPosePrompt = useCallback(() => {
+    const charTags = characters
+      .map((c, idx) => (c.image ? `@image${idx + 1}` : null))
+      .filter((v): v is string => Boolean(v));
+    const charRefText = charTags.length > 0 ? charTags.join(', ') : '@image1';
+    return `Chèn nhân vật ${charRefText} vào @posemau. Giữ nguyên 100% quần áo, trang phục, kiểu tóc, gương mặt, lớp hoá trang makeup trên gương mặt, biểu cảm trên gương mặt, phụ kiện như kính, khuyên tai, mũ và giày dép của ảnh tham chiếu tải lên. Không sử dụng quần áo, trang phục, kiểu tóc, gương mặt, lớp hoá trang makeup, biểu cảm, phụ kiện, giày dép của ảnh mẫu @posemau. Không tự động xoá chi tiết trên người của ${charRefText}, không tự động sáng tạo gương mặt và biểu cảm.`;
+  }, [characters]);
+
+  const insertReferenceTag = useCallback((tag: string) => {
+    const el = promptInputRef.current;
+    if (!el) {
+      setPrompt((prev) => {
+        const trimmed = prev.trimEnd();
+        return trimmed ? `${trimmed} ${tag} ` : `${tag} `;
+      });
+      return;
+    }
+    const start = el.selectionStart ?? prompt.length;
+    const end = el.selectionEnd ?? prompt.length;
+    const before = prompt.slice(0, start);
+    const after = prompt.slice(end);
+    const needsLeadingSpace = before.length > 0 && !/\s$/.test(before);
+    const needsTrailingSpace = after.length === 0 || !/^\s/.test(after);
+    const inserted = `${needsLeadingSpace ? ' ' : ''}${tag}${needsTrailingSpace ? ' ' : ''}`;
+    const nextValue = `${before}${inserted}${after}`;
+    setPrompt(nextValue);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      const caret = before.length + inserted.length;
+      el.setSelectionRange(caret, caret);
+    });
+  }, [prompt]);
+
+  useEffect(() => {
+    if (poseImage && !prevPoseImageRef.current && feature.toolType !== 'editing' && !prompt.trim()) {
+      setPrompt(buildStrictPosePrompt());
+    }
+    prevPoseImageRef.current = poseImage;
+  }, [buildStrictPosePrompt, feature.toolType, poseImage, prompt]);
 
   const featureToSampleCategory = (featureId: string): CaulenhauSampleCategoryId => {
     switch (featureId) {
@@ -1073,21 +1129,58 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                 </button>
               </div>
 
-              <textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                rows={4}
-                placeholder={
-                  feature.toolType === 'editing'
-                    ? feature.id === 'magic_editor_pro'
-                      ? 'Mô tả chi tiết yêu cầu chỉnh sửa (trang phục, bối cảnh, tóc, phụ kiện...)'
-                      : feature.id === 'remove_bg_pro'
-                        ? 'Tách nền AI tự động đưa về nền sạch 100% (có thể bỏ trống)...'
-                        : 'Làm nét 4K khôi phục khuôn mặt và trang phục (có thể bỏ trống)...'
-                    : 'Mô tả ý tưởng hình ảnh của bạn chi tiết ở đây (bối cảnh, trang phục, ánh sáng sân khấu Audition)...'
-                }
-                className="w-full flex-1 min-h-[112px] rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus:border-[#22d3ee] p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
-              />
+              <div className="w-full flex-1 flex flex-col rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus-within:border-[#22d3ee] overflow-hidden transition-colors">
+                <textarea
+                  ref={promptInputRef}
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  rows={4}
+                  placeholder={
+                    feature.toolType === 'editing'
+                      ? feature.id === 'magic_editor_pro'
+                        ? 'Mô tả chi tiết yêu cầu chỉnh sửa (trang phục, bối cảnh, tóc, phụ kiện...)'
+                        : feature.id === 'remove_bg_pro'
+                          ? 'Tách nền AI tự động đưa về nền sạch 100% (có thể bỏ trống)...'
+                          : 'Làm nét 4K khôi phục khuôn mặt và trang phục (có thể bỏ trống)...'
+                      : 'Mô tả ý tưởng hình ảnh của bạn chi tiết ở đây (có thể bấm @image1, @posemau bên dưới để chèn)...'
+                  }
+                  className="w-full flex-1 min-h-[96px] bg-transparent p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
+                />
+                {uploadedReferenceTags.length > 0 && (
+                  <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-semibold text-[#64748b]">Tham chiếu:</span>
+                      {uploadedReferenceTags.map((item) => (
+                        <button
+                          key={item.tag}
+                          type="button"
+                          onClick={() => insertReferenceTag(item.tag)}
+                          title={`Bấm để chèn ${item.tag} vào mô tả`}
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold pv-mono border transition cursor-pointer ${
+                            item.kind === 'pose'
+                              ? 'bg-violet-500/12 border-violet-500/35 text-violet-700 hover:bg-violet-500/20'
+                              : 'bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] hover:bg-[#0ea5ad]/20'
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                    {poseImage && !isEditMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPrompt(buildStrictPosePrompt());
+                          notify('Đã chèn lệnh giữ nguyên nhân vật vào @posemau', 'success');
+                        }}
+                        className="px-2 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
+                      >
+                        ✨ Lệnh Pose chuẩn
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Step 2: Nhân vật & Pose (Tramsangtao Style) */}
@@ -1147,11 +1240,8 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                       {char.image ? (
                         <>
                           <img src={char.image} alt={`NV ${idx + 1}`} className="w-full h-full object-cover" />
-                          <span className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full bg-[#22d3ee] text-[#06131a] text-[11px] font-extrabold flex items-center justify-center shadow">
-                            {idx + 1}
-                          </span>
-                          <span className="absolute bottom-1.5 left-1.5 text-[#22d3ee] text-sm font-bold leading-none drop-shadow">
-                            +
+                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md bg-black/75 text-[#22d3ee] text-[9.5px] font-extrabold pv-mono shadow">
+                            @image{idx + 1}
                           </span>
                           <button
                             type="button"
@@ -1238,8 +1328,8 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                       {poseImage ? (
                         <>
                           <img src={poseImage} alt="Pose mẫu" className="w-full h-full object-cover" />
-                          <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-bold text-[#22d3ee]">
-                            Pose
+                          <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md bg-black/75 text-[#c4b5fd] text-[9.5px] font-extrabold pv-mono shadow">
+                            @posemau
                           </span>
                           <button
                             type="button"

@@ -77,7 +77,7 @@ const TST_DOCS_IMAGE_ASPECT_RATIO_FALLBACKS: Record<string, string[]> = {
   'image-gpt-2.6-sunburst': ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
   'gpt-image-2.6-flare': ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
   'gpt-image-2.6-sunburst': ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
-  'nano-banana-2': ['auto', '1:1', '4:3', '16:9', '9:16'],
+  'nano-banana-2.1': ['auto', '1:1', '4:3', '16:9', '9:16', '3:2', '2:3'],
   'nano-banana-pro': ['auto', '1:1', '4:3', '16:9', '21:9', '9:16', '3:4'],
 };
 const GROK_VIDEO_DURATIONS = ['6s', '10s'];

@@ -44,7 +44,7 @@ import { getGommoServerGroups } from '../../../shared/gommoServerRouting';
 const PRICING_DRAFTS_KEY = 'audition_pv10_pricing_drafts_v1';
 
 const MODEL_VISIBILITY_ROUTE_OPTIONS = GENERATION_PROVIDER_ROUTE_OPTIONS.filter(
-  (route) => route.key === 'image_prompt' || route.key === 'video_generation' || route.key === 'motion_control'
+  (route) => route.key === 'image_prompt' || route.key === 'video_generation' || route.key === 'video_maxh3' || route.key === 'motion_control'
 );
 
 const getModelFamilyLabel = (modelId: string) => {
@@ -624,6 +624,54 @@ export const PricingPanel: React.FC = () => {
         </button>
       </div>
 
+      {/* 1.5. Chọn giao diện Tạo Video AI hiển thị */}
+      <section className="tst-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[var(--pv-accent)]/30">
+        <div>
+          <h3 className="pv-display text-sm font-extrabold text-[var(--pv-text)] uppercase tracking-wide">
+            Hiển thị giao diện Tạo Video AI
+          </h3>
+          <p className="text-xs text-[var(--pv-muted)] mt-1">
+            Chọn giao diện chức năng Tạo Video nào được hiển thị cho người dùng (TST, MaxH3 hoặc cả hai).
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {([
+            { id: 'tst' as VideoInterfaceId, label: 'Tạo Video AI (TST)' },
+            { id: 'maxh3' as VideoInterfaceId, label: 'Tạo Video AI (MaxH3)' },
+          ]).map((item) => {
+            const visibleList = getVisibleVideoInterfaces(providerConfig);
+            const enabled = visibleList.includes(item.id);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={switchingProvider}
+                onClick={() => {
+                  const nextList: VideoInterfaceId[] = enabled
+                    ? visibleList.filter((v) => v !== item.id)
+                    : [...visibleList, item.id];
+                  if (nextList.length === 0) {
+                    notify('Phải giữ hiển thị ít nhất 1 giao diện Tạo Video AI.', 'warning');
+                    return;
+                  }
+                  void persistProviderConfig(
+                    { ...providerConfig, visibleVideoInterfaces: nextList },
+                    `Đã cập nhật hiển thị giao diện Video (${nextList.map((v) => v.toUpperCase()).join(' + ')}).`
+                  );
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                  enabled
+                    ? 'border-[var(--pv-accent)] bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]'
+                    : 'border-[var(--pv-border)] bg-[var(--pv-panel)] text-[var(--pv-muted)]'
+                }`}
+              >
+                {enabled ? '✓ ' : ''}{item.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 2. Hiển thị model cho người dùng */}
       <section className="tst-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 border-b border-[var(--pv-border)] pb-3.5">
@@ -640,7 +688,7 @@ export const PricingPanel: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {MODEL_VISIBILITY_ROUTE_OPTIONS.map((route) => {
             const models = featureModelOptions[route.key] || [];
             const configuredModels = getAllowedModelsForFeature(
@@ -747,51 +795,6 @@ export const PricingPanel: React.FC = () => {
             >
               Khôi phục dữ liệu live
             </button>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-extrabold text-[var(--pv-text)]">Hiển thị giao diện Tạo Video AI</div>
-            <div className="text-[11px] text-[var(--pv-muted)] mt-0.5">
-              Chọn giao diện chức năng Tạo Video nào được hiển thị cho người dùng (TST, MaxH3 hoặc cả hai).
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {([
-              { id: 'tst' as VideoInterfaceId, label: 'Tạo Video AI (TST)' },
-              { id: 'maxh3' as VideoInterfaceId, label: 'Tạo Video AI (MaxH3)' },
-            ]).map((item) => {
-              const visibleList = getVisibleVideoInterfaces(providerConfig);
-              const enabled = visibleList.includes(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={switchingProvider}
-                  onClick={() => {
-                    const nextList: VideoInterfaceId[] = enabled
-                      ? visibleList.filter((v) => v !== item.id)
-                      : [...visibleList, item.id];
-                    if (nextList.length === 0) {
-                      notify('Phải giữ hiển thị ít nhất 1 giao diện Tạo Video AI.', 'warning');
-                      return;
-                    }
-                    void persistProviderConfig(
-                      { ...providerConfig, visibleVideoInterfaces: nextList },
-                      `Đã cập nhật hiển thị giao diện Video (${nextList.map((v) => v.toUpperCase()).join(' + ')}).`
-                    );
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                    enabled
-                      ? 'border-[var(--pv-accent)]/50 bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]'
-                      : 'border-[var(--pv-border)] bg-[var(--pv-surface)] text-[var(--pv-muted)]'
-                  }`}
-                >
-                  {enabled ? '✓ ' : ''}{item.label}
-                </button>
-              );
-            })}
           </div>
         </div>
 

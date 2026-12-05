@@ -618,13 +618,6 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                 <span className="text-xs text-[var(--pv-muted)]">
                   Gói hiện tại: <strong className="text-[var(--pv-text)]">{isAdmin ? 'Admin' : 'Thành viên'}</strong>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('topup')}
-                  className="text-xs font-bold text-[#076f77] hover:underline cursor-pointer shrink-0"
-                >
-                  Nâng cấp gói →
-                </button>
               </div>
             </section>
 
@@ -719,7 +712,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                   className={`h-9 px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition ${
                     checkedInToday
                       ? 'border border-[var(--pv-border)] bg-[var(--pv-panel)] text-[var(--pv-muted)] cursor-not-allowed'
-                      : 'bg-[#0ea5ad] hover:bg-[#06b6d4] text-[#04212a] cursor-pointer'
+                      : 'tst-btn-teal shadow-sm cursor-pointer'
                   }`}
                 >
                   <PvIcon name={checkedInToday ? 'check' : 'gift'} previewId="preview10" size={14} />
@@ -879,13 +872,6 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                   <span className={`w-1.5 h-1.5 rounded-full ${totalRunningJobs > 0 ? 'bg-[#22d3ee] animate-ping' : 'bg-[#22d3ee]'}`} />
                   <span>{totalRunningJobs > 0 ? `Đang chạy ${totalRunningJobs} luồng` : 'Không có luồng nào đang chạy'}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('topup')}
-                  className="text-xs font-bold text-[#076f77] hover:underline cursor-pointer"
-                >
-                  Nâng giới hạn
-                </button>
               </div>
             </div>
 
@@ -1338,13 +1324,36 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                                   cls: 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25',
                                 };
 
-                      const cleanDescription = (tx.description || 'Giao dịch Vcoin')
+                      const rawDesc = (tx.description || 'Giao dịch Vcoin')
                         .replace(/Náº¡p Vcoin/g, 'Nạp Vcoin')
                         .replace(/Giao dá»‹ch há»‡ thá»‘ng/g, 'Giao dịch hệ thống');
 
+                      const formatFriendlyTxTitle = (text: string) => {
+                        const lower = text.trim().toLowerCase();
+                        if (lower.includes('single 3d')) return 'Tạo ảnh đơn (1 nhân vật)';
+                        if (lower.includes('couple')) return 'Tạo ảnh đôi (2 nhân vật)';
+                        const groupMatch = lower.match(/group\s*(\d+)/);
+                        if (groupMatch) return `Tạo ảnh nhóm (${groupMatch[1]} nhân vật)`;
+                        if (lower.includes('remove_bg') || lower.includes('remove bg')) return 'Tách nền AI';
+                        if (lower.includes('sharpen') || lower.includes('upscale')) return 'Làm nét & nâng cấp ảnh';
+                        if (lower.includes('motion')) return 'Tạo video Motion Control';
+                        if (lower.includes('video')) return 'Tạo Video AI';
+                        if (lower.includes('edit')) return 'Chỉnh sửa ảnh AI';
+                        if (lower.startsWith('refund:')) {
+                          return `Hoàn Vcoin · ${text.slice(7).trim()}`;
+                        }
+                        return text;
+                      };
+
+                      const friendlyTitle = formatFriendlyTxTitle(
+                        linkedJob?.toolName ? String(linkedJob.toolName) : rawDesc,
+                      );
+                      const jobPromptPreview = String(linkedJob?.userPrompt || linkedJob?.prompt || '').trim();
+                      const hasThumb = Boolean(linkedJob?.url && linkedJob?.assetType !== 'video');
+
                       return (
                         <tr key={tx.id} className="hover:bg-[var(--pv-panel)]/60 transition">
-                          <td className="py-3.5 px-4 whitespace-nowrap">
+                          <td className="py-3.5 px-4 whitespace-nowrap align-top">
                             <span
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${badge.cls}`}
                             >
@@ -1353,50 +1362,73 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                             </span>
                           </td>
                           <td className="py-3.5 px-3">
-                            {(linkedJob || tx.referenceId) && (
-                              <div className="flex flex-wrap items-center gap-2 mb-1 text-[11px]">
-                                {linkedJob?.engine && (
-                                  <span className="px-2 py-0.5 rounded-md bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[var(--pv-text)] font-semibold">
-                                    {formatFriendlyModelName(linkedJob.engine)}
-                                  </span>
+                            <div className="flex items-start gap-3">
+                              {hasThumb && (
+                                <button
+                                  type="button"
+                                  onClick={() => linkedJob && setDetailCreation(linkedJob)}
+                                  className="w-11 h-11 rounded-xl overflow-hidden border border-[var(--pv-border)] bg-[var(--pv-panel)] shrink-0 cursor-pointer hover:border-[#0ea5ad] transition"
+                                  title="Xem ảnh kết quả"
+                                >
+                                  <img
+                                    src={linkedJob!.url}
+                                    alt={friendlyTitle}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </button>
+                              )}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="font-bold text-[13px] text-[var(--pv-text)] leading-snug">
+                                  {friendlyTitle}
+                                </div>
+                                {jobPromptPreview && (
+                                  <p className="text-[11.5px] text-[var(--pv-muted)] truncate max-w-[380px]">
+                                    “{jobPromptPreview}”
+                                  </p>
                                 )}
-                                <span className="pv-mono text-[var(--pv-muted)]">
-                                  #{(linkedJob?.id || tx.referenceId || tx.id).slice(0, 8)}
-                                </span>
-                                {linkedJob && (
-                                  <span
-                                    className={`font-semibold ${
-                                      linkedJob.status === 'failed'
-                                        ? 'text-rose-500'
-                                        : linkedJob.status === 'completed'
-                                          ? 'text-emerald-500'
-                                          : 'text-amber-500'
-                                    }`}
-                                  >
-                                    {linkedJob.status === 'failed'
-                                      ? '✕ thất bại'
-                                      : linkedJob.status === 'completed'
-                                        ? '✓ hoàn thành'
-                                        : '• đang xử lý'}
-                                  </span>
-                                )}
-                                {linkedJob && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setDetailCreation(linkedJob)}
-                                    className="inline-flex items-center gap-1 text-[#0ea5ad] hover:underline font-semibold cursor-pointer"
-                                  >
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                      <circle cx="12" cy="12" r="3" />
-                                    </svg>
-                                    <span>xem chi tiết</span>
-                                  </button>
+                                {(linkedJob || tx.referenceId) && (
+                                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
+                                    {linkedJob?.engine && (
+                                      <span className="px-2 py-0.5 rounded-md bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[var(--pv-text)] font-semibold">
+                                        {formatFriendlyModelName(linkedJob.engine)}
+                                      </span>
+                                    )}
+                                    <span className="px-2 py-0.5 rounded-md bg-[var(--pv-panel)]/60 border border-[var(--pv-border)]/70 pv-mono text-[10.5px] text-[var(--pv-muted)]">
+                                      #{(linkedJob?.id || tx.referenceId || tx.id).slice(0, 8)}
+                                    </span>
+                                    {linkedJob && (
+                                      <span
+                                        className={`px-2 py-0.5 rounded-md border font-semibold ${
+                                          linkedJob.status === 'failed'
+                                            ? 'bg-rose-500/10 border-rose-500/25 text-rose-500'
+                                            : linkedJob.status === 'completed'
+                                              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600'
+                                              : 'bg-amber-500/10 border-amber-500/25 text-amber-600'
+                                        }`}
+                                      >
+                                        {linkedJob.status === 'failed'
+                                          ? '✕ Thất bại'
+                                          : linkedJob.status === 'completed'
+                                            ? '✓ Hoàn thành'
+                                            : '• Đang xử lý'}
+                                      </span>
+                                    )}
+                                    {linkedJob && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setDetailCreation(linkedJob)}
+                                        className="px-2 py-0.5 rounded-md bg-[#0ea5ad]/10 border border-[#0ea5ad]/30 text-[#076f77] hover:bg-[#0ea5ad]/20 inline-flex items-center gap-1 font-semibold cursor-pointer transition"
+                                      >
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                          <circle cx="12" cy="12" r="3" />
+                                        </svg>
+                                        <span>Xem chi tiết</span>
+                                      </button>
+                                    )}
+                                  </div>
                                 )}
                               </div>
-                            )}
-                            <div className="font-semibold text-[var(--pv-text)] truncate max-w-[380px]">
-                              {cleanDescription}
                             </div>
                           </td>
                           <td className="py-3.5 px-3 pv-mono text-[11px] text-[var(--pv-muted)] whitespace-nowrap">

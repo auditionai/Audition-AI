@@ -154,7 +154,7 @@ const BASE_IMAGE_MODEL_OPTIONS: Array<{
     name: 'GPT Image 2.5 Sunburst',
     provider: 'openai',
     providerLabel: 'OpenAI',
-    tag: 'MỚI',
+    tag: 'PRO',
     speedLabel: 'Ổn định',
   },
   {
@@ -265,12 +265,20 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
   }, [characters, feature.toolType, poseImage]);
 
   const buildStrictPosePrompt = useCallback(() => {
-    const charTags = characters
+    const uploadedTags = characters
+      .slice(0, charCount)
       .map((c, idx) => (c.image ? `@image${idx + 1}` : null))
       .filter((v): v is string => Boolean(v));
-    const charRefText = charTags.length > 0 ? charTags.join(', ') : '@image1';
+    const targetTags =
+      uploadedTags.length > 0
+        ? uploadedTags
+        : Array.from({ length: Math.max(1, charCount) }, (_, idx) => `@image${idx + 1}`);
+    const charRefText = targetTags.join(', ');
+    if (targetTags.length > 1) {
+      return `Xoá hoàn toàn tất cả ${targetTags.length} nhân vật gốc trong @posemau trước, sau đó thay thế (swap) lần lượt từng nhân vật (${charRefText}) vào đúng các vị trí tương ứng trong @posemau để tạo 1 bức ảnh mới giống bố cục, tư thế, tương tác, góc chụp, ánh sáng và bối cảnh của @posemau (chỉ có ${charRefText}, không giữ lại người cũ và không thừa hay thiếu người). Giữ nguyên 100% gương mặt, biểu cảm, lớp hoá trang makeup, kiểu tóc, quần áo, trang phục, phụ kiện (kính, khuyên tai, mũ) và giày dép của từng nhân vật ${charRefText}. Tuyệt đối không lấy gương mặt, tóc, trang phục hay phụ kiện của các nhân vật cũ trong @posemau, không tự ý hoán đổi đồ giữa các nhân vật, không xoá chi tiết hay sáng tạo lại gương mặt của ${charRefText}.`;
+    }
     return `Xoá hoàn toàn nhân vật gốc trong @posemau trước, sau đó thay thế (swap) trực tiếp nhân vật ${charRefText} vào đúng vị trí đó để tạo 1 bức ảnh mới giống bố cục, tư thế, góc chụp, ánh sáng và bối cảnh của @posemau (chỉ có ${charRefText}, không giữ lại người cũ). Giữ nguyên 100% gương mặt, biểu cảm, lớp hoá trang makeup, kiểu tóc, quần áo, trang phục, phụ kiện (kính, khuyên tai, mũ) và giày dép của ${charRefText}. Tuyệt đối không lấy gương mặt, tóc, trang phục hay phụ kiện của nhân vật cũ trong @posemau, không tự ý xoá chi tiết hay sáng tạo lại gương mặt của ${charRefText}.`;
-  }, [characters]);
+  }, [charCount, characters]);
 
   const insertReferenceTag = useCallback((tag: string) => {
     const el = promptInputRef.current;

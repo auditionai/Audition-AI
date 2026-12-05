@@ -32,6 +32,7 @@ import { useNotification } from '../../../components/NotificationSystem';
 import { getUserFriendlyErrorInfo } from '../../../shared/queueErrorClassifier';
 import { AdminQueueJobDetailModal } from './AdminQueueJobDetailModal';
 import { Preview10ModalPortal } from '../../components/ModalPortal';
+import { UserAvatar } from '../../components/UserAvatar';
 import type {
   AdminQueueHealthReport,
   AdminQueueJob,
@@ -754,13 +755,13 @@ export const UsersPanel: React.FC = () => {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="relative shrink-0">
-                        {u.avatar ? (
-                          <img src={u.avatar} alt={u.username} className="w-10 h-10 rounded-full object-cover border border-[var(--pv-border)]" />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full tst-selected-soft flex items-center justify-center font-extrabold text-xs">
-                            {(u.username || u.email || 'U').slice(0, 1).toUpperCase()}
-                          </div>
-                        )}
+                        <UserAvatar
+                          src={u.avatar}
+                          name={u.username}
+                          email={u.email}
+                          className="w-10 h-10 rounded-full object-cover border border-[var(--pv-border)]"
+                          fallbackClassName="w-10 h-10 rounded-full tst-selected-soft flex items-center justify-center font-extrabold text-xs"
+                        />
                         <span
                           className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-[var(--pv-surface)] ${
                             isLocked ? 'bg-rose-500' : isOnline ? 'bg-emerald-500' : 'bg-slate-400'

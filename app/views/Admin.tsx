@@ -18,7 +18,7 @@ import {
   UsersPanel,
 } from './admin/AdminOperationsPanels';
 import { MarketingPanel, PackagesPanel, PricingPanel } from './admin/AdminCommercePanels';
-import { ShowcasePanel, StylesPanel, SystemPanel, ToursPanel } from './admin/AdminExperiencePanels';
+import { ShowcasePanel, SystemPanel, ToursPanel } from './admin/AdminExperiencePanels';
 import { LandingMediaPanel } from './admin/AdminLandingMediaPanel';
 
 type AdminTabId =
@@ -32,7 +32,6 @@ type AdminTabId =
   | 'marketing'
   | 'pricing'
   | 'showcase'
-  | 'styles'
   | 'tours'
   | 'landing_media'
   | 'system';
@@ -56,7 +55,6 @@ const ADMIN_TABS: AdminTabDef[] = [
   { id: 'marketing', label: 'Sự kiện & Code', desc: 'Sự kiện giảm giá & phát hành Giftcode', group: 'commerce', icon: 'sparkles' },
   { id: 'pricing', label: 'Bảng giá', desc: 'Điều chỉnh giá Vcoin & Provider mặc định', group: 'commerce', icon: 'coins' },
   { id: 'showcase', label: 'Ảnh publish', desc: 'Kiểm duyệt thư viện Showcase cộng đồng', group: 'experience', icon: 'image' },
-  { id: 'styles', label: 'Style mẫu', desc: 'Quản lý preset & phân tích prompt AI', group: 'experience', icon: 'wand' },
   { id: 'tours', label: 'Hướng dẫn', desc: 'Cấu hình App Tour Desktop & Mobile', group: 'experience', icon: 'guide' },
   { id: 'landing_media', label: 'Ảnh & Video Landing', desc: 'Tải lên & thay đổi toàn bộ ảnh, video trang chủ', group: 'experience', icon: 'image' },
   { id: 'system', label: 'Hệ thống', desc: 'Bảo trì, thông báo, media & API Keys', group: 'experience', icon: 'settings' },
@@ -635,7 +633,6 @@ export const Preview10Admin: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
           {activeTab === 'marketing' && <MarketingPanel />}
           {activeTab === 'pricing' && <PricingPanel />}
           {activeTab === 'showcase' && <ShowcasePanel />}
-          {activeTab === 'styles' && <StylesPanel />}
           {activeTab === 'tours' && <ToursPanel />}
           {activeTab === 'landing_media' && <LandingMediaPanel />}
           {activeTab === 'system' && <SystemPanel />}

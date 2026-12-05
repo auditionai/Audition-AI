@@ -269,7 +269,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
       .map((c, idx) => (c.image ? `@image${idx + 1}` : null))
       .filter((v): v is string => Boolean(v));
     const charRefText = charTags.length > 0 ? charTags.join(', ') : '@image1';
-    return `Chèn nhân vật ${charRefText} vào @posemau. Giữ nguyên 100% quần áo, trang phục, kiểu tóc, gương mặt, lớp hoá trang makeup trên gương mặt, biểu cảm trên gương mặt, phụ kiện như kính, khuyên tai, mũ và giày dép của ảnh tham chiếu tải lên. Không sử dụng quần áo, trang phục, kiểu tóc, gương mặt, lớp hoá trang makeup, biểu cảm, phụ kiện, giày dép của ảnh mẫu @posemau. Không tự động xoá chi tiết trên người của ${charRefText}, không tự động sáng tạo gương mặt và biểu cảm.`;
+    return `Xoá hoàn toàn nhân vật gốc trong @posemau trước, sau đó thay thế (swap) trực tiếp nhân vật ${charRefText} vào đúng vị trí đó để tạo 1 bức ảnh mới giống bố cục, tư thế, góc chụp, ánh sáng và bối cảnh của @posemau (chỉ có ${charRefText}, không giữ lại người cũ). Giữ nguyên 100% gương mặt, biểu cảm, lớp hoá trang makeup, kiểu tóc, quần áo, trang phục, phụ kiện (kính, khuyên tai, mũ) và giày dép của ${charRefText}. Tuyệt đối không lấy gương mặt, tóc, trang phục hay phụ kiện của nhân vật cũ trong @posemau, không tự ý xoá chi tiết hay sáng tạo lại gương mặt của ${charRefText}.`;
   }, [characters]);
 
   const insertReferenceTag = useCallback((tag: string) => {
@@ -1202,7 +1202,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                         type="button"
                         onClick={() => {
                           setPrompt(buildStrictPosePrompt());
-                          notify('Đã chèn lệnh giữ nguyên nhân vật vào @posemau', 'success');
+                          notify('Đã áp dụng lệnh swap nhân vật vào @posemau', 'success');
                         }}
                         className="px-2 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
                       >

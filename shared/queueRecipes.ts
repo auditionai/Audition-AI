@@ -665,7 +665,7 @@ export const resolveReferenceMentionsForImagePrompt = (
       tagToImageNumber.set('@posemau', imgNum);
       tagToImageNumber.set('@pose', imgNum);
       roleLines.push(
-        `Image ${imgNum} (@posemau): pose & scene composition template ONLY — copy ONLY the pose, camera framing, and scene layout; DO NOT copy face, expression, makeup, hairstyle, outfit, accessories, or footwear from Image ${imgNum}.`
+        `Image ${imgNum} (@posemau): pose & scene composition template ONLY — REMOVE the original person in Image ${imgNum} completely and REPLACE 1-for-1 with the referenced character(s) in the exact same pose, camera framing, lighting, and background; DO NOT keep the original person and DO NOT copy face, expression, makeup, hairstyle, outfit, accessories, or footwear from Image ${imgNum}.`
       );
     }
   });
@@ -683,7 +683,7 @@ export const resolveReferenceMentionsForImagePrompt = (
     return resolvedPrompt;
   }
 
-  return `[IMAGE ROLE MAPPING]\n${roleLines.join('\n')}\n\n[TASK]\n${resolvedPrompt || 'Insert the referenced characters into the pose and composition of the pose template while preserving 100% of each character identity, makeup, outfit, and accessories.'}`.trim();
+  return `[IMAGE ROLE MAPPING]\n${roleLines.join('\n')}\n\n[TASK]\n${resolvedPrompt || 'Remove the original person in the pose template and replace 1-for-1 with the referenced character(s) in the exact same pose, framing, and background while preserving 100% of each character identity, makeup, outfit, accessories, and footwear.'}`.trim();
 };
 
 export const resolveReferenceMentionsForVideoPrompt = (

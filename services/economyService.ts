@@ -892,7 +892,7 @@ const buildSessionFallbackProfile = (user: any): UserProfile => {
         id: user.id,
         username: displayName,
         email: user.email || '',
-        avatar: metadata.avatar_url || metadata.picture || 'https://picsum.photos/100/100',
+        avatar: metadata.avatar_url || metadata.picture || '',
         vcoin_balance: 0,
         role: 'user',
         isVip: false,

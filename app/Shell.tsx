@@ -11,6 +11,7 @@ import { Preview10DailyCheckin } from './components/DailyCheckin';
 import { Preview10GuideVideoModal } from './components/GuideVideoModal';
 import { Preview10Logo } from './components/Logo';
 import { Preview10StudioQueueBar } from './components/StudioWidgets';
+import { UserAvatar } from './components/UserAvatar';
 
 const isVietnamNightTime = (): boolean => {
   try {
@@ -433,17 +434,13 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                   className="w-9 h-9 rounded-full border border-[var(--pv-border)] bg-[var(--pv-surface)] hover:border-[#22d3ee]/60 overflow-hidden flex items-center justify-center transition cursor-pointer shrink-0"
                   aria-label="Mở menu tài khoản"
                 >
-                  {profile?.avatar ? (
-                    <img
-                      src={profile.avatar}
-                      alt={profile.username || 'Avatar'}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="w-full h-full bg-gradient-to-br from-[#2dd4bf] to-[#22d3ee] text-[#04212a] text-xs font-extrabold flex items-center justify-center">
-                      {(profile?.username || profile?.email || 'U').slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
+                  <UserAvatar
+                    src={profile?.avatar}
+                    name={profile?.username}
+                    email={profile?.email}
+                    className="w-full h-full object-cover"
+                    fallbackClassName="w-full h-full bg-gradient-to-br from-[#2dd4bf] to-[#22d3ee] text-[#04212a] text-xs font-extrabold flex items-center justify-center"
+                  />
                 </button>
 
                 {accountMenuOpen && (

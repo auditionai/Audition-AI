@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNotification } from '../../components/NotificationSystem';
+import { UserAvatar } from '../components/UserAvatar';
 import {
   getProviderConcurrencyLimits,
   getProviderQueueStats,
@@ -584,17 +585,13 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
             {/* Left Card: User Identity */}
             <section className="tst-card rounded-2xl p-6 flex flex-col justify-between gap-5">
               <div className="flex items-center gap-4 min-w-0">
-                {formAvatar || userProfile.avatar ? (
-                  <img
-                    src={formAvatar || userProfile.avatar}
-                    alt={displayName}
-                    className="w-14 h-14 rounded-2xl object-cover border border-[var(--pv-border)] shrink-0"
-                  />
-                ) : (
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2dd4bf] to-[#22d3ee] text-[#04212a] flex items-center justify-center text-xl font-extrabold pv-display shrink-0 shadow-[0_0_20px_-6px_rgba(34,211,238,0.65)]">
-                    {initialLetter}
-                  </div>
-                )}
+                <UserAvatar
+                  src={formAvatar || userProfile.avatar}
+                  name={displayName}
+                  email={userProfile.email}
+                  className="w-14 h-14 rounded-2xl object-cover border border-[var(--pv-border)] shrink-0"
+                  fallbackClassName="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#2dd4bf] to-[#22d3ee] text-[#04212a] flex items-center justify-center text-xl font-extrabold pv-display shrink-0 shadow-[0_0_20px_-6px_rgba(34,211,238,0.65)]"
+                />
 
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">

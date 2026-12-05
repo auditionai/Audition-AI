@@ -831,6 +831,7 @@ const runSafeWorkerTick = async (rawUrl?: string | null) => {
 
 const getCloudflareQueueProvider = (provider: GenerationProvider, queueKind?: string, queuePayload?: Record<string, unknown>) => {
   const recipeType = String(queuePayload?.recipeType || '').trim().toLowerCase();
+  if (provider === 'maxh3') return 'maxh3_video';
   if (provider === 'gpti2') return recipeType === 'image_edit_recipe_v1' || queueKind === 'image_edit_direct' ? 'gpti2_edit' : 'gpti2_image';
   if (provider === 'tst') {
     if (recipeType === 'image_edit_recipe_v1' || queueKind === 'image_edit_direct') return 'tst_edit';

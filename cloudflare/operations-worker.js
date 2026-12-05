@@ -119,6 +119,23 @@ const nudgeQueuedGpti2Jobs = async (env) => {
   }
   return { scanned: jobs.length, enqueued };
 };
+const nudgeQueuedMaxH3Jobs = async (env) => {
+  if (!env.MAXH3_JOBS) return { scanned: 0, enqueued: 0, skipped: 'missing_binding' };
+  const response = await db(env, 'generated_images?select=id,queue_kind&status=eq.queued&provider=eq.maxh3&queue_kind=eq.video_generate&order=updated_at.asc&limit=100');
+  if (!response.ok) throw new Error(`Queued MaxH3 scan failed (${response.status}): ${await response.text()}`);
+  const jobs = await response.json();
+  let enqueued = 0;
+  for (const job of jobs) {
+    await env.MAXH3_JOBS.send({
+      jobId: job.id,
+      provider: 'maxh3_video',
+      action: 'dispatch',
+      requestedAt: new Date().toISOString(),
+    });
+    enqueued += 1;
+  }
+  return { scanned: jobs.length, enqueued };
+};
 const run = async (env) => {
   const result = {};
   for (const [name, body] of [
@@ -131,6 +148,7 @@ const run = async (env) => {
   result.reconcile_failed_generation_refunds = await reconcileFailedRefunds(env);
   result.reconcile_telegram_notifications = await reconcileTelegramNotifications(env);
   result.nudge_queued_gpti2_jobs = await nudgeQueuedGpti2Jobs(env);
+  result.nudge_queued_maxh3_jobs = await nudgeQueuedMaxH3Jobs(env);
   return result;
 };
 

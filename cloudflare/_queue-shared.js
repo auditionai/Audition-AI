@@ -218,9 +218,12 @@ export const notifyTelegramJob = async (env, eventType, row, overrides = {}) => 
   await recordTelegramDelivery(env, row, eventType);
 };
 
-export const claimJob = async (env, jobId, action) => {
+export const claimJob = async (env, jobId, action, provider = '') => {
   const poll = action === 'poll';
-  const response = await rpc(env, poll ? 'claim_cloudflare_tst_poll_job_by_id' : 'claim_cloudflare_generated_job_by_id', {
+  const pollRpc = String(provider || '').toLowerCase().startsWith('maxh3_')
+    ? 'claim_cloudflare_maxh3_poll_job_by_id'
+    : 'claim_cloudflare_tst_poll_job_by_id';
+  const response = await rpc(env, poll ? pollRpc : 'claim_cloudflare_generated_job_by_id', {
     p_job_id: jobId,
     p_lease_seconds: poll ? 120 : 900,
   });

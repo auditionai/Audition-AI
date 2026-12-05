@@ -989,22 +989,22 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
 
               {/* Step 3: Model AI */}
               <div className="relative space-y-2 shrink-0">
-                <div className="flex items-center gap-2">
-                  <span className="relative w-5 h-5 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="relative w-5 h-5 mr-0.5 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
                     {mode === 'text' ? 2 : 3}
                   </span>
                   <span className="text-sm font-medium text-[#4e687b]">Model AI</span>
-                  {discountActive && discountConfig ? (
+                  <span className="h-6 px-2.5 rounded-full bg-[#e0f2fe] border border-[#bae6fd] text-[#0369a1] text-[11px] font-bold inline-flex items-center">
+                    Tạo video trong {spec.etaLabel}
+                  </span>
+                  {discountActive && discountConfig && (
                     <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#92400e] text-[11px] font-bold inline-flex items-center gap-1">
                       Giảm đến {discountConfig.discountPercent}%
                     </span>
-                  ) : spec.hasAudio ? (
+                  )}
+                  {spec.hasAudio && (
                     <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#a54b08] text-[11px] font-bold inline-flex items-center">
                       Có Audio
-                    </span>
-                  ) : (
-                    <span className="h-6 px-2.5 rounded-full bg-[#e0f2fe] border border-[#bae6fd] text-[#0369a1] text-[11px] font-bold inline-flex items-center">
-                      {spec.etaLabel}
                     </span>
                   )}
                 </div>
@@ -1014,124 +1014,267 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                   onChange={(id) => setSelectedModelId(id as MaxH3ModelSpec['id'])}
                 />
                 {spec.resolutions.length > 0 && (
-                  <div
-                    className={`grid p-1 gap-1 rounded-lg bg-[#dce4ec] ${
-                      spec.resolutions.length === 4
-                        ? 'grid-cols-4'
-                        : spec.resolutions.length === 2
-                          ? 'grid-cols-2'
-                          : 'grid-cols-3'
-                    }`}
-                  >
-                    {spec.resolutions.map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setResolution(r)}
-                        className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                          resolution === r ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b] hover:text-[#263043]'
-                        }`}
-                      >
-                        {r}
-                      </button>
-                    ))}
+                  <div className="space-y-1.5 pt-0.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                        Độ phân giải
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#076f77] pv-mono">
+                        {resolution === '2160p'
+                          ? '4K Ultra HD'
+                          : resolution === '1440p'
+                            ? '2K QHD'
+                            : resolution === '1080p' || resolution === '1080P'
+                              ? 'Full HD'
+                              : resolution === '720p' || resolution === '768P'
+                                ? 'HD'
+                                : resolution === '480P'
+                                  ? 'SD'
+                                  : resolution}
+                      </span>
+                    </div>
+                    <div
+                      className={`grid gap-1.5 p-1 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] ${
+                        spec.resolutions.length === 4
+                          ? 'grid-cols-2 sm:grid-cols-4'
+                          : spec.resolutions.length === 2
+                            ? 'grid-cols-2'
+                            : 'grid-cols-3'
+                      }`}
+                    >
+                      {spec.resolutions.map((r) => {
+                        const active = resolution === r;
+                        const qualityHint =
+                          r === '2160p'
+                            ? '4K UHD'
+                            : r === '1440p'
+                              ? '2K QHD'
+                              : r === '1080p' || r === '1080P'
+                                ? 'Full HD'
+                                : r === '720p' || r === '768P'
+                                  ? 'HD'
+                                  : r === '480P'
+                                    ? 'Tiêu chuẩn'
+                                    : '';
+                        return (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => setResolution(r)}
+                            className={`py-1.5 px-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center leading-tight ${
+                              active
+                                ? 'bg-[#d6f0f3] border-[#0ea5ad]/45 text-[#076f77] shadow-xs'
+                                : 'bg-transparent border-transparent text-[#4e687b] hover:bg-[#f1f5f9] hover:text-[#263043]'
+                            }`}
+                          >
+                            <span className="text-xs font-bold">{r}</span>
+                            {qualityHint && (
+                              <span className={`text-[9.5px] font-medium mt-0.5 ${active ? 'text-[#076f77]/85' : 'text-[#8a98a9]'}`}>
+                                {qualityHint}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>
 
               {/* Step 4: Tỷ lệ, Thời lượng & FPS */}
-              <div className="relative space-y-2 shrink-0">
-                <div className="flex items-center justify-between">
+              <div className="relative space-y-2.5 shrink-0">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center">
                     <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
                       {mode === 'text' ? 3 : 4}
                     </span>
-                    <span className="text-sm font-medium text-[#4e687b]">Tỷ lệ &amp; Thời lượng</span>
+                    <span className="text-sm font-medium text-[#4e687b]">
+                      {spec.fpsOptions?.length ? 'Cấu hình xuất video' : 'Tỷ lệ & Thời lượng'}
+                    </span>
                   </div>
-                  <span className="text-xs font-bold text-[#076f77]">
-                    {duration === 'auto' ? 'Tự động' : `${duration}s`}
+                  <span className="px-2 py-0.5 rounded-full bg-[#e6f7f8] border border-[#0ea5ad]/25 text-[11px] font-bold text-[#076f77] pv-mono">
+                    {[
+                      showAspectRatio ? aspectRatio : null,
+                      duration === 'auto' ? 'Auto' : `${duration}s`,
+                      spec.fpsOptions?.length ? `${fps}fps` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                 </div>
 
                 {showAspectRatio && (
-                  <div className="grid grid-cols-3 p-1 gap-1 rounded-lg bg-[#dce4ec]">
-                    {ASPECT_RATIO_OPTIONS.map((ar) => (
-                      <button
-                        key={ar}
-                        type="button"
-                        onClick={() => setAspectRatio(ar)}
-                        className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                          aspectRatio === ar ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b]'
-                        }`}
-                      >
-                        {ar}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {spec.durationType === 'slider' ? (
-                  <div className="rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] px-3 py-2">
-                    <input
-                      type="range"
-                      aria-label="Thời lượng (giây)"
-                      min={spec.durationMin ?? 1}
-                      max={spec.durationMax ?? 15}
-                      step={1}
-                      value={typeof duration === 'number' ? duration : (spec.durationMin ?? 5)}
-                      onChange={(e) => setDuration(Number(e.target.value))}
-                      className="w-full h-1.5 accent-[#22D3EE] cursor-pointer"
-                    />
-                    <div className="flex justify-between text-[10px] text-[#8a98a9] mt-1">
-                      <span>{spec.durationMin}s</span>
-                      <span>{spec.durationMax}s</span>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                        Tỷ lệ khung hình
+                      </span>
+                      <span className="text-[11px] font-medium text-[#64748b]">
+                        {aspectRatio === '16:9' ? 'Khung ngang' : aspectRatio === '9:16' ? 'Khung dọc' : 'Khung vuông'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe]">
+                      {ASPECT_RATIO_OPTIONS.map((ar) => {
+                        const active = aspectRatio === ar;
+                        const label = ar === '16:9' ? 'Ngang' : ar === '9:16' ? 'Dọc' : 'Vuông';
+                        const boxClass = ar === '16:9' ? 'w-4 h-2.5' : ar === '9:16' ? 'w-2.5 h-4' : 'w-3.5 h-3.5';
+                        return (
+                          <button
+                            key={ar}
+                            type="button"
+                            onClick={() => setAspectRatio(ar)}
+                            className={`py-1.5 px-2 rounded-lg border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                              active
+                                ? 'bg-[#d6f0f3] border-[#0ea5ad]/45 text-[#076f77] shadow-xs'
+                                : 'bg-transparent border-transparent text-[#4e687b] hover:bg-[#f1f5f9] hover:text-[#263043]'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block rounded-[2px] border-[1.5px] shrink-0 ${boxClass} ${
+                                active ? 'border-[#076f77] bg-[#0ea5ad]/15' : 'border-[#8a98a9]'
+                              }`}
+                            />
+                            <span className="text-xs font-bold">{ar}</span>
+                            <span className={`text-[10px] font-medium hidden sm:inline ${active ? 'text-[#076f77]/80' : 'text-[#8a98a9]'}`}>
+                              {label}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                ) : (
-                  <div className="flex flex-wrap p-1 gap-1 rounded-lg bg-[#dce4ec]">
-                    {(spec.durationOptions || []).map((opt) => {
-                      const disabled = spec.id === 'ltx-2.5-fast' && !isLtxFastDurationAllowed(opt, resolution, fps);
-                      const active = duration === opt;
-                      return (
-                        <button
-                          key={String(opt)}
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => setDuration(opt)}
-                          className={`flex-1 min-w-[40px] py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                            disabled
-                              ? 'opacity-35 cursor-not-allowed text-[#8a98a9]'
-                              : active
-                                ? 'bg-[#d6f0f3] text-[#263043] cursor-pointer'
-                                : 'text-[#4e687b] cursor-pointer'
-                          }`}
-                        >
-                          {opt === 'auto' ? 'Auto' : `${opt}s`}
-                        </button>
-                      );
-                    })}
-                  </div>
                 )}
 
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between px-0.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                      Thời lượng
+                    </span>
+                    {spec.id === 'ltx-2.5-fast' &&
+                    (['1440p', '2160p'].includes(resolution.toLowerCase()) || fps === 48 || fps === 50) ? (
+                      <span className="text-[10.5px] font-semibold text-[#b45309] bg-[#fef3c7] px-2 py-0.5 rounded-full">
+                        Giới hạn tối đa 10s
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-semibold text-[#076f77]">
+                        {duration === 'auto' ? 'AI tự cân đối' : `${duration} giây`}
+                      </span>
+                    )}
+                  </div>
+
+                  {spec.durationType === 'slider' ? (
+                    <div className="rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] px-3 py-2">
+                      <input
+                        type="range"
+                        aria-label="Thời lượng (giây)"
+                        min={spec.durationMin ?? 1}
+                        max={spec.durationMax ?? 15}
+                        step={1}
+                        value={typeof duration === 'number' ? duration : (spec.durationMin ?? 5)}
+                        onChange={(e) => setDuration(Number(e.target.value))}
+                        className="w-full h-1.5 accent-[#22D3EE] cursor-pointer"
+                      />
+                      <div className="flex justify-between text-[10px] text-[#8a98a9] mt-1">
+                        <span>{spec.durationMin}s</span>
+                        <span>{spec.durationMax}s</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      className={`grid gap-1.5 p-1.5 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] ${
+                        (spec.durationOptions || []).length <= 4 ? 'grid-cols-4' : 'grid-cols-5'
+                      }`}
+                    >
+                      {(spec.durationOptions || []).map((opt) => {
+                        const disabled = spec.id === 'ltx-2.5-fast' && !isLtxFastDurationAllowed(opt, resolution, fps);
+                        const active = duration === opt;
+                        return (
+                          <button
+                            key={String(opt)}
+                            type="button"
+                            disabled={disabled}
+                            title={disabled ? 'Ở 1440p/2160p hoặc 48/50 fps chỉ hỗ trợ tối đa 10s' : undefined}
+                            onClick={() => setDuration(opt)}
+                            className={`py-1.5 rounded-lg border text-xs font-bold transition-all ${
+                              disabled
+                                ? 'border-transparent bg-[#f1f5f9]/70 text-[#94a3b8] line-through opacity-50 cursor-not-allowed'
+                                : active
+                                  ? 'bg-[#d6f0f3] border-[#0ea5ad]/45 text-[#076f77] shadow-xs cursor-pointer'
+                                  : 'bg-transparent border-transparent text-[#4e687b] hover:bg-[#f1f5f9] hover:text-[#263043] cursor-pointer'
+                            }`}
+                          >
+                            {opt === 'auto' ? 'Auto' : `${opt}s`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 {spec.fpsOptions && spec.fpsOptions.length > 0 && (
-                  <div className="grid grid-cols-4 p-1 gap-1 rounded-lg bg-[#dce4ec]">
-                    {spec.fpsOptions.map((val) => (
-                      <button
-                        key={val}
-                        type="button"
-                        onClick={() => setFps(val)}
-                        className={`py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                          fps === val ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b]'
-                        }`}
-                      >
-                        {val} fps
-                      </button>
-                    ))}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                        Tốc độ khung hình (FPS)
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#076f77]">
+                        {fps === 24
+                          ? 'Chuẩn điện ảnh'
+                          : fps === 25
+                            ? 'Tiêu chuẩn PAL'
+                            : fps === 48
+                              ? 'Chuyển động mượt'
+                              : fps === 50
+                                ? 'Siêu mượt 50fps'
+                                : `${fps} fps`}
+                      </span>
+                    </div>
+                    <div
+                      className={`grid gap-1.5 p-1 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] ${
+                        spec.fpsOptions.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+                      }`}
+                    >
+                      {spec.fpsOptions.map((val) => {
+                        const active = fps === val;
+                        const fpsHint =
+                          val === 24
+                            ? 'Điện ảnh'
+                            : val === 25
+                              ? 'Tiêu chuẩn'
+                              : val === 48
+                                ? 'Mượt cao'
+                                : val === 50
+                                  ? 'Siêu mượt'
+                                  : '';
+                        return (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() => setFps(val)}
+                            className={`py-1.5 px-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center leading-tight ${
+                              active
+                                ? 'bg-[#d6f0f3] border-[#0ea5ad]/45 text-[#076f77] shadow-xs'
+                                : 'bg-transparent border-transparent text-[#4e687b] hover:bg-[#f1f5f9] hover:text-[#263043]'
+                            }`}
+                          >
+                            <span className="text-xs font-bold">{val} fps</span>
+                            {fpsHint && (
+                              <span className={`text-[9.5px] font-medium mt-0.5 ${active ? 'text-[#076f77]/85' : 'text-[#8a98a9]'}`}>
+                                {fpsHint}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
                 {spec.constraintNote && (
-                  <p className="text-[11px] text-[#b45309] font-medium">{spec.constraintNote}</p>
+                  <div className="rounded-xl border border-[#f59e0b]/35 bg-[#fffbeb] px-3 py-2 flex items-start gap-2 text-[11px] text-[#92400e] leading-relaxed">
+                    <span className="shrink-0 mt-0.5 font-bold">ⓘ</span>
+                    <span>{spec.constraintNote}</span>
+                  </div>
                 )}
               </div>
             </div>

@@ -1469,21 +1469,9 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                   3
                 </span>
                 <span className="text-[13px] font-semibold text-[#4e687b]">Model AI</span>
-                {discountActive && discountConfig ? (
-                  <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#92400e] text-[11px] font-bold inline-flex items-center gap-1">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 shrink-0">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M9 15 15 9" />
-                      <circle cx="9.5" cy="9.5" r="0.8" fill="currentColor" />
-                      <circle cx="14.5" cy="14.5" r="0.8" fill="currentColor" />
-                    </svg>
-                    <span>Giảm đến {discountConfig.discountPercent}%</span>
-                  </span>
-                ) : (
-                  <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#a54b08] text-[11px] font-bold inline-flex items-center">
-                    ✓ Chuẩn 4K
-                  </span>
-                )}
+                <span className="h-6 px-2.5 rounded-full bg-[#e0f2fe] border border-[#bae6fd] text-[#0369a1] text-[11px] font-bold inline-flex items-center">
+                  Tạo ảnh trong ~60s
+                </span>
               </div>
               <Preview10ModelSelector
                 value={aiModel}

@@ -9,7 +9,7 @@ import { checkConnection } from '../../services/geminiService';
 import { checkSupabaseConnection } from '../../services/supabaseClient';
 import { checkR2Connection } from '../../services/storageService';
 import { PvIcon, type PvIconName } from '../../preview/shared/PreviewIcons';
-import { Preview10ModalPortal } from '../components/Preview10ModalPortal';
+import { Preview10ModalPortal } from '../components/ModalPortal';
 import {
   AbusePanel,
   DanceVideoPanel,

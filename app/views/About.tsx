@@ -1,7 +1,7 @@
 import React from 'react';
 import { APP_CONFIG } from '../../constants';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
-import { Preview10Logo } from '../components/Preview10Logo';
+import { Preview10Logo } from '../components/Logo';
 import { ViewId } from '../../types';
 
 interface Preview10AboutProps {

@@ -29,9 +29,9 @@ import {
 import { updatePasswordWithVerification } from '../../services/supabaseClient';
 import { GeneratedImage, HistoryItem, UserProfile, ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
-import { Preview10Select } from '../components/Preview10Select';
-import { formatFriendlyModelName, Preview10ResultDetailModal } from '../components/Preview10ResultDetailModal';
-import { Preview10ResilientMedia } from '../components/Preview10StudioWidgets';
+import { Preview10Select } from '../components/Select';
+import { formatFriendlyModelName, Preview10ResultDetailModal } from '../components/ResultDetailModal';
+import { Preview10ResilientMedia } from '../components/StudioWidgets';
 
 interface Preview10AccountProps {
   onLogout: () => void;

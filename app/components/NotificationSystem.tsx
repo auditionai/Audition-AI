@@ -2,7 +2,7 @@ import React, { ReactNode, useCallback, useRef, useState } from 'react';
 import { NotificationContext } from '../../components/NotificationSystem';
 import { useModalViewportLock } from '../../components/useModalViewportLock';
 import { sanitizeProviderDisplayText } from '../../shared/providerDisplay';
-import { Preview10ModalPortal } from './Preview10ModalPortal';
+import { Preview10ModalPortal } from './ModalPortal';
 
 type NotificationType = 'success' | 'error' | 'info' | 'warning';
 

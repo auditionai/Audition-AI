@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { APP_CONFIG } from '../../../constants';
-import { Preview10ModalPortal } from '../../components/Preview10ModalPortal';
+import { Preview10ModalPortal } from '../../components/ModalPortal';
 import {
   APP_TOUR_TARGETS,
   DEFAULT_APP_TOURS_CONFIG,

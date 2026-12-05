@@ -7,10 +7,10 @@ import { PvIcon } from '../preview/shared/PreviewIcons';
 import { animateModuleSwitch, animatePageEntrance } from '../preview/shared/motionEngine';
 import { isPreviewNavActive, PRIMARY_NAV, SECONDARY_NAV } from '../preview/shared/navItems';
 import { useShellData } from '../preview/shared/usePreviewData';
-import { Preview10DailyCheckin } from './components/Preview10DailyCheckin';
-import { Preview10GuideVideoModal } from './components/Preview10GuideVideoModal';
-import { Preview10Logo } from './components/Preview10Logo';
-import { Preview10StudioQueueBar } from './components/Preview10StudioWidgets';
+import { Preview10DailyCheckin } from './components/DailyCheckin';
+import { Preview10GuideVideoModal } from './components/GuideVideoModal';
+import { Preview10Logo } from './components/Logo';
+import { Preview10StudioQueueBar } from './components/StudioWidgets';
 
 const isVietnamNightTime = (): boolean => {
   try {

@@ -3,8 +3,8 @@ import { AppEventPopup, SystemAnnouncementModal } from '../../components/AppNoti
 import {
   Preview10AnnouncementModal,
   Preview10EventPopup,
-} from '../../app/components/Preview10AnnouncementModal';
-import { Preview10ResultDetailModal } from '../../app/components/Preview10ResultDetailModal';
+} from '../../app/components/AnnouncementModal';
+import { Preview10ResultDetailModal } from '../../app/components/ResultDetailModal';
 import { getAllImagesFromStorage } from '../../services/storageService';
 import type { GeneratedImage } from '../../types';
 import { AppTour } from '../../components/AppTour';
@@ -21,40 +21,40 @@ const ToolWorkspace = lazy(() =>
   import('../../views/ToolWorkspace').then((m) => ({ default: m.ToolWorkspace }))
 );
 const Preview10ImageStudio = lazy(() =>
-  import('../../app/studios/Preview10ImageStudio').then((m) => ({ default: m.Preview10ImageStudio }))
+  import('../../app/studios/ImageStudio').then((m) => ({ default: m.Preview10ImageStudio }))
 );
 const Preview10VideoStudio = lazy(() =>
-  import('../../app/studios/Preview10VideoStudio').then((m) => ({ default: m.Preview10VideoStudio }))
+  import('../../app/studios/VideoStudio').then((m) => ({ default: m.Preview10VideoStudio }))
 );
 const Preview10MaxH3VideoStudio = lazy(() =>
-  import('../../app/studios/Preview10MaxH3VideoStudio').then((m) => ({ default: m.Preview10MaxH3VideoStudio }))
+  import('../../app/studios/MaxH3VideoStudio').then((m) => ({ default: m.Preview10MaxH3VideoStudio }))
 );
 const Preview10MotionStudio = lazy(() =>
-  import('../../app/studios/Preview10MotionStudio').then((m) => ({ default: m.Preview10MotionStudio }))
+  import('../../app/studios/MotionStudio').then((m) => ({ default: m.Preview10MotionStudio }))
 );
 const Preview10TopUp = lazy(() =>
-  import('../../app/views/Preview10TopUp').then((m) => ({ default: m.Preview10TopUp }))
+  import('../../app/views/TopUp').then((m) => ({ default: m.Preview10TopUp }))
 );
 const Preview10PromptLibrary = lazy(() =>
-  import('../../app/views/Preview10PromptLibrary').then((m) => ({ default: m.Preview10PromptLibrary }))
+  import('../../app/views/PromptLibrary').then((m) => ({ default: m.Preview10PromptLibrary }))
 );
 const Preview10DanceOrders = lazy(() =>
-  import('../../app/views/Preview10DanceOrders').then((m) => ({ default: m.Preview10DanceOrders }))
+  import('../../app/views/DanceOrders').then((m) => ({ default: m.Preview10DanceOrders }))
 );
 const Preview10Admin = lazy(() =>
-  import('../../app/views/Preview10Admin').then((m) => ({ default: m.Preview10Admin }))
+  import('../../app/views/Admin').then((m) => ({ default: m.Preview10Admin }))
 );
 const Preview10Guide = lazy(() =>
-  import('../../app/views/Preview10Guide').then((m) => ({ default: m.Preview10Guide }))
+  import('../../app/views/Guide').then((m) => ({ default: m.Preview10Guide }))
 );
 const Preview10Support = lazy(() =>
-  import('../../app/views/Preview10Support').then((m) => ({ default: m.Preview10Support }))
+  import('../../app/views/Support').then((m) => ({ default: m.Preview10Support }))
 );
 const Preview10About = lazy(() =>
-  import('../../app/views/Preview10About').then((m) => ({ default: m.Preview10About }))
+  import('../../app/views/About').then((m) => ({ default: m.Preview10About }))
 );
 const Preview10Account = lazy(() =>
-  import('../../app/views/Preview10Account').then((m) => ({ default: m.Preview10Account }))
+  import('../../app/views/Account').then((m) => ({ default: m.Preview10Account }))
 );
 const Admin = lazy(() => import('../../views/Admin').then((m) => ({ default: m.Admin })));
 const Gallery = lazy(() => import('../../views/Gallery').then((m) => ({ default: m.Gallery })));

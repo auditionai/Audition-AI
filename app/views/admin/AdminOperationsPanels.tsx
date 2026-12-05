@@ -31,7 +31,7 @@ import { getUserImagesFromStorage, uploadFileToR2 } from '../../../services/stor
 import { useNotification } from '../../../components/NotificationSystem';
 import { getUserFriendlyErrorInfo } from '../../../shared/queueErrorClassifier';
 import { AdminQueueJobDetailModal } from './AdminQueueJobDetailModal';
-import { Preview10ModalPortal } from '../../components/Preview10ModalPortal';
+import { Preview10ModalPortal } from '../../components/ModalPortal';
 import type {
   AdminQueueHealthReport,
   AdminQueueJob,

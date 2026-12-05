@@ -47,13 +47,13 @@ import {
 import type { MotionGenerateRecipePayload, VideoGenerateRecipePayload } from '../../shared/queueRecipes';
 import { Feature, GeneratedImage, GenerationDiscountConfig, ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
-import { Preview10ModelSelector, type Preview10ModelOption } from '../components/Preview10ModelSelector';
-import { Preview10ResultDetailModal } from '../components/Preview10ResultDetailModal';
-import { Preview10Select } from '../components/Preview10Select';
+import { Preview10ModelSelector, type Preview10ModelOption } from '../components/ModelSelector';
+import { Preview10ResultDetailModal } from '../components/ResultDetailModal';
+import { Preview10Select } from '../components/Select';
 import {
   Preview10VideoTemplateModal,
   type VideoTemplateItem,
-} from '../components/Preview10VideoTemplateModal';
+} from '../components/VideoTemplateModal';
 import {
   formatFeatureDiscountTitle,
   Preview10DiscountSummaryCard,
@@ -61,7 +61,7 @@ import {
   Preview10ResilientMedia,
   Preview10UploadedAssetsGrid,
   groupItemsByDate,
-} from '../components/Preview10StudioWidgets';
+} from '../components/StudioWidgets';
 
 interface Preview10VideoStudioProps {
   feature: Feature;

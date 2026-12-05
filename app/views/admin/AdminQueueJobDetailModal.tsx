@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { AdminQueueJob, AdminQueueJobDetail } from '../../../types';
 import { getUserFriendlyErrorInfo } from '../../../shared/queueErrorClassifier';
-import { Preview10ModalPortal } from '../../components/Preview10ModalPortal';
+import { Preview10ModalPortal } from '../../components/ModalPortal';
 
 interface AdminQueueJobDetailModalProps {
   detail: AdminQueueJobDetail;

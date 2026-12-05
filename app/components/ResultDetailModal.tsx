@@ -5,7 +5,7 @@ import { downloadAssetToBrowser } from '../../services/downloadService';
 import { GeneratedImage } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { useModalViewportLock } from '../../components/useModalViewportLock';
-import { getExpiredMediaPlaceholder, isMediaExpiredByAge } from './Preview10StudioWidgets';
+import { getExpiredMediaPlaceholder, isMediaExpiredByAge } from './StudioWidgets';
 
 interface Preview10ResultDetailModalProps {
   job: GeneratedImage | null;

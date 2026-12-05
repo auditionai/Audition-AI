@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { Preview10NotificationProvider } from '../app/components/Preview10NotificationSystem';
+import { Preview10NotificationProvider } from '../app/components/NotificationSystem';
 import { PreviewId } from './shared/themes';
 
 const Preview10App = lazy(() => import('../app/index'));

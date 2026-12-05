@@ -78,7 +78,7 @@ import type {
 } from '../../shared/queueRecipes';
 import { DIRECT_IMAGE_EDIT_QUEUE_KIND } from '../../shared/queueKinds';
 import { runDirectImageEdit } from '../../services/directImageEditService';
-import { Preview10ResultDetailModal } from '../components/Preview10ResultDetailModal';
+import { Preview10ResultDetailModal } from '../components/ResultDetailModal';
 import { buildEnhancedVertexEditInstruction } from '../../services/characterImageAssistService';
 import { caulenhauClient, supabase } from '../../services/supabaseClient';
 import {
@@ -92,9 +92,9 @@ import {
 } from '../../shared/caulenhauSamples';
 import { Feature, ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
-import { Preview10ModelSelector, type Preview10ModelOption } from '../components/Preview10ModelSelector';
-import { Preview10Select } from '../components/Preview10Select';
-import { Preview10ModalPortal } from '../components/Preview10ModalPortal';
+import { Preview10ModelSelector, type Preview10ModelOption } from '../components/ModelSelector';
+import { Preview10Select } from '../components/Select';
+import { Preview10ModalPortal } from '../components/ModalPortal';
 import {
   formatFeatureDiscountTitle,
   Preview10DiscountSummaryCard,
@@ -102,8 +102,8 @@ import {
   Preview10ResilientMedia,
   Preview10UploadedAssetsGrid,
   groupItemsByDate,
-} from '../components/Preview10StudioWidgets';
-import { Preview10AssetPickerModal, type PickerAssetItem } from '../components/Preview10AssetPickerModal';
+} from '../components/StudioWidgets';
+import { Preview10AssetPickerModal, type PickerAssetItem } from '../components/AssetPickerModal';
 
 interface Preview10ImageStudioProps {
   feature: Feature;

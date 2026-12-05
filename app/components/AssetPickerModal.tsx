@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Preview10ModalPortal } from './Preview10ModalPortal';
+import { Preview10ModalPortal } from './ModalPortal';
 
 export interface PickerAssetItem {
   id: string;

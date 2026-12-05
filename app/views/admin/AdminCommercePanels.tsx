@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNotification } from '../../../components/NotificationSystem';
-import { Preview10ModalPortal } from '../../components/Preview10ModalPortal';
+import { Preview10ModalPortal } from '../../components/ModalPortal';
 import {
   DEFAULT_GENERATION_DISCOUNT_CONFIG,
   deleteGiftcode,

@@ -3,7 +3,7 @@ import { PreviewLandingComponentProps } from '../preview/shared/PreviewInstance'
 import { PvIcon } from '../preview/shared/PreviewIcons';
 import { animatePageEntrance } from '../preview/shared/motionEngine';
 import { getLandingMediaConfig } from '../services/economyService';
-import { Preview10Logo } from './components/Preview10Logo';
+import { Preview10Logo } from './components/Logo';
 import {
   DEFAULT_LANDING_MEDIA,
   LandingMediaConfig,

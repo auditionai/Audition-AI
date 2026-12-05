@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { useHomeData } from '../../preview/shared/usePreviewData';
-import { Preview10ModalPortal } from './Preview10ModalPortal';
+import { Preview10ModalPortal } from './ModalPortal';
 
 interface Preview10GuideVideoModalProps {
   isOpen: boolean;

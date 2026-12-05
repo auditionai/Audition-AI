@@ -439,7 +439,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
 
   const handleUploadSingleFrame = async (file: File, target: 'start' | 'end') => {
     if (file.size > 25 * 1024 * 1024) {
-      notify('Ảnh vượt quá giới hạn 25 MB của MaxH3.', 'warning');
+      notify('Ảnh vượt quá giới hạn 25 MB.', 'warning');
       return;
     }
     setUploadingMedia(true);
@@ -610,7 +610,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
         queueKind: 'video_generate',
         assetType: 'video',
         toolId: 'video_maxh3_gen',
-        toolName: `Tạo Video AI (MaxH3 · ${spec.name})`,
+        toolName: `Tạo Video AI · ${spec.name}`,
         prompt: prompt.trim(),
         queuePayload: {
           ...recipePayload,
@@ -624,10 +624,10 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
       }
       setWorkspaceTab('results');
       setMobileSubTab('results');
-      notify(`Đã đưa video ${spec.name} vào hàng đợi MaxH3.`, 'success');
+      notify(`Đã đưa video ${spec.name} vào hàng đợi.`, 'success');
       void refreshJobs();
     } catch (err: any) {
-      notify(err?.message || 'Không thể tạo video MaxH3.', 'error');
+      notify(err?.message || 'Không thể tạo video.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -1719,7 +1719,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                     </div>
                     <h3 className="text-base font-bold text-[#263043]">Chưa có video nào</h3>
                     <p className="text-xs text-[#4e687b] mt-1 max-w-sm">
-                      Chọn model MaxH3, chế độ Từ chữ / Từ 1 ảnh / Nhiều ảnh và mô tả chuyển động ở bên trái rồi bấm Tạo video.
+                      Chọn model AI, chế độ Từ chữ / Từ 1 ảnh / Nhiều ảnh và mô tả chuyển động ở bên trái rồi bấm Tạo video.
                     </p>
                     <div className="mt-5 rounded-2xl border border-dashed border-[#b8c6d2] bg-[#f3f6f9]/80 p-4 max-w-sm text-left space-y-1.5">
                       <div className="text-xs font-bold text-[#263043]">Mới dùng? Xem 1 phút</div>

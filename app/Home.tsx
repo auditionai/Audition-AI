@@ -4,10 +4,8 @@ import { getGenerationProviderConfig, isFeatureInMaintenance } from '../services
 import { getVisibleVideoInterfaces, type VideoInterfaceId } from '../shared/providerRouting';
 import { caulenhauClient, supabase } from '../services/supabaseClient';
 import {
-  CAULENHAU_SAMPLE_CATEGORIES,
   CaulenhauSamplePrompt,
-  fetchCaulenhauSamples,
-  fetchPromptLibraryUsageStats,
+  fetchCaulenhauTop10,
   getPromptLibraryFeatureId,
   stashPromptForGenerator,
   trackPromptLibrarySampleUse,
@@ -95,29 +93,16 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
         return;
       }
       try {
-        const [rows, countRes] = await Promise.all([
-          fetchCaulenhauSamples(caulenhauClient, CAULENHAU_SAMPLE_CATEGORIES[0], 0, 30, { sortMode: 'popular' }),
+        const [top10, countRes] = await Promise.all([
+          fetchCaulenhauTop10(caulenhauClient),
           caulenhauClient.from('images').select('id', { count: 'exact', head: true }),
         ]);
         if (!active) return;
-        const list = Array.isArray(rows) ? rows : [];
-        const statsMap = await fetchPromptLibraryUsageStats(supabase, list.map((i) => i.id)).catch(() => new Map<string, number>());
-        if (!active) return;
-
-        const merged = list
-          .map((item) => {
-            const localUses = statsMap.get(item.id) || 0;
-            const totalUses = Number(item.external_use_count || 0) + localUses;
-            return { ...item, local_use_count: localUses, total_use_count: totalUses };
-          })
-          .sort((a, b) => (b.total_use_count || 0) - (a.total_use_count || 0))
-          .slice(0, 10);
-
-        setTopPrompts(merged);
+        setTopPrompts(top10);
         if (typeof countRes?.count === 'number' && countRes.count > 0) {
           setTotalPromptCount(countRes.count);
         } else {
-          setTotalPromptCount(merged.length);
+          setTotalPromptCount(top10.length);
         }
       } catch {
         if (active) setTopPrompts([]);
@@ -446,8 +431,8 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                               <circle cx="12" cy="12" r="3" />
                             </svg>
-                            {(item.total_use_count || 0) > 0
-                              ? (item.total_use_count || 0).toLocaleString('vi-VN')
+                            {(item.views ?? item.total_use_count ?? 0) > 0
+                              ? (item.views ?? item.total_use_count ?? 0).toLocaleString('vi-VN')
                               : 'Mới'}
                           </span>
 

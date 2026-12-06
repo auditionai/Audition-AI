@@ -19,10 +19,12 @@ export interface CaulenhauSampleCategory {
 export interface CaulenhauSamplePrompt {
   id: string;
   image_url: string;
+  thumbnail_url?: string;
   prompt: string;
   category: string;
   source_category_id?: number;
   created_at?: string;
+  views?: number;
   external_use_count?: number;
   local_use_count?: number;
   total_use_count?: number;
@@ -255,11 +257,13 @@ const mapCaulenhauSample = (item: any, category: CaulenhauSampleCategory): Caule
   return {
     id: String(item.id),
     image_url: item.image_url,
+    thumbnail_url: item.thumbnail_url || undefined,
     prompt: item.prompt || '',
     category: resolvedCategory?.label || category.label,
     source_category_id: sourceCategoryId,
     created_at: item.created_at || undefined,
-    external_use_count: Number(item.use_count || item.usage_count || item.click_count || 0) || 0,
+    views: Number(item.views || 0) || 0,
+    external_use_count: Number(item.views ?? item.use_count ?? item.usage_count ?? item.click_count ?? 0) || 0,
   };
 };
 
@@ -296,14 +300,15 @@ export const fetchCaulenhauSamples = async (
   const to = from + sourcePageSize - 1;
 
   const categoryJoin = ', image_categories!inner(category_id)';
-  // Keep this query aligned with the stable public schema. Probing optional
-  // counter columns causes multiple expected 400 responses to be printed by
-  // browsers before the fallback succeeds. Audition usage is merged separately.
-  const response = await buildSampleQuery(
+  let queryBuilder = buildSampleQuery(
     client,
     category,
-    `id, image_url, prompt, created_at${categoryJoin}`,
-  )
+    `id, image_url, thumbnail_url, prompt, created_at, views${categoryJoin}`,
+  );
+  if (sortMode === 'popular' && !normalizedQuery) {
+    queryBuilder = queryBuilder.order('views', { ascending: false, nullsFirst: false });
+  }
+  const response = await queryBuilder
     .order('created_at', { ascending: false })
     .range(from, to);
 
@@ -331,6 +336,53 @@ export const fetchCaulenhauSamples = async (
   }
 
   return samples;
+};
+
+export const fetchCaulenhauTop10 = async (client: any): Promise<CaulenhauSamplePrompt[]> => {
+  if (!client) {
+    throw new Error('Chưa kết nối được dữ liệu CauLenhAu.');
+  }
+
+  const allCategory = CAULENHAU_SAMPLE_CATEGORIES[0];
+  const [cmsRes, imagesRes] = await Promise.all([
+    client.from('app_settings').select('value').eq('key', 'cms_config').maybeSingle(),
+    buildSampleQuery(
+      client,
+      allCategory,
+      'id, image_url, thumbnail_url, prompt, created_at, views, image_categories!inner(category_id)',
+    )
+      .order('views', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .range(0, 29),
+  ]);
+
+  if (imagesRes.error) {
+    throw imagesRes.error;
+  }
+
+  const rawPrivateIds = Array.isArray(cmsRes?.data?.value?.privateIds)
+    ? cmsRes.data.value.privateIds.map((id: unknown) => String(id))
+    : [];
+  const privateSet = new Set<string>(rawPrivateIds);
+
+  const seen = new Set<string>();
+  const topList: CaulenhauSamplePrompt[] = [];
+  for (const row of imagesRes.data || []) {
+    const idStr = String(row.id);
+    if (seen.has(idStr) || privateSet.has(idStr)) continue;
+    seen.add(idStr);
+    const mapped = mapCaulenhauSample(row, allCategory);
+    const views = Number(row.views || 0) || 0;
+    topList.push({
+      ...mapped,
+      views,
+      external_use_count: views,
+      total_use_count: views,
+    });
+    if (topList.length >= 10) break;
+  }
+
+  return topList;
 };
 
 export const fetchPromptLibraryUsageStats = async (client: any, sampleIds: string[]): Promise<Map<string, number>> => {

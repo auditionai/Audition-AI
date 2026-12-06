@@ -175,6 +175,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                   ? [{ key: 'video-maxh3', label: visibleVideoInterfaces.length > 1 ? 'Video MaxH3' : 'Tạo video', shortLabel: visibleVideoInterfaces.length > 1 ? 'MaxH3' : 'Video', icon: 'video' as const, active: currentView === 'tool_workspace' && selectedFeature?.id === 'video_maxh3_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('video_maxh3_gen') : onNavigate('video')) }]
                   : []),
                 { key: 'motion', label: 'Motion Control', shortLabel: 'Motion', icon: 'film' as const, active: currentView === 'tool_workspace' && selectedFeature?.id === 'motion_control_gen', onClick: () => (onNavigateToFeature ? onNavigateToFeature('motion_control_gen') : onNavigate('video')) },
+                { key: 'dance', label: 'Đặt làm video AI', shortLabel: 'Đặt Video', icon: 'wand' as const, active: currentView === 'dance_video_orders', onClick: () => onNavigate('dance_video_orders') },
                 { key: 'edit', label: 'Chỉnh sửa ảnh', shortLabel: 'Edit Ảnh', icon: 'sparkles' as const, active: currentView === 'tool_workspace' && selectedFeature?.toolType === 'editing', onClick: () => (onNavigateToFeature ? onNavigateToFeature('magic_editor_pro') : onNavigate('tools')) },
               ],
               [
@@ -652,7 +653,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                 ...(visibleVideoInterfaces.includes('maxh3')
                   ? [{
                       id: 'video-maxh3',
-                      label: visibleVideoInterfaces.length > 1 ? 'Tạo Video AI (MaxH3)' : 'Tạo Video AI (MaxH3)',
+                      label: visibleVideoInterfaces.length > 1 ? 'Tạo Video AI (Pro)' : 'Tạo Video AI',
                       icon: 'video' as const,
                       action: () => (onNavigateToFeature ? onNavigateToFeature('video_maxh3_gen') : onNavigate('video')),
                     }]
@@ -662,6 +663,12 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                   label: 'Tạo Motion Control',
                   icon: 'film' as const,
                   action: () => onNavigateToFeature?.('motion_control_gen'),
+                },
+                {
+                  id: 'dance_video_orders',
+                  label: 'Đặt làm video AI',
+                  icon: 'wand' as const,
+                  action: () => onNavigate('dance_video_orders'),
                 },
                 {
                   id: 'edit',

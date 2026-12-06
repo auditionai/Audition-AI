@@ -194,7 +194,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       : []),
     ...(visibleVideoInterfaces.includes('maxh3')
       ? [{
-          title: 'Tạo Video AI (MaxH3)',
+          title: visibleVideoInterfaces.length > 1 ? 'Tạo Video AI (Pro)' : 'Tạo Video AI',
           sub: 'MiniMax H3, Kling V3 Pro & LTX 2.5',
           badge: 'Từ 10 VC',
           imageDark: '/assets/audition-characters/feature-video-ai.webp',

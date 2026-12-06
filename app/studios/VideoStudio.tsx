@@ -800,21 +800,11 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
           <div className="p-4 lg:p-6 flex flex-col gap-4 overflow-y-auto flex-1 relative">
             <div className="hidden sm:block pointer-events-none absolute left-3 top-[74px] bottom-0 w-px bg-[#b8c6d2]" />
 
-            {/* Mode Switcher + Reset */}
+            {/* Header + Reset */}
             <div className="flex items-center justify-between gap-2 shrink-0">
-              <div className="flex-1 grid grid-cols-2 p-0.5 gap-1 rounded-full bg-[#dce4ec]">
-                <span className="py-[3px] rounded-full text-[13px] font-semibold text-center tst-selected-soft inline-flex items-center justify-center gap-2">
-                  <span className="tst-active-dot" />
-                  <span>Một cảnh</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onNavigateView?.('dance_video_orders')}
-                  className="py-[3px] rounded-full text-[13px] font-semibold text-[#4e687b] hover:text-[#263043]"
-                >
-                  ⚡ Đặt làm Video
-                </button>
-              </div>
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#4e687b]">
+                Cấu hình tạo video
+              </span>
 
               <button
                 type="button"

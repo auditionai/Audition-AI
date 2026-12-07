@@ -215,6 +215,17 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       badgeClsDark: 'bg-amber-500/25 text-amber-200 border-amber-400/40',
       badgeClsLight: 'bg-amber-50/95 text-amber-700 border-amber-400/35 shadow-sm',
     },
+    {
+      title: 'Đặt làm video AI',
+      sub: 'Nhảy theo video mẫu TikTok & theo yêu cầu',
+      badge: 'Từ 50 VC',
+      imageDark: '/assets/audition-characters/desktop-hero-crew.webp',
+      imageLight: '/assets/audition-characters/desktop-hero-crew-light.webp',
+      view: 'dance_video_orders' as const,
+      accentRing: 'hover:border-pink-400',
+      badgeClsDark: 'bg-pink-500/25 text-pink-200 border-pink-400/40',
+      badgeClsLight: 'bg-pink-50/95 text-pink-700 border-pink-400/35 shadow-sm',
+    },
   ];
 
   const handleStudioClick = (studio: (typeof visualStudios)[number]) => {
@@ -463,7 +474,12 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
           </div>
         </div>
 
-        <div data-tour-id="desktop.home.features" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div
+          data-tour-id="desktop.home.features"
+          className={`grid grid-cols-1 sm:grid-cols-2 ${
+            visualStudios.length >= 5 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'xl:grid-cols-4'
+          } gap-4`}
+        >
           {visualStudios.map((studio) => (
             <button
               key={studio.title}

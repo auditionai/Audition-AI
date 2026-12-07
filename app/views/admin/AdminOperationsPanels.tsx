@@ -1767,12 +1767,25 @@ export const DanceVideoPanel: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [editingTpl, setEditingTpl] = useState<any | null>(null);
+  const [uploadingTplVideo, setUploadingTplVideo] = useState(false);
+  const [uploadingJobId, setUploadingJobId] = useState<string | null>(null);
+  const [savingTpl, setSavingTpl] = useState(false);
+  const [resultDrafts, setResultDrafts] = useState<Record<string, string>>({});
   const [zoomImg, setZoomImg] = useState<string | null>(null);
+  const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await getAdminDanceVideoData().catch(() => ({ jobs: [], templates: [] }));
-    setJobs(res.jobs || []);
+    const nextJobs = res.jobs || [];
+    setJobs(nextJobs);
     setTemplates(res.templates || []);
+    setResultDrafts((prev) => {
+      const next = { ...prev };
+      for (const j of nextJobs) {
+        if (next[j.id] === undefined) next[j.id] = j.result_video_url || '';
+      }
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -1783,316 +1796,686 @@ export const DanceVideoPanel: React.FC = () => {
     if (statusFilter !== 'all' && j.status !== statusFilter) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
+      const tplTitle = j.dance_video_templates?.title || j.template_title || '';
+      const custName = j.customer_name || j.users?.display_name || '';
+      const email = j.users?.email || j.user_email || '';
+      const zalo = j.contact_zalo || j.zalo_phone || '';
       return (
-        (j.customer_name || '').toLowerCase().includes(q) ||
-        (j.user_email || '').toLowerCase().includes(q) ||
-        (j.zalo_phone || '').toLowerCase().includes(q) ||
-        (j.template_title || '').toLowerCase().includes(q)
+        custName.toLowerCase().includes(q) ||
+        email.toLowerCase().includes(q) ||
+        zalo.toLowerCase().includes(q) ||
+        tplTitle.toLowerCase().includes(q)
       );
     }
     return true;
   });
 
+  const pendingCount = jobs.filter((j) => j.status === 'pending').length;
+  const activeCount = jobs.filter((j) => j.status === 'accepted' || j.status === 'processing').length;
+  const completedCount = jobs.filter((j) => j.status === 'completed').length;
+  const openTemplatesCount = templates.filter((t) => t.is_active !== false).length;
+
   return (
     <div className="space-y-4">
+      {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: 'Chờ tiếp nhận', val: jobs.filter((j) => j.status === 'pending').length },
-          { label: 'Đang làm', val: jobs.filter((j) => j.status === 'accepted' || j.status === 'processing').length },
-          { label: 'Hoàn thành', val: jobs.filter((j) => j.status === 'completed').length },
-          { label: 'Video mẫu đang bật', val: `${templates.filter((t) => t.is_active !== false).length}/${templates.length}` },
+          { label: 'CHỜ TIẾP NHẬN', val: pendingCount, sub: 'Đơn mới chưa xử lý', dot: 'bg-amber-400', cls: 'text-amber-500' },
+          { label: 'ĐANG XỬ LÝ', val: activeCount, sub: `${activeCount} đơn đang render`, dot: 'bg-cyan-400', cls: 'text-cyan-500' },
+          { label: 'ĐÃ HOÀN THÀNH', val: completedCount, sub: 'Đã trả video kết quả', dot: 'bg-emerald-400', cls: 'text-emerald-500' },
+          { label: 'MẪU ĐANG MỞ', val: `${openTemplatesCount} / ${templates.length}`, sub: 'Đang hiện trên app', dot: 'bg-purple-400', cls: 'text-purple-500' },
         ].map((c) => (
-          <div key={c.label} className="tst-card rounded-2xl p-3.5">
-            <div className="text-[11px] font-semibold text-[var(--pv-muted)]">{c.label}</div>
-            <div className="pv-display text-xl font-extrabold text-[var(--pv-text)] pv-mono mt-1">{c.val}</div>
+          <div key={c.label} className="tst-card rounded-2xl p-4 space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">{c.label}</span>
+              <span className={`w-2 h-2 rounded-full ${c.dot}`} />
+            </div>
+            <div className={`pv-display text-2xl font-extrabold pv-mono ${c.cls}`}>{c.val}</div>
+            <div className="text-[11px] text-[var(--pv-muted)]">{c.sub}</div>
           </div>
         ))}
       </div>
 
+      {/* Sub-navigation Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => setSub('orders')}
-            className={`px-4 py-2 rounded-full text-xs font-bold border cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-extrabold border cursor-pointer transition ${
               sub === 'orders'
                 ? 'bg-[var(--pv-accent-soft)] border-[var(--pv-accent)] text-[var(--pv-accent-deep)]'
                 : 'bg-[var(--pv-panel)] border-[var(--pv-border)] text-[var(--pv-muted)]'
             }`}
           >
-            Đơn đặt làm ({jobs.length})
+            HÀNG ĐỢI ĐƠN HÀNG ({jobs.length})
           </button>
           <button
             type="button"
             onClick={() => setSub('templates')}
-            className={`px-4 py-2 rounded-full text-xs font-bold border cursor-pointer ${
+            className={`px-4 py-2 rounded-full text-xs font-extrabold border cursor-pointer transition ${
               sub === 'templates'
                 ? 'bg-[var(--pv-accent-soft)] border-[var(--pv-accent)] text-[var(--pv-accent-deep)]'
                 : 'bg-[var(--pv-panel)] border-[var(--pv-border)] text-[var(--pv-muted)]'
             }`}
           >
-            Video mẫu ({templates.length})
+            THƯ VIỆN VIDEO MẪU ({templates.length})
           </button>
         </div>
-
-        {sub === 'templates' && (
-          <button
-            type="button"
-            onClick={() =>
-              setEditingTpl({
-                title: '',
-                category: 'TikTok Trend',
-                price_vcoin: 25,
-                required_image_count: 1,
-                display_order: templates.length + 1,
-                preview_video_url: '',
-                description: '',
-                is_active: true,
-              })
-            }
-            className="px-4 py-2 rounded-xl bg-[var(--pv-accent)] text-[#08121b] text-xs font-bold cursor-pointer"
-          >
-            + Thêm Video mẫu
-          </button>
-        )}
       </div>
 
       {sub === 'orders' ? (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tên khách, email, Zalo, tên mẫu..."
-              className="flex-1 min-w-[200px] h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
+              placeholder="Tìm tên khách, email, Zalo, mẫu video..."
+              className="flex-1 min-w-[220px] h-10 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
             />
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs font-bold"
-            >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="pending">Pending</option>
-              <option value="accepted">Accepted</option>
-              <option value="processing">Processing</option>
-              <option value="completed">Completed</option>
-            </select>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-[var(--pv-muted)]">Trạng thái:</span>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-10 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs font-bold"
+              >
+                <option value="all">Tất cả ({jobs.length})</option>
+                <option value="pending">Chờ tiếp nhận ({pendingCount})</option>
+                <option value="accepted">Đã tiếp nhận</option>
+                <option value="processing">Đang xử lý</option>
+                <option value="completed">Đã hoàn thành ({completedCount})</option>
+              </select>
+            </div>
           </div>
 
-          {filteredJobs.map((j) => (
-            <div key={j.id} className="tst-card rounded-2xl p-4 space-y-3">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="font-bold text-sm text-[var(--pv-text)]">
-                    {j.template_title || 'Đơn đặt làm Video'}
-                  </div>
-                  <div className="text-xs text-[var(--pv-muted)]">
-                    {j.customer_name || j.user_email} • Zalo:{' '}
-                    <a
-                      href={`https://zalo.me/${String(j.zalo_phone || '').replace(/\D/g, '')}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[#076f77] font-bold hover:underline"
-                    >
-                      {j.zalo_phone || '—'}
-                    </a>
-                  </div>
-                  {j.note && <div className="text-[11px] text-[var(--pv-muted)]">Ghi chú: {j.note}</div>}
-                </div>
+          <div className="tst-card rounded-2xl overflow-hidden border border-[var(--pv-border)]">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse min-w-[920px]">
+                <thead>
+                  <tr className="border-b border-[var(--pv-border)] bg-[var(--pv-panel)]/70 text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
+                    <th className="py-3 px-4">Mẫu video vũ đạo (Template)</th>
+                    <th className="py-3 px-3">Khách hàng &amp; Ghi chú</th>
+                    <th className="py-3 px-3">Ảnh nhân vật game</th>
+                    <th className="py-3 px-3">Video kết quả (Cloudflare R2)</th>
+                    <th className="py-3 px-4 text-right">Trạng thái &amp; Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--pv-border)] text-xs">
+                  {filteredJobs.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-10 text-center text-[var(--pv-muted)]">
+                        Không có đơn đặt làm video nào phù hợp.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredJobs.map((j) => {
+                      const tpl = j.dance_video_templates || {};
+                      const tplTitle = tpl.title || j.template_title || 'Đơn đặt làm Video';
+                      const tplUrl = tpl.preview_video_url || '';
+                      const tplCategory = tpl.category || 'Dance AI';
+                      const tplPrice = tpl.price_vcoin ?? j.cost_vcoin ?? 0;
+                      const reqImgs = tpl.required_image_count || (Array.isArray(j.character_image_urls) ? j.character_image_urls.length : 1);
+                      const customerName = j.customer_name || j.users?.display_name || 'Khách hàng';
+                      const customerEmail = j.users?.email || j.user_email || '';
+                      const zalo = j.contact_zalo || j.zalo_phone || '';
+                      const charUrls: string[] = Array.isArray(j.character_image_urls) ? j.character_image_urls : [];
+                      const draftUrl = resultDrafts[j.id] ?? j.result_video_url ?? '';
+                      const statusMeta =
+                        j.status === 'completed'
+                          ? { label: 'ĐÃ HOÀN THÀNH', cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' }
+                          : j.status === 'processing'
+                            ? { label: 'ĐANG XỬ LÝ', cls: 'bg-cyan-500/15 text-cyan-500 border-cyan-500/30' }
+                            : j.status === 'accepted'
+                              ? { label: 'ĐÃ TIẾP NHẬN', cls: 'bg-sky-500/15 text-sky-500 border-sky-500/30' }
+                              : { label: 'CHỜ TIẾP NHẬN', cls: 'bg-amber-500/15 text-amber-500 border-amber-500/30' };
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <select
-                    value={j.status}
-                    onChange={async (e) => {
-                      await adminDanceVideoAction({ action: 'update-job', id: j.id, status: e.target.value });
-                      notify('Đã cập nhật trạng thái đơn!', 'success');
-                      void load();
-                    }}
-                    className="h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs font-bold"
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="accepted">Accepted</option>
-                    <option value="processing">Processing</option>
-                    <option value="completed">Completed</option>
-                  </select>
-                  <label className="h-9 px-3 rounded-xl bg-[var(--pv-accent)] text-[#08121b] text-xs font-bold cursor-pointer inline-flex items-center">
-                    Upload Kết quả
-                    <input
-                      type="file"
-                      accept="video/*"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        const url = await uploadFileToR2(f, 'dance-results');
-                        await adminDanceVideoAction({
-                          action: 'update-job',
-                          id: j.id,
-                          status: 'completed',
-                          result_video_url: url,
-                        });
-                        notify('Đã upload video kết quả!', 'success');
-                        void load();
-                      }}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      confirm({
-                        title: 'Xóa đơn đặt làm',
-                        message: 'Xóa đơn này khỏi danh sách?',
-                        isDanger: true,
-                        onConfirm: async () => {
-                          await adminDanceVideoAction({ action: 'delete-job', id: j.id });
-                          void load();
-                        },
-                      })
-                    }
-                    className="h-9 px-3 rounded-xl bg-rose-500/10 text-rose-500 text-xs font-bold cursor-pointer"
-                  >
-                    Xóa
-                  </button>
-                </div>
-              </div>
+                      return (
+                        <tr key={j.id} className="align-top hover:bg-[var(--pv-panel)]/40 transition">
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-start gap-3">
+                              <button
+                                type="button"
+                                disabled={!tplUrl}
+                                onClick={() => tplUrl && setPreviewVideoUrl(tplUrl)}
+                                className="w-16 h-16 rounded-xl bg-black/85 border border-[var(--pv-border)] flex flex-col items-center justify-center text-white shrink-0 cursor-pointer hover:border-[#22d3ee] disabled:opacity-50"
+                              >
+                                <span className="text-sm">▶</span>
+                                <span className="text-[9px] font-extrabold uppercase mt-0.5">Xem mẫu</span>
+                              </button>
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="px-2 py-0.5 rounded bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold uppercase">
+                                    {tplCategory}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-500 text-[10px] font-extrabold pv-mono">
+                                    {tplPrice} VCoin
+                                  </span>
+                                </div>
+                                <div className="font-bold text-sm text-[var(--pv-text)]">{tplTitle}</div>
+                                <div className="text-[11px] text-[var(--pv-muted)]">Yêu cầu: {reqImgs} nhân vật</div>
+                                {tplUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewVideoUrl(tplUrl)}
+                                    className="text-[11px] font-bold text-[#0ea5ad] hover:underline cursor-pointer"
+                                  >
+                                    ▶ Phát video mẫu full
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </td>
 
-              {Array.isArray(j.character_image_urls) && j.character_image_urls.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {j.character_image_urls.map((imgUrl: string, idx: number) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setZoomImg(imgUrl)}
-                      className="w-12 h-12 rounded-xl overflow-hidden border border-[var(--pv-border)] cursor-pointer"
-                    >
-                      <img src={imgUrl} alt="" className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
-              )}
+                          <td className="py-3.5 px-3 space-y-1">
+                            <div className="font-bold text-[var(--pv-text)]">{customerName}</div>
+                            {customerEmail && <div className="text-[11px] text-[var(--pv-muted)]">{customerEmail}</div>}
+                            {zalo && (
+                              <div className="text-[11px]">
+                                Zalo:{' '}
+                                <a
+                                  href={`https://zalo.me/${String(zalo).replace(/\D/g, '')}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-[#0ea5ad] font-bold hover:underline"
+                                >
+                                  {zalo}
+                                </a>
+                              </div>
+                            )}
+                            {j.created_at && (
+                              <div className="text-[10.5px] pv-mono text-[var(--pv-muted)]">
+                                {new Date(j.created_at).toLocaleString('vi-VN')}
+                              </div>
+                            )}
+                            {j.note && (
+                              <div className="text-[11px] text-[var(--pv-text)] bg-[var(--pv-panel)] rounded-lg px-2.5 py-1.5 border border-[var(--pv-border)] max-w-[220px]">
+                                {j.note}
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 px-3">
+                            {charUrls.length > 0 ? (
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap gap-1.5">
+                                  {charUrls.map((imgUrl, idx) => (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      onClick={() => setZoomImg(imgUrl)}
+                                      className="relative w-12 h-12 rounded-xl overflow-hidden border border-[var(--pv-border)] hover:border-[#22d3ee] cursor-pointer"
+                                    >
+                                      <img src={imgUrl} alt={`Ảnh ${idx + 1}`} className="w-full h-full object-cover" />
+                                      <span className="absolute bottom-0 inset-x-0 bg-black/70 text-white text-[9px] font-bold text-center">
+                                        Ảnh {idx + 1}
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                                <div className="text-[10.5px] text-[var(--pv-muted)]">{charUrls.length} ảnh nhân vật</div>
+                              </div>
+                            ) : (
+                              <span className="text-[var(--pv-muted)]">Không có ảnh</span>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 px-3 space-y-2 min-w-[240px]">
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="url"
+                                value={draftUrl}
+                                onChange={(e) => setResultDrafts((prev) => ({ ...prev, [j.id]: e.target.value }))}
+                                onBlur={async () => {
+                                  const trimmed = draftUrl.trim();
+                                  if (trimmed && trimmed !== (j.result_video_url || '')) {
+                                    await adminDanceVideoAction({
+                                      action: 'update-job',
+                                      id: j.id,
+                                      status: j.status === 'pending' ? 'completed' : j.status,
+                                      resultVideoUrl: trimmed,
+                                    });
+                                    notify('Đã lưu URL video kết quả!', 'success');
+                                    void load();
+                                  }
+                                }}
+                                placeholder="https://... (URL video R2)"
+                                className="flex-1 h-8 px-2.5 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[11px] pv-mono"
+                              />
+                              {draftUrl && (
+                                <a
+                                  href={draftUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="h-8 px-2.5 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] inline-flex items-center justify-center text-xs hover:border-[#22d3ee]"
+                                  title="Mở video kết quả"
+                                >
+                                  ↗
+                                </a>
+                              )}
+                            </div>
+                            <label className="w-full h-8 px-3 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] hover:border-[#22d3ee] text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5">
+                              <span>{uploadingJobId === j.id ? 'Đang tải lên R2...' : '⬆ Tải Video Kết Quả Lên R2'}</span>
+                              <input
+                                type="file"
+                                accept="video/*"
+                                className="hidden"
+                                disabled={uploadingJobId === j.id}
+                                onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  setUploadingJobId(j.id);
+                                  try {
+                                    const url = await uploadFileToR2(f, 'dance-results');
+                                    setResultDrafts((prev) => ({ ...prev, [j.id]: url }));
+                                    await adminDanceVideoAction({
+                                      action: 'update-job',
+                                      id: j.id,
+                                      status: 'completed',
+                                      resultVideoUrl: url,
+                                    });
+                                    notify('Đã upload video kết quả lên R2!', 'success');
+                                    void load();
+                                  } catch (err: any) {
+                                    notify(err?.message || 'Lỗi tải video lên R2.', 'error');
+                                  } finally {
+                                    setUploadingJobId(null);
+                                  }
+                                }}
+                              />
+                            </label>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-right space-y-2">
+                            <div>
+                              <span className={`inline-flex px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold ${statusMeta.cls}`}>
+                                • {statusMeta.label}
+                              </span>
+                            </div>
+                            <div className="flex flex-col items-end gap-1.5">
+                              <select
+                                value={j.status}
+                                onChange={async (e) => {
+                                  await adminDanceVideoAction({
+                                    action: 'update-job',
+                                    id: j.id,
+                                    status: e.target.value,
+                                    resultVideoUrl: draftUrl || j.result_video_url || '',
+                                  });
+                                  notify('Đã cập nhật trạng thái đơn!', 'success');
+                                  void load();
+                                }}
+                                className="h-8 px-2.5 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs font-bold"
+                              >
+                                <option value="pending">Chờ tiếp nhận</option>
+                                <option value="accepted">Đã tiếp nhận</option>
+                                <option value="processing">Đang xử lý</option>
+                                <option value="completed">Đã hoàn thành</option>
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  confirm({
+                                    title: 'Xóa đơn đặt làm',
+                                    message: 'Xóa đơn này khỏi danh sách? (Chỉ xóa được khi đơn chưa tiếp nhận)',
+                                    isDanger: true,
+                                    onConfirm: async () => {
+                                      try {
+                                        await adminDanceVideoAction({ action: 'delete-job', id: j.id });
+                                        notify('Đã xóa đơn!', 'success');
+                                        void load();
+                                      } catch (err: any) {
+                                        notify(err?.message || 'Không thể xóa đơn.', 'error');
+                                      }
+                                    },
+                                  })
+                                }
+                                className="h-8 px-3 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs font-bold cursor-pointer"
+                              >
+                                🗑 Xóa đơn
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
-          ))}
+          </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {templates.map((t) => (
-            <div key={t.id} className="tst-card rounded-2xl p-4 space-y-2.5">
-              <div className="flex justify-between items-start gap-2">
-                <div>
-                  <div className="font-bold text-sm text-[var(--pv-text)]">{t.title}</div>
-                  <div className="text-xs pv-mono text-[#076f77]">
-                    {t.price_vcoin} VC • {t.required_image_count} ảnh
+        <div className="space-y-4">
+          <div className="tst-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold uppercase tracking-wide text-[var(--pv-text)]">
+                Danh sách video mẫu chuyển động
+              </h3>
+              <p className="text-xs text-[var(--pv-muted)] mt-0.5">
+                Các mẫu đang bật trạng thái &quot;Đang mở&quot; sẽ được khách hàng nhìn thấy và đặt đơn.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setEditingTpl({
+                  title: '',
+                  category: 'Dance Tiktok',
+                  price_vcoin: 50,
+                  required_image_count: 1,
+                  display_order: templates.length + 1,
+                  preview_video_url: '',
+                  description: '',
+                  is_active: true,
+                })
+              }
+              className="px-4 py-2 rounded-xl tst-btn-cyan text-xs font-extrabold cursor-pointer"
+            >
+              + TẠO MẪU VIDEO MỚI
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+            {templates.map((t) => (
+              <div key={t.id} className="tst-card rounded-2xl p-3.5 flex flex-col justify-between gap-3">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2 py-0.5 rounded bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold uppercase">
+                      {t.category || 'Dance AI'}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
+                        t.is_active !== false
+                          ? 'bg-emerald-500/15 text-emerald-500'
+                          : 'bg-slate-500/15 text-[var(--pv-muted)]'
+                      }`}
+                    >
+                      {t.is_active !== false ? 'ĐANG MỞ' : 'ĐANG ẨN'}
+                    </span>
+                  </div>
+
+                  <div className="aspect-video rounded-xl overflow-hidden bg-black border border-[var(--pv-border)]">
+                    {t.preview_video_url ? (
+                      <video
+                        src={t.preview_video_url}
+                        controls
+                        preload="metadata"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-[var(--pv-muted)]">
+                        Chưa có video
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-bold text-sm text-[var(--pv-text)] leading-snug">{t.title}</div>
+                    <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-500 text-[10.5px] font-extrabold pv-mono shrink-0">
+                      {t.price_vcoin} VC
+                    </span>
+                  </div>
+
+                  {t.description && (
+                    <p className="text-[11.5px] text-[var(--pv-muted)] line-clamp-2">{t.description}</p>
+                  )}
+
+                  <div className="text-[11px] font-semibold text-pink-500">
+                    👤 Cần {t.required_image_count} ảnh nhân vật Audition
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-[var(--pv-panel)] text-[10px] font-bold">
-                  {t.is_active !== false ? 'Đang bật' : 'Đang ẩn'}
-                </span>
+
+                <div className="pt-2 border-t border-[var(--pv-border)] flex items-center justify-between gap-2">
+                  <span className="text-[11px] pv-mono text-[var(--pv-muted)]">
+                    Thứ tự: {t.display_order ?? 0}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setEditingTpl(t)}
+                      title="Chỉnh sửa"
+                      className="w-8 h-8 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] hover:border-[#22d3ee] text-xs font-bold cursor-pointer flex items-center justify-center"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        confirm({
+                          title: 'Xóa Video mẫu',
+                          message: `Xóa mẫu ${t.title}?`,
+                          isDanger: true,
+                          onConfirm: async () => {
+                            await adminDanceVideoAction({ action: 'delete-template', id: t.id });
+                            notify('Đã xóa Video mẫu!', 'success');
+                            void load();
+                          },
+                        })
+                      }
+                      title="Xóa"
+                      className="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs font-bold cursor-pointer flex items-center justify-center"
+                    >
+                      🗑
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingTpl(t)}
-                  className="flex-1 py-1.5 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs font-bold cursor-pointer"
-                >
-                  Chỉnh sửa
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    confirm({
-                      title: 'Xóa Video mẫu',
-                      message: `Xóa mẫu ${t.title}?`,
-                      isDanger: true,
-                      onConfirm: async () => {
-                        await adminDanceVideoAction({ action: 'delete-template', id: t.id });
-                        void load();
-                      },
-                    })
-                  }
-                  className="px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-500 text-xs font-bold cursor-pointer"
-                >
-                  Xóa
-                </button>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
+      {/* Rich Create/Edit Template Modal matching AuditionAI */}
       {editingTpl && (
         <Preview10ModalPortal>
-        <div className="fixed inset-0 z-[10000] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="tst-card rounded-2xl w-full max-w-md p-6 space-y-4">
-            <h3 className="pv-display text-base font-extrabold text-[var(--pv-text)]">
-              {editingTpl.id ? 'Sửa Video mẫu' : 'Thêm Video mẫu mới'}
-            </h3>
-            <div className="space-y-2.5 text-xs">
-              <input
-                value={editingTpl.title}
-                onChange={(e) => setEditingTpl({ ...editingTpl, title: e.target.value })}
-                placeholder="Tiêu đề mẫu"
-                className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)]"
-              />
-              <div className="grid grid-cols-3 gap-2">
+        <div className="fixed inset-0 z-[10000] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="tst-card rounded-2xl w-full max-w-lg p-6 space-y-4 my-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#0ea5ad]">
+                  QUẢN TRỊ VIDEO CATALOG
+                </div>
+                <h3 className="pv-display text-base font-extrabold text-[var(--pv-text)] uppercase mt-0.5">
+                  {editingTpl.id ? 'CHỈNH SỬA VIDEO MẪU' : 'TẠO VIDEO MẪU MỚI'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingTpl(null)}
+                className="w-8 h-8 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] text-sm font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)] mb-1">
+                  TÊN VIDEO MẪU *
+                </label>
                 <input
-                  type="number"
-                  value={editingTpl.price_vcoin}
-                  onChange={(e) => setEditingTpl({ ...editingTpl, price_vcoin: Number(e.target.value) })}
-                  placeholder="Vcoin"
-                  className="h-9 px-2.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono"
-                />
-                <input
-                  type="number"
-                  value={editingTpl.required_image_count}
-                  onChange={(e) => setEditingTpl({ ...editingTpl, required_image_count: Number(e.target.value) })}
-                  placeholder="Số ảnh"
-                  className="h-9 px-2.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono"
-                />
-                <input
-                  type="number"
-                  value={editingTpl.display_order || 1}
-                  onChange={(e) => setEditingTpl({ ...editingTpl, display_order: Number(e.target.value) })}
-                  placeholder="Thứ tự"
-                  className="h-9 px-2.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono"
+                  value={editingTpl.title || ''}
+                  onChange={(e) => setEditingTpl({ ...editingTpl, title: e.target.value })}
+                  placeholder="Ví dụ: Trends Nhảy Tiktok 1"
+                  className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)]"
                 />
               </div>
-              <input
-                value={editingTpl.preview_video_url || ''}
-                onChange={(e) => setEditingTpl({ ...editingTpl, preview_video_url: e.target.value })}
-                placeholder="URL Video mẫu"
-                className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)]"
-              />
-              <label className="flex items-center gap-2 font-bold">
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)] mb-1">
+                    DANH MỤC
+                  </label>
+                  <input
+                    value={editingTpl.category || ''}
+                    onChange={(e) => setEditingTpl({ ...editingTpl, category: e.target.value })}
+                    placeholder="Dance Tiktok"
+                    className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)] mb-1">
+                    GIÁ VCOIN *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={editingTpl.price_vcoin ?? 50}
+                    onChange={(e) => setEditingTpl({ ...editingTpl, price_vcoin: Number(e.target.value) })}
+                    className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)] mb-1">
+                    SỐ ẢNH NHÂN VẬT YÊU CẦU (1-8)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={8}
+                    value={editingTpl.required_image_count ?? 1}
+                    onChange={(e) => setEditingTpl({ ...editingTpl, required_image_count: Number(e.target.value) })}
+                    className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)] mb-1">
+                    THỨ TỰ HIỂN THỊ
+                  </label>
+                  <input
+                    type="number"
+                    value={editingTpl.display_order ?? 1}
+                    onChange={(e) => setEditingTpl({ ...editingTpl, display_order: Number(e.target.value) })}
+                    className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)]">
+                  URL VIDEO PREVIEW (CLOUDFLARE R2) *
+                </label>
+                <input
+                  value={editingTpl.preview_video_url || ''}
+                  onChange={(e) => setEditingTpl({ ...editingTpl, preview_video_url: e.target.value })}
+                  placeholder="https://media.auditionai.io.vn/..."
+                  className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono"
+                />
+                <label className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] hover:border-[#22d3ee] font-bold cursor-pointer flex items-center justify-center gap-2">
+                  <span>{uploadingTplVideo ? 'Đang tải video lên R2...' : '⬇ Bấm vào đây để tải tệp video MP4/MOV lên Cloudflare R2'}</span>
+                  <input
+                    type="file"
+                    accept="video/*"
+                    className="hidden"
+                    disabled={uploadingTplVideo}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setUploadingTplVideo(true);
+                      try {
+                        const url = await uploadFileToR2(f, 'dance-templates');
+                        setEditingTpl((prev: any) => (prev ? { ...prev, preview_video_url: url } : prev));
+                        notify('Đã tải video mẫu lên R2!', 'success');
+                      } catch (err: any) {
+                        notify(err?.message || 'Lỗi tải video lên R2.', 'error');
+                      } finally {
+                        setUploadingTplVideo(false);
+                      }
+                    }}
+                  />
+                </label>
+                {editingTpl.preview_video_url && (
+                  <div className="space-y-1">
+                    <span className="text-[11px] italic text-[var(--pv-muted)]">Xem trước video mẫu:</span>
+                    <video
+                      src={editingTpl.preview_video_url}
+                      controls
+                      preload="metadata"
+                      className="w-full max-h-44 rounded-xl bg-black border border-[var(--pv-border)]"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)] mb-1">
+                  MÔ TẢ CHUYỂN ĐỘNG
+                </label>
+                <textarea
+                  rows={3}
+                  value={editingTpl.description || ''}
+                  onChange={(e) => setEditingTpl({ ...editingTpl, description: e.target.value })}
+                  placeholder="Trends nhảy Tiktok theo nhạc, nhận làm Clip nhảy theo yêu cầu..."
+                  className="w-full p-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] resize-none"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 font-bold cursor-pointer">
                 <input
                   type="checkbox"
                   checked={editingTpl.is_active !== false}
                   onChange={(e) => setEditingTpl({ ...editingTpl, is_active: e.target.checked })}
                 />
-                Đang hiển thị
+                <span>Kích hoạt hiển thị video mẫu này cho khách hàng</span>
               </label>
             </div>
-            <div className="flex justify-end gap-2">
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--pv-border)]">
               <button
                 type="button"
                 onClick={() => setEditingTpl(null)}
-                className="px-4 py-2 rounded-xl bg-[var(--pv-panel)] text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs font-bold cursor-pointer"
               >
-                Hủy
+                HỦY BỎ
               </button>
               <button
                 type="button"
+                disabled={savingTpl}
                 onClick={async () => {
-                  await adminDanceVideoAction({ action: 'save-template', ...editingTpl });
-                  setEditingTpl(null);
-                  notify('Đã lưu Video mẫu!', 'success');
-                  void load();
+                  setSavingTpl(true);
+                  try {
+                    await adminDanceVideoAction({ action: 'save-template', template: editingTpl });
+                    setEditingTpl(null);
+                    notify('Đã lưu Video mẫu!', 'success');
+                    void load();
+                  } catch (err: any) {
+                    notify(err?.message || 'Không thể lưu Video mẫu.', 'error');
+                  } finally {
+                    setSavingTpl(false);
+                  }
                 }}
-                className="px-4 py-2 rounded-xl bg-[var(--pv-accent)] text-[#08121b] text-xs font-bold cursor-pointer"
+                className="px-5 py-2 rounded-xl tst-btn-cyan text-xs font-extrabold cursor-pointer disabled:opacity-50"
               >
-                Lưu
+                {savingTpl ? 'ĐANG LƯU...' : '✓ LƯU VIDEO MẪU'}
               </button>
             </div>
+          </div>
+        </div>
+        </Preview10ModalPortal>
+      )}
+
+      {previewVideoUrl && (
+        <Preview10ModalPortal>
+        <div
+          className="fixed inset-0 z-[10000] bg-black/85 flex items-center justify-center p-4"
+          onClick={() => setPreviewVideoUrl(null)}
+        >
+          <div className="w-full max-w-2xl space-y-2" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setPreviewVideoUrl(null)}
+                className="px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs font-bold cursor-pointer"
+              >
+                ✕ Đóng
+              </button>
+            </div>
+            <video src={previewVideoUrl} controls autoPlay className="w-full max-h-[80vh] rounded-2xl bg-black" />
           </div>
         </div>
         </Preview10ModalPortal>

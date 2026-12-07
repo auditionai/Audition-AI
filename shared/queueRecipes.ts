@@ -505,6 +505,7 @@ export interface VideoGenerateRecipePayload {
   provider?: 'tst' | 'maxh3';
   mode?: 'text' | 'image' | 'reference';
   fps?: number;
+  promptExpansionMode?: 'disabled' | 'balanced' | 'quality';
   referenceImageUrls?: string[];
   referenceVideoUrls?: string[];
   referenceAudioUrls?: string[];

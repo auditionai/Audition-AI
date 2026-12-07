@@ -27,6 +27,9 @@ export interface MaxH3ModelSpec {
   aspectRatios: string[];
   defaultAspectRatio: string;
   aspectRatioOnlyInTextMode: boolean;
+  aspectRatioModes?: MaxH3VideoMode[];
+  promptExpansionModes?: Array<'disabled' | 'balanced' | 'quality'>;
+  defaultPromptExpansionMode?: 'disabled' | 'balanced' | 'quality';
   hasAudio: boolean;
   constraintNote?: string;
   defaultVcoinPerVideo: number;
@@ -54,9 +57,12 @@ export const MAXH3_VIDEO_MODEL_SPECS: MaxH3ModelSpec[] = [
     durationDefault: 5,
     resolutions: ['480P', '768P', '1080P'],
     defaultResolution: '768P',
-    aspectRatios: ['16:9', '9:16', '1:1'],
+    aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
     defaultAspectRatio: '16:9',
     aspectRatioOnlyInTextMode: true,
+    aspectRatioModes: ['reference'],
+    promptExpansionModes: ['disabled', 'balanced', 'quality'],
+    defaultPromptExpansionMode: 'disabled',
     hasAudio: true,
     defaultVcoinPerVideo: 15,
   },
@@ -81,9 +87,12 @@ export const MAXH3_VIDEO_MODEL_SPECS: MaxH3ModelSpec[] = [
     durationDefault: 5,
     resolutions: ['480P', '768P', '1080P'],
     defaultResolution: '768P',
-    aspectRatios: ['16:9', '9:16', '1:1'],
-    defaultAspectRatio: '16:9',
+    aspectRatios: [],
+    defaultAspectRatio: '',
     aspectRatioOnlyInTextMode: true,
+    aspectRatioModes: [],
+    promptExpansionModes: ['disabled', 'balanced', 'quality'],
+    defaultPromptExpansionMode: 'disabled',
     hasAudio: true,
     defaultVcoinPerVideo: 10,
   },
@@ -107,9 +116,10 @@ export const MAXH3_VIDEO_MODEL_SPECS: MaxH3ModelSpec[] = [
     durationMax: 15,
     durationDefault: 5,
     resolutions: [],
-    aspectRatios: ['16:9', '9:16', '1:1'],
-    defaultAspectRatio: '16:9',
+    aspectRatios: [],
+    defaultAspectRatio: '',
     aspectRatioOnlyInTextMode: false,
+    aspectRatioModes: [],
     hasAudio: true,
     defaultVcoinPerVideo: 25,
   },
@@ -135,9 +145,10 @@ export const MAXH3_VIDEO_MODEL_SPECS: MaxH3ModelSpec[] = [
     defaultResolution: '1080p',
     fpsOptions: [24, 25, 50],
     defaultFps: 25,
-    aspectRatios: ['16:9', '9:16', '1:1'],
-    defaultAspectRatio: '16:9',
+    aspectRatios: ['auto', '16:9', '9:16'],
+    defaultAspectRatio: 'auto',
     aspectRatioOnlyInTextMode: false,
+    aspectRatioModes: ['image'],
     hasAudio: false,
     defaultVcoinPerVideo: 12,
   },
@@ -163,9 +174,10 @@ export const MAXH3_VIDEO_MODEL_SPECS: MaxH3ModelSpec[] = [
     defaultResolution: '1080p',
     fpsOptions: [24, 25, 48, 50],
     defaultFps: 25,
-    aspectRatios: ['16:9', '9:16', '1:1'],
-    defaultAspectRatio: '16:9',
+    aspectRatios: ['auto', '16:9', '9:16'],
+    defaultAspectRatio: 'auto',
     aspectRatioOnlyInTextMode: false,
+    aspectRatioModes: ['image'],
     hasAudio: false,
     constraintNote: 'Ở 1440p/2160p hoặc 48/50 fps, video dài tối đa 10 giây.',
     defaultVcoinPerVideo: 15,

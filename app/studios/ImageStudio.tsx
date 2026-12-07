@@ -92,6 +92,7 @@ import {
 } from '../../shared/caulenhauSamples';
 import { Feature, ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
+import { PromptMentionEditor, type PromptMentionItem } from '../components/PromptMentionEditor';
 import { Preview10ModelSelector, type Preview10ModelOption } from '../components/ModelSelector';
 import { Preview10Select } from '../components/Select';
 import { Preview10ModalPortal } from '../components/ModalPortal';
@@ -251,17 +252,29 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
   const promptInputRef = useRef<HTMLTextAreaElement | null>(null);
   const prevPoseImageRef = useRef<string | null>(null);
 
-  const uploadedReferenceTags = useMemo(() => {
-    const tags: Array<{ tag: string; label: string; kind: 'char' | 'pose' }> = [];
+  const promptMentions = useMemo<PromptMentionItem[]>(() => {
+    const items: PromptMentionItem[] = [];
     characters.forEach((c, idx) => {
       if (c.image) {
-        tags.push({ tag: `@image${idx + 1}`, label: `@image${idx + 1}`, kind: 'char' });
+        items.push({
+          token: `@image${idx + 1}`,
+          label: `Image ${idx + 1}`,
+          kind: 'image',
+          url: c.image,
+          fileName: `Nhân vật ${idx + 1}`,
+        });
       }
     });
     if (poseImage && feature.toolType !== 'editing') {
-      tags.push({ tag: '@posemau', label: '@posemau', kind: 'pose' });
+      items.push({
+        token: '@posemau',
+        label: 'Pose mẫu',
+        kind: 'image',
+        url: poseImage,
+        fileName: 'Ảnh mẫu / Tư thế',
+      });
     }
-    return tags;
+    return items;
   }, [characters, feature.toolType, poseImage]);
 
   const buildStrictPosePrompt = useCallback(() => {
@@ -1168,58 +1181,34 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                 </button>
               </div>
 
-              <div className="w-full flex-1 flex flex-col rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus-within:border-[#22d3ee] overflow-hidden transition-colors">
-                <textarea
-                  ref={promptInputRef}
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  rows={4}
-                  placeholder={
-                    feature.toolType === 'editing'
-                      ? feature.id === 'magic_editor_pro'
-                        ? 'Mô tả chi tiết yêu cầu chỉnh sửa (trang phục, bối cảnh, tóc, phụ kiện...)'
-                        : feature.id === 'remove_bg_pro'
-                          ? 'Tách nền AI tự động đưa về nền sạch 100% (có thể bỏ trống)...'
-                          : 'Làm nét 4K khôi phục khuôn mặt và trang phục (có thể bỏ trống)...'
-                      : 'Mô tả ý tưởng hình ảnh của bạn chi tiết ở đây (có thể bấm @image1, @posemau bên dưới để chèn)...'
-                  }
-                  className="w-full flex-1 min-h-[96px] bg-transparent p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
-                />
-                {uploadedReferenceTags.length > 0 && (
-                  <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center justify-between gap-1.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-[#64748b]">Tham chiếu:</span>
-                      {uploadedReferenceTags.map((item) => (
-                        <button
-                          key={item.tag}
-                          type="button"
-                          onClick={() => insertReferenceTag(item.tag)}
-                          title={`Bấm để chèn ${item.tag} vào mô tả`}
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold pv-mono border transition cursor-pointer ${
-                            item.kind === 'pose'
-                              ? 'bg-violet-500/12 border-violet-500/35 text-violet-700 hover:bg-violet-500/20'
-                              : 'bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] hover:bg-[#0ea5ad]/20'
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-                    {poseImage && !isEditMode && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPrompt(buildStrictPosePrompt());
-                          notify('Đã áp dụng lệnh swap nhân vật vào @posemau', 'success');
-                        }}
-                        className="px-2 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
-                      >
-                        ✨ Lệnh Pose chuẩn
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+              <PromptMentionEditor
+                value={prompt}
+                onChange={setPrompt}
+                mentions={promptMentions}
+                placeholder={
+                  feature.toolType === 'editing'
+                    ? feature.id === 'magic_editor_pro'
+                      ? 'Mô tả chi tiết yêu cầu chỉnh sửa (trang phục, bối cảnh, tóc, phụ kiện...)'
+                      : feature.id === 'remove_bg_pro'
+                        ? 'Tách nền AI tự động đưa về nền sạch 100% (có thể bỏ trống)...'
+                        : 'Làm nét 4K khôi phục khuôn mặt và trang phục (có thể bỏ trống)...'
+                    : 'Mô tả ý tưởng hình ảnh của bạn chi tiết ở đây (có thể gõ @ hoặc bấm tag bên dưới để chèn)...'
+                }
+                extraActions={
+                  poseImage && !isEditMode ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPrompt(buildStrictPosePrompt());
+                        notify('Đã áp dụng lệnh swap nhân vật vào @posemau', 'success');
+                      }}
+                      className="px-2 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
+                    >
+                      ✨ Lệnh Pose chuẩn
+                    </button>
+                  ) : undefined
+                }
+              />
             </div>
 
             {/* Step 2: Nhân vật & Pose (Tramsangtao Style) */}

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Feature, GeneratedImage, GenerationDiscountConfig, ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
+import { PromptMentionEditor } from '../components/PromptMentionEditor';
 import { useNotification } from '../../components/NotificationSystem';
 import {
   getGenerationDiscountConfig,
@@ -611,53 +612,33 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                     <span>Chọn video mẫu</span>
                   </button>
                 </div>
-                <div className="w-full flex-1 flex flex-col rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus-within:border-[#22d3ee] overflow-hidden transition-colors">
-                  <textarea
-                    ref={promptInputRef}
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    rows={3}
-                    placeholder="Mô tả ánh sáng sân khấu, biểu cảm hoặc bấm @image1 / @video1 bên dưới..."
-                    className="w-full flex-1 min-h-[76px] bg-transparent p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
-                  />
-                  {(keyframe || motionVideo) && (
-                    <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-semibold text-[#64748b]">Tham chiếu:</span>
-                        {keyframe && (
-                          <button
-                            type="button"
-                            onClick={() => insertReferenceTag('@image1')}
-                            className="px-2 py-0.5 rounded-full text-[11px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] hover:bg-[#0ea5ad]/20 transition cursor-pointer"
-                          >
-                            @image1
-                          </button>
-                        )}
-                        {motionVideo && (
-                          <button
-                            type="button"
-                            onClick={() => insertReferenceTag('@video1')}
-                            className="px-2 py-0.5 rounded-full text-[11px] font-bold pv-mono border bg-violet-500/12 border-violet-500/35 text-violet-700 hover:bg-violet-500/20 transition cursor-pointer"
-                          >
-                            @video1
-                          </button>
-                        )}
-                      </div>
-                      {keyframe && motionVideo && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPrompt(buildStrictMotionPrompt());
-                            notify('Đã chèn lệnh Motion Control chuẩn (@image1 + @video1)', 'success');
-                          }}
-                          className="px-2 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
-                        >
-                          ✨ Lệnh Motion chuẩn
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
+                <PromptMentionEditor
+                  value={prompt}
+                  onChange={setPrompt}
+                  mentions={[
+                    ...(keyframe
+                      ? [{ token: '@image1', label: 'Image 1', kind: 'image' as const, url: keyframe, fileName: 'Ảnh nhân vật' }]
+                      : []),
+                    ...(motionVideo
+                      ? [{ token: '@video1', label: 'Video 1', kind: 'video' as const, url: motionVideo, fileName: 'Video mẫu nhảy' }]
+                      : []),
+                  ]}
+                  placeholder="Mô tả ánh sáng sân khấu, biểu cảm hoặc gõ @ để chèn Image 1 / Video 1..."
+                  extraActions={
+                    keyframe && motionVideo ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPrompt(buildStrictMotionPrompt());
+                          notify('Đã chèn lệnh Motion Control chuẩn (@image1 + @video1)', 'success');
+                        }}
+                        className="px-2 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
+                      >
+                        ✨ Lệnh Motion chuẩn
+                      </button>
+                    ) : undefined
+                  }
+                />
               </div>
 
               {/* Step 3: Model AI + Độ phân giải */}

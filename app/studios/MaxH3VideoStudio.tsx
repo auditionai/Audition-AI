@@ -32,6 +32,7 @@ import { Preview10ModelSelector, type ModelProviderKey, type Preview10ModelOptio
 import { Preview10AssetPickerModal, type PickerAssetItem } from '../components/AssetPickerModal';
 import { Preview10ResultDetailModal } from '../components/ResultDetailModal';
 import { Preview10Select } from '../components/Select';
+import { PromptMentionEditor, type PromptMentionItem } from '../components/PromptMentionEditor';
 import {
   Preview10VideoTemplateModal,
   type VideoTemplateItem,
@@ -58,7 +59,21 @@ type ReferenceMediaItem = {
   name: string;
 };
 
-const ASPECT_RATIO_OPTIONS = ['16:9', '9:16', '1:1'];
+const ASPECT_RATIO_META: Record<string, { label: string; hint: string; box: string }> = {
+  auto: { label: 'Theo ảnh', hint: 'Theo ảnh tải lên', box: 'w-3.5 h-3.5' },
+  '16:9': { label: '16:9', hint: 'Khung ngang', box: 'w-4 h-2.5' },
+  '9:16': { label: '9:16', hint: 'Khung dọc', box: 'w-2.5 h-4' },
+  '1:1': { label: '1:1', hint: 'Khung vuông', box: 'w-3.5 h-3.5' },
+  '4:3': { label: '4:3', hint: 'Khung 4:3', box: 'w-3.5 h-3' },
+  '3:4': { label: '3:4', hint: 'Khung 3:4', box: 'w-3 h-3.5' },
+  '21:9': { label: '21:9', hint: 'Siêu rộng', box: 'w-4 h-2' },
+};
+
+const PROMPT_EXPANSION_LABELS: Record<'disabled' | 'balanced' | 'quality', string> = {
+  disabled: 'Giữ nguyên',
+  balanced: 'Cân bằng',
+  quality: 'Kỹ lưỡng',
+};
 
 const MODE_LABELS: Record<MaxH3VideoMode, string> = {
   text: 'Từ chữ',
@@ -81,6 +96,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
   const [resolution, setResolution] = useState<string>('768P');
   const [fps, setFps] = useState<number>(25);
   const [aspectRatio, setAspectRatio] = useState<string>('16:9');
+  const [promptExpansionMode, setPromptExpansionMode] = useState<'disabled' | 'balanced' | 'quality'>('disabled');
 
   const [workspaceTab, setWorkspaceTab] = useState<'templates' | 'results' | 'uploads'>('results');
   const [mobileSubTab, setMobileSubTab] = useState<'config' | 'results'>('config');
@@ -127,7 +143,6 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
   const [tplSeed] = useState(() => String(Math.floor(Math.random() * 10000)));
   const [activeTemplateModal, setActiveTemplateModal] = useState<VideoTemplateItem | null>(null);
 
-  const promptInputRef = useRef<HTMLTextAreaElement | null>(null);
   const startInputRef = useRef<HTMLInputElement | null>(null);
   const endInputRef = useRef<HTMLInputElement | null>(null);
   const refInputRef = useRef<HTMLInputElement | null>(null);
@@ -338,6 +353,18 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     if (!spec.supportsEndFrame) {
       setEndFrameUrl(null);
     }
+    if (spec.aspectRatios.length > 0) {
+      if (!spec.aspectRatios.includes(aspectRatio)) {
+        setAspectRatio(spec.defaultAspectRatio || spec.aspectRatios[0]);
+      }
+    } else if (aspectRatio) {
+      setAspectRatio('');
+    }
+    if (spec.promptExpansionModes?.length) {
+      if (!spec.promptExpansionModes.includes(promptExpansionMode)) {
+        setPromptExpansionMode(spec.defaultPromptExpansionMode || spec.promptExpansionModes[0]);
+      }
+    }
   }, [spec]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -464,31 +491,6 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
             MAXH3_VIDEO_MODEL_SPECS.some((m) => String(j.engine || '').toLowerCase().includes(m.name.toLowerCase()))),
       ),
     [allJobs],
-  );
-
-  const insertTokenAtCursor = useCallback(
-    (token: string) => {
-      const el = promptInputRef.current;
-      if (!el) {
-        setPrompt((prev) => (prev.trim() ? `${prev.trim()} ${token}` : token));
-        return;
-      }
-      const start = el.selectionStart ?? prompt.length;
-      const end = el.selectionEnd ?? prompt.length;
-      const before = prompt.slice(0, start);
-      const after = prompt.slice(end);
-      const needsSpaceBefore = before.length > 0 && !/\s$/.test(before);
-      const needsSpaceAfter = after.length > 0 && !/^\s/.test(after);
-      const inserted = `${needsSpaceBefore ? ' ' : ''}${token}${needsSpaceAfter ? ' ' : ''}`;
-      const next = `${before}${inserted}${after}`;
-      setPrompt(next);
-      window.requestAnimationFrame(() => {
-        el.focus();
-        const pos = before.length + inserted.length;
-        el.setSelectionRange(pos, pos);
-      });
-    },
-    [prompt],
   );
 
   const handleUploadSingleFrame = async (file: File, target: 'start' | 'end') => {
@@ -633,6 +635,40 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     });
   }, [referenceItems]);
 
+  const promptMentions = useMemo<PromptMentionItem[]>(() => {
+    if (mode === 'image') {
+      return startFrameUrl
+        ? [
+            {
+              token: '@image1',
+              label: 'Image 1',
+              kind: 'image',
+              url: startFrameUrl,
+              fileName: 'Ảnh bắt đầu',
+            },
+          ]
+        : [];
+    }
+    if (mode === 'reference') {
+      let i = 0;
+      let v = 0;
+      let a = 0;
+      return referenceItems.map((item) => {
+        if (item.kind === 'image') {
+          i += 1;
+          return { token: `@image${i}`, label: `Image ${i}`, kind: 'image', url: item.url, fileName: item.name };
+        }
+        if (item.kind === 'video') {
+          v += 1;
+          return { token: `@video${v}`, label: `Video ${v}`, kind: 'video', url: item.url, fileName: item.name };
+        }
+        a += 1;
+        return { token: `@audio${a}`, label: `Audio ${a}`, kind: 'audio', url: item.url, fileName: item.name };
+      });
+    }
+    return [];
+  }, [mode, referenceItems, startFrameUrl]);
+
   const handleRender = async () => {
     if (isSubmitting || uploadingMedia) return;
     if (liveModelMeta[selectedModelId]?.available === false) {
@@ -667,7 +703,8 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
         duration: String(duration),
         ...(resolution ? { resolution } : {}),
         ...(spec.fpsOptions?.length ? { fps } : {}),
-        ...(!spec.aspectRatioOnlyInTextMode || mode === 'text' ? { aspectRatio } : {}),
+        ...(spec.promptExpansionModes?.length ? { promptExpansionMode } : {}),
+        ...(showAspectRatio && aspectRatio && aspectRatio !== 'auto' ? { aspectRatio } : {}),
         pricingOptionId: buildMaxH3PricingOptionId({ modelId: selectedModelId, resolution }),
         ...(mode === 'image' && startFrameUrl ? { keyframeImage: startFrameUrl } : {}),
         ...(mode === 'image' && spec.supportsEndFrame && endFrameUrl ? { endFrameImage: endFrameUrl } : {}),
@@ -719,7 +756,9 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     }
   };
 
-  const showAspectRatio = !spec.aspectRatioOnlyInTextMode || mode === 'text';
+  const showAspectRatio =
+    spec.aspectRatios.length > 0 &&
+    (spec.aspectRatioModes ? spec.aspectRatioModes.includes(mode) : !spec.aspectRatioOnlyInTextMode || mode === 'text');
 
   return (
     <div className="w-full h-full">
@@ -815,30 +854,28 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
           <div className="p-4 lg:p-6 flex flex-col gap-4 overflow-y-auto flex-1 relative">
             <div className="hidden sm:block pointer-events-none absolute left-3 top-[74px] bottom-0 w-px bg-[#b8c6d2]" />
 
-            {/* Mode Switcher + Reset (Từ chữ / Từ 1 ảnh / Nhiều ảnh) */}
-            <div className="flex items-center justify-between gap-2 shrink-0">
-              <div
-                className={`flex-1 grid p-0.5 gap-1 rounded-full bg-[#dce4ec] ${
-                  spec.modes.length >= 2 ? 'grid-cols-2' : 'grid-cols-1'
-                }`}
-              >
-                {spec.modes.map((m) => {
-                  const active = mode === m;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setMode(m)}
-                      className={`py-[3px] px-1.5 rounded-full text-[12px] font-semibold text-center transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                        active ? 'tst-selected-soft' : 'text-[#4e687b] hover:text-[#263043]'
-                      }`}
-                    >
-                      {active && <span className="tst-active-dot" />}
-                      <span>{MODE_LABELS[m]}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Mode Switcher + Reset */}
+            <div className={`flex items-center gap-2 shrink-0 ${spec.modes.length > 1 ? 'justify-between' : 'justify-end'}`}>
+              {spec.modes.length > 1 && (
+                <div className="flex-1 grid grid-cols-2 p-0.5 gap-1 rounded-full bg-[#dce4ec]">
+                  {spec.modes.map((m) => {
+                    const active = mode === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMode(m)}
+                        className={`py-[3px] px-1.5 rounded-full text-[12px] font-semibold text-center transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                          active ? 'tst-selected-soft' : 'text-[#4e687b] hover:text-[#263043]'
+                        }`}
+                      >
+                        {active && <span className="tst-active-dot" />}
+                        <span>{MODE_LABELS[m]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               <button
                 type="button"
@@ -883,42 +920,13 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                     </span>
                   </div>
                 </div>
-                <div className="w-full flex-1 flex flex-col rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus-within:border-[#22d3ee] overflow-hidden transition-colors">
-                  <textarea
-                    ref={promptInputRef}
-                    value={prompt}
-                    maxLength={spec.promptMaxChars}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    rows={4}
-                    placeholder="Cận cảnh ly cà phê sữa đá trên bàn gỗ, ánh nắng sớm xiên qua cửa sổ, máy quay tiến chậm..."
-                    className="w-full flex-1 min-h-[88px] bg-transparent p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
-                  />
-                  {((mode === 'image' && startFrameUrl) || (mode === 'reference' && referenceLabels.length > 0)) && (
-                    <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-semibold text-[#64748b]">Tham chiếu:</span>
-                      {mode === 'image' && startFrameUrl && (
-                        <button
-                          type="button"
-                          onClick={() => insertTokenAtCursor('@image1')}
-                          className="px-2 py-0.5 rounded-full text-[10.5px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] cursor-pointer"
-                        >
-                          @image1
-                        </button>
-                      )}
-                      {mode === 'reference' &&
-                        referenceLabels.map((lbl) => (
-                          <button
-                            key={lbl}
-                            type="button"
-                            onClick={() => insertTokenAtCursor(lbl)}
-                            className="px-2 py-0.5 rounded-full text-[10.5px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] cursor-pointer"
-                          >
-                            {lbl}
-                          </button>
-                        ))}
-                    </div>
-                  )}
-                </div>
+                <PromptMentionEditor
+                  value={prompt}
+                  onChange={setPrompt}
+                  mentions={promptMentions}
+                  maxLength={spec.promptMaxChars}
+                  placeholder="Cận cảnh ly cà phê sữa đá trên bàn gỗ, ánh nắng sớm xiên qua cửa sổ, máy quay tiến chậm..."
+                />
               </div>
 
               {/* Step 2: Khung hình / Tệp mẫu (theo mode của từng model MaxH3) */}
@@ -1165,6 +1173,38 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                     </div>
                   </div>
                 )}
+
+                {spec.promptExpansionModes && spec.promptExpansionModes.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                        AI viết lại mô tả
+                      </span>
+                      <span className="text-[11px] font-medium text-[#64748b]">
+                        {PROMPT_EXPANSION_LABELS[promptExpansionMode]}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe]">
+                      {spec.promptExpansionModes.map((opt) => {
+                        const active = promptExpansionMode === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setPromptExpansionMode(opt)}
+                            className={`py-1.5 px-2 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                              active
+                                ? 'bg-[#d6f0f3] border-[#0ea5ad]/45 text-[#076f77] shadow-xs'
+                                : 'bg-transparent border-transparent text-[#4e687b] hover:bg-[#f1f5f9] hover:text-[#263043]'
+                            }`}
+                          >
+                            {PROMPT_EXPANSION_LABELS[opt]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Step 4: Tỷ lệ, Thời lượng & FPS */}
@@ -1180,7 +1220,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                   </div>
                   <span className="px-2 py-0.5 rounded-full bg-[#e6f7f8] border border-[#0ea5ad]/25 text-[11px] font-bold text-[#076f77] pv-mono">
                     {[
-                      showAspectRatio ? aspectRatio : null,
+                      showAspectRatio ? (aspectRatio === 'auto' ? 'Theo ảnh' : aspectRatio) : null,
                       duration === 'auto' ? 'Auto' : `${duration}s`,
                       spec.fpsOptions?.length ? `${fps}fps` : null,
                     ]
@@ -1196,34 +1236,37 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                         Tỷ lệ khung hình
                       </span>
                       <span className="text-[11px] font-medium text-[#64748b]">
-                        {aspectRatio === '16:9' ? 'Khung ngang' : aspectRatio === '9:16' ? 'Khung dọc' : 'Khung vuông'}
+                        {ASPECT_RATIO_META[aspectRatio]?.hint || aspectRatio}
                       </span>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe]">
-                      {ASPECT_RATIO_OPTIONS.map((ar) => {
+                    <div
+                      className={`grid gap-1.5 p-1 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] ${
+                        spec.aspectRatios.length >= 6 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3'
+                      }`}
+                    >
+                      {spec.aspectRatios.map((ar) => {
                         const active = aspectRatio === ar;
-                        const label = ar === '16:9' ? 'Ngang' : ar === '9:16' ? 'Dọc' : 'Vuông';
-                        const boxClass = ar === '16:9' ? 'w-4 h-2.5' : ar === '9:16' ? 'w-2.5 h-4' : 'w-3.5 h-3.5';
+                        const meta = ASPECT_RATIO_META[ar] || { label: ar, hint: ar, box: 'w-3.5 h-3.5' };
+                        const compact = spec.aspectRatios.length >= 6;
                         return (
                           <button
                             key={ar}
                             type="button"
                             onClick={() => setAspectRatio(ar)}
-                            className={`py-1.5 px-2 rounded-lg border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                            className={`py-1.5 px-1.5 rounded-lg border transition-all cursor-pointer flex ${
+                              compact ? 'flex-col gap-1' : 'flex-row gap-1.5'
+                            } items-center justify-center ${
                               active
                                 ? 'bg-[#d6f0f3] border-[#0ea5ad]/45 text-[#076f77] shadow-xs'
                                 : 'bg-transparent border-transparent text-[#4e687b] hover:bg-[#f1f5f9] hover:text-[#263043]'
                             }`}
                           >
                             <span
-                              className={`inline-block rounded-[2px] border-[1.5px] shrink-0 ${boxClass} ${
+                              className={`inline-block rounded-[2px] border-[1.5px] shrink-0 ${meta.box} ${
                                 active ? 'border-[#076f77] bg-[#0ea5ad]/15' : 'border-[#8a98a9]'
                               }`}
                             />
-                            <span className="text-xs font-bold">{ar}</span>
-                            <span className={`text-[10px] font-medium hidden sm:inline ${active ? 'text-[#076f77]/80' : 'text-[#8a98a9]'}`}>
-                              {label}
-                            </span>
+                            <span className="text-[11.5px] font-bold whitespace-nowrap">{meta.label}</span>
                           </button>
                         );
                       })}

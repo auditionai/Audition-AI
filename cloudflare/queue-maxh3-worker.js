@@ -221,8 +221,22 @@ const submitMaxH3 = async (env, row, report) => {
   const rawFps = payload.fps ?? recipe.fps;
   if (rawFps !== undefined && rawFps !== null && spec.hasFps) body.fps = Number(rawFps);
 
+  const rawPromptExpansion = String(
+    payload.prompt_expansion_mode || payload.promptExpansionMode || recipe.promptExpansionMode || '',
+  ).trim().toLowerCase();
+  if (
+    (modelId === 'minimax-h3-max' || modelId === 'minimax-h3-max-turbo') &&
+    ['disabled', 'balanced', 'quality'].includes(rawPromptExpansion)
+  ) {
+    body.prompt_expansion_mode = rawPromptExpansion;
+  }
+
   const rawAspectRatio = String(payload.aspect_ratio || payload.aspectRatio || recipe.aspectRatio || '').trim();
-  if (rawAspectRatio && (!spec.aspectRatioOnlyInTextMode || mode === 'text' || (!rawImageUrl && !rawRefImages.length))) {
+  const allowAspectRatio =
+    modelId === 'minimax-h3-max'
+      ? mode === 'reference' || mode === 'text'
+      : !spec.aspectRatioOnlyInTextMode || mode === 'text' || (!rawImageUrl && !rawRefImages.length);
+  if (rawAspectRatio && rawAspectRatio.toLowerCase() !== 'auto' && allowAspectRatio) {
     body.aspect_ratio = rawAspectRatio;
   }
 

@@ -47,6 +47,7 @@ import {
 import type { MotionGenerateRecipePayload, VideoGenerateRecipePayload } from '../../shared/queueRecipes';
 import { Feature, GeneratedImage, GenerationDiscountConfig, ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
+import { PromptMentionEditor } from '../components/PromptMentionEditor';
 import { Preview10ModelSelector, type Preview10ModelOption } from '../components/ModelSelector';
 import { Preview10ResultDetailModal } from '../components/ResultDetailModal';
 import { Preview10Select } from '../components/Select';
@@ -843,31 +844,16 @@ export const Preview10VideoStudio: React.FC<Preview10VideoStudioProps> = ({
                     <span>Chọn video mẫu</span>
                   </button>
                 </div>
-                <div className="w-full flex-1 flex flex-col rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus-within:border-[#22d3ee] overflow-hidden transition-colors">
-                  <textarea
-                    ref={promptInputRef}
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    rows={4}
-                    placeholder="Mô tả chuyển động nhân vật, góc máy, hiệu ứng sân khấu (có thể bấm @image1 bên dưới để tham chiếu)..."
-                    className="w-full flex-1 min-h-[96px] bg-transparent p-3.5 text-sm text-[#263043] placeholder:text-[#8a98a9] outline-none resize-none"
-                  />
-                  {keyframe && (
-                    <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-semibold text-[#64748b]">Tham chiếu:</span>
-                        <button
-                          type="button"
-                          onClick={() => insertReferenceTag('@image1')}
-                          title="Bấm để chèn @image1 vào mô tả video"
-                          className="px-2 py-0.5 rounded-full text-[11px] font-bold pv-mono border bg-[#0ea5ad]/12 border-[#0ea5ad]/35 text-[#076f77] hover:bg-[#0ea5ad]/20 transition cursor-pointer"
-                        >
-                          @image1
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <PromptMentionEditor
+                  value={prompt}
+                  onChange={setPrompt}
+                  mentions={
+                    keyframe
+                      ? [{ token: '@image1', label: 'Image 1', kind: 'image', url: keyframe, fileName: 'Khung hình bắt đầu' }]
+                      : []
+                  }
+                  placeholder="Mô tả chuyển động nhân vật, góc máy, hiệu ứng sân khấu (có thể gõ @ hoặc bấm tag bên dưới để tham chiếu)..."
+                />
               </div>
 
               {/* Step 2: Khung hình bắt đầu */}

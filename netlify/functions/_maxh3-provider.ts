@@ -168,8 +168,21 @@ export const submitMaxH3Job = async (payload: Record<string, unknown>) => {
     body.fps = Number(rawFps);
   }
 
+  const rawPromptExpansion = String(
+    payload.prompt_expansion_mode || payload.promptExpansionMode || recipe.promptExpansionMode || '',
+  ).trim().toLowerCase();
+  if (
+    spec.promptExpansionModes?.includes(rawPromptExpansion as 'disabled' | 'balanced' | 'quality')
+  ) {
+    body.prompt_expansion_mode = rawPromptExpansion;
+  }
+
   const rawAspectRatio = String(payload.aspect_ratio || payload.aspectRatio || recipe.aspectRatio || '').trim();
-  if (rawAspectRatio && (!spec.aspectRatioOnlyInTextMode || mode === 'text' || (!rawImageUrl && !rawRefImages.length))) {
+  const allowAspectRatio =
+    modelId === 'minimax-h3-max'
+      ? mode === 'reference' || mode === 'text'
+      : !spec.aspectRatioOnlyInTextMode || mode === 'text' || (!rawImageUrl && !rawRefImages.length);
+  if (rawAspectRatio && rawAspectRatio.toLowerCase() !== 'auto' && allowAspectRatio) {
     body.aspect_ratio = rawAspectRatio;
   }
 

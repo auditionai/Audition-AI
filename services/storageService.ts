@@ -127,6 +127,7 @@ const readLocalImages = async (): Promise<GeneratedImage[]> => {
 };
 
 const saveLocalImage = async (image: GeneratedImage): Promise<void> => {
+  if (!image?.id) return;
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction([STORE_NAME], 'readwrite');
@@ -200,7 +201,9 @@ const replaceLocalImagesForUser = async (userId: string, images: GeneratedImage[
         });
 
       images.forEach((image) => {
-        store.put(image);
+        if (image?.id) {
+          store.put(image);
+        }
       });
     };
 

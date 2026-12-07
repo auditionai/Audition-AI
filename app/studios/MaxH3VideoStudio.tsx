@@ -604,8 +604,9 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
         ...(mode === 'reference' && refAudios.length ? { referenceAudioUrls: refAudios } : {}),
       };
 
-      const job = await enqueueServerJob({
-        id: crypto.randomUUID(),
+      const jobId = crypto.randomUUID();
+      const enqueueRes = await enqueueServerJob({
+        id: jobId,
         engine: spec.name,
         queueKind: 'video_generate',
         assetType: 'video',
@@ -619,9 +620,22 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
         costVcoin: estimatedCost,
       });
 
-      if (job) {
-        await saveImageToLocalCache(job);
-      }
+      const resolvedJobId = String(enqueueRes?.job?.id || jobId);
+      const optimisticJob: GeneratedImage = {
+        id: resolvedJobId,
+        url: '',
+        prompt: prompt.trim(),
+        timestamp: Date.now(),
+        updatedAt: Date.now(),
+        toolId: 'video_maxh3_gen',
+        toolName: `Tạo Video AI · ${spec.name}`,
+        engine: spec.name,
+        assetType: 'video',
+        status: 'queued',
+        queueKind: 'video_generate',
+      };
+      await saveImageToLocalCache(optimisticJob).catch(() => {});
+      window.dispatchEvent(new Event('balance_updated'));
       setWorkspaceTab('results');
       setMobileSubTab('results');
       notify(`Đã đưa video ${spec.name} vào hàng đợi.`, 'success');

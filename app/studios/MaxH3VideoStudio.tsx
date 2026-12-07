@@ -88,7 +88,12 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [userId, setUserId] = useState<string>('');
-  const [gridCols, setGridCols] = useState<number>(6);
+  const [gridCols, setGridCols] = useState<number>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 6
+  );
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pickerTarget, setPickerTarget] = useState<'start' | 'end' | 'reference' | null>(null);
@@ -225,6 +230,15 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
       // ignore quota error
     }
   }, [uploadedHistoryAssets, userId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsCompactViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     if (!discountConfig?.isActive) return;
@@ -1423,8 +1437,9 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
               notify(`Đã xóa ${selectedIds.length} video đã chọn.`, 'info');
             };
 
+            const effectiveGridCols = isCompactViewport ? Math.min(2, gridCols) : gridCols;
             const gridStyle: React.CSSProperties = {
-              gridTemplateColumns: `repeat(${Math.max(1, Math.min(6, gridCols))}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${Math.max(1, Math.min(6, effectiveGridCols))}, minmax(0, 1fr))`,
             };
 
             return (
@@ -1691,7 +1706,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                   )
                 ) : workspaceTab === 'uploads' ? (
                   <Preview10UploadedAssetsGrid
-                    gridCols={gridCols}
+                    gridCols={effectiveGridCols}
                     onUploadClick={() => startInputRef.current?.click()}
                     items={(() => {
                       const seen = new Set<string>();

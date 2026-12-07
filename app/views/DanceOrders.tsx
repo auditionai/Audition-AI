@@ -41,7 +41,7 @@ export const Preview10DanceOrders: React.FC = () => {
   const [contactNote, setContactNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [mobileTab, setMobileTab] = useState<'order' | 'templates'>('templates');
-  const [rightTab, setRightTab] = useState<'templates' | 'orders'>('templates');
+  const myOrdersRef = useRef<HTMLDivElement | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [loadingTemplates, setLoadingTemplates] = useState(true);
@@ -201,8 +201,8 @@ export const Preview10DanceOrders: React.FC = () => {
       setCharImages([]);
       setContactNote('');
       await loadMyOrders();
-      setRightTab('orders');
       setMobileTab('templates');
+      window.setTimeout(() => myOrdersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
     } catch (err: any) {
       notify(err?.message || 'Không thể gửi đơn đặt làm video.', 'error');
     } finally {
@@ -255,9 +255,9 @@ export const Preview10DanceOrders: React.FC = () => {
         <button
           type="button"
           onClick={() => {
-            setRightTab('orders');
             setMobileTab('templates');
             void loadMyOrders();
+            window.setTimeout(() => myOrdersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
           }}
           className="text-[11px] font-bold text-[#0891b2] px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)]"
         >
@@ -537,34 +537,10 @@ export const Preview10DanceOrders: React.FC = () => {
             </div>
           </div>
 
-          {/* Toolbar: Tabs + Category Filters + Search */}
+          {/* Toolbar: Category Filters + Search */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex p-0.5 gap-0.5 rounded-full bg-[#fcfdfe] border border-[#cfd9e2]">
-                <button
-                  type="button"
-                  onClick={() => setRightTab('templates')}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                    rightTab === 'templates' ? 'tst-selected-soft' : 'text-[#4e687b] hover:text-[#263043]'
-                  }`}
-                >
-                  Kho mẫu Video ({templates.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRightTab('orders');
-                    void loadMyOrders();
-                  }}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                    rightTab === 'orders' ? 'tst-selected-soft' : 'text-[#4e687b] hover:text-[#263043]'
-                  }`}
-                >
-                  Đơn của tôi ({myOrders.length})
-                </button>
-              </div>
-
-              {rightTab === 'templates' && categories.length > 1 && (
+              {categories.length > 1 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {categories.map((cat) => (
                     <button
@@ -584,8 +560,7 @@ export const Preview10DanceOrders: React.FC = () => {
               )}
             </div>
 
-            {rightTab === 'templates' && (
-              <div className="relative w-full sm:w-56">
+            <div className="relative w-full sm:w-56">
                 <input
                   type="text"
                   value={searchQuery}
@@ -604,15 +579,13 @@ export const Preview10DanceOrders: React.FC = () => {
                   strokeLinejoin="round"
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8a98a9]"
                 >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-              </div>
-            )}
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+            </div>
           </div>
 
-          {rightTab === 'templates' ? (
-            loadingTemplates ? (
+          {loadingTemplates ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div key={n} className="tst-card rounded-2xl overflow-hidden animate-pulse">
@@ -732,8 +705,15 @@ export const Preview10DanceOrders: React.FC = () => {
                   );
                 })}
               </div>
-            )
-          ) : myOrders.length === 0 ? (
+            )}
+
+          <div ref={myOrdersRef} className="space-y-3 pt-2">
+            <div className="flex items-center justify-between">
+              <h3 className="pv-display text-sm font-extrabold text-[#263043]">
+                Đơn của tôi ({myOrders.length})
+              </h3>
+            </div>
+            {myOrders.length === 0 ? (
             <div className="rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2] p-10 text-center space-y-2">
               <div className="text-sm font-bold text-[#263043]">Bạn chưa có đơn đặt làm video nào</div>
               <p className="text-xs text-[#4e687b]">Chọn một mẫu vũ đạo trong Kho mẫu và gửi ảnh nhân vật để đặt đơn.</p>
@@ -919,6 +899,7 @@ export const Preview10DanceOrders: React.FC = () => {
               })}
             </div>
           )}
+          </div>
         </section>
       </div>
     </div>

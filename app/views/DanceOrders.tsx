@@ -610,7 +610,7 @@ export const Preview10DanceOrders: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="px-3">
+                      <div className="px-2.5 sm:px-3">
                         <div className="rounded-xl overflow-hidden bg-black border border-[var(--pv-border)]">
                           <video
                             src={tpl.preview_video_url}
@@ -619,15 +619,15 @@ export const Preview10DanceOrders: React.FC = () => {
                             playsInline
                             preload="metadata"
                             onClick={(e) => e.stopPropagation()}
-                            className="w-full h-36 sm:h-40 object-cover bg-black"
+                            className="w-full aspect-video sm:aspect-auto sm:h-40 object-contain sm:object-cover bg-black"
                           />
                         </div>
                       </div>
 
-                      <div className="p-3 flex-1 flex flex-col justify-between gap-2.5">
+                      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
                         <div className="space-y-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="pv-display text-[13.5px] font-extrabold text-[var(--pv-text)] leading-snug">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="pv-display text-[13px] sm:text-[13.5px] font-extrabold text-[var(--pv-text)] leading-snug truncate">
                               {tpl.title}
                             </h3>
                             <div className="flex items-center gap-1 shrink-0">
@@ -639,7 +639,7 @@ export const Preview10DanceOrders: React.FC = () => {
                               </span>
                             </div>
                           </div>
-                          <p className="text-[11px] text-[var(--pv-muted)] line-clamp-2 leading-relaxed">
+                          <p className="hidden sm:line-clamp-2 text-[11px] text-[var(--pv-muted)] leading-relaxed">
                             {tpl.description || 'Mẫu nhảy Audition AI giữ nguyên trang phục, khuôn mặt và đồng bộ nhịp nhạc.'}
                           </p>
                         </div>

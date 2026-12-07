@@ -88,11 +88,19 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [userId, setUserId] = useState<string>('');
-  const [gridCols, setGridCols] = useState<number>(4);
+  const [gridCols, setGridCols] = useState<number>(6);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pickerTarget, setPickerTarget] = useState<'start' | 'end' | 'reference' | null>(null);
-  const [uploadedHistoryAssets, setUploadedHistoryAssets] = useState<PickerAssetItem[]>([]);
+  const [uploadedHistoryAssets, setUploadedHistoryAssets] = useState<PickerAssetItem[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('maxh3_uploaded_assets_default');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x: any) => x && typeof x.url === 'string' && x.url.startsWith('http')) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [auditionPricing, setAuditionPricing] = useState<ModelPricing[]>([]);
   const [providerConfig, setProviderConfig] = useState<GenerationProviderConfig | null>(null);
@@ -185,6 +193,38 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     }, 4000);
     return () => window.clearInterval(timer);
   }, [hasActiveMaxH3Jobs, refreshJobs]);
+
+  useEffect(() => {
+    const storageKey = `maxh3_uploaded_assets_${userId || 'default'}`;
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const valid = parsed.filter((x: any) => x && typeof x.url === 'string' && x.url.startsWith('http'));
+        if (valid.length > 0) {
+          setUploadedHistoryAssets((prev) => {
+            const seen = new Set(prev.map((p) => p.url));
+            return [...prev, ...valid.filter((v: PickerAssetItem) => !seen.has(v.url))].slice(0, 40);
+          });
+        }
+      }
+    } catch {
+      // ignore storage read error
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    const persistable = uploadedHistoryAssets.filter((item) => item.url.startsWith('http')).slice(0, 40);
+    try {
+      const jsonStr = JSON.stringify(persistable);
+      window.localStorage.setItem(`maxh3_uploaded_assets_${userId || 'default'}`, jsonStr);
+      if (userId) {
+        window.localStorage.setItem('maxh3_uploaded_assets_default', jsonStr);
+      }
+    } catch {
+      // ignore quota error
+    }
+  }, [uploadedHistoryAssets, userId]);
 
   useEffect(() => {
     if (!discountConfig?.isActive) return;
@@ -445,6 +485,14 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
     setUploadingMedia(true);
     try {
       const url = await uploadFileToR2(file, 'inputs/maxh3');
+      setUploadedHistoryAssets((prev) => {
+        const nextItem: PickerAssetItem = {
+          id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          url,
+          label: file.name || (target === 'start' ? 'Ảnh bắt đầu' : 'Ảnh kết thúc'),
+        };
+        return [nextItem, ...prev.filter((p) => p.url !== url)].slice(0, 40);
+      });
       if (target === 'start') setStartFrameUrl(url);
       else setEndFrameUrl(url);
       notify(target === 'start' ? 'Đã tải ảnh bắt đầu.' : 'Đã tải ảnh kết thúc.', 'success');
@@ -532,6 +580,16 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
         }
 
         const url = await uploadFileToR2(uploadTarget, 'inputs/maxh3-ref');
+        if (kind === 'image') {
+          setUploadedHistoryAssets((prev) => {
+            const nextItem: PickerAssetItem = {
+              id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              url,
+              label: file.name || 'Ảnh mẫu',
+            };
+            return [nextItem, ...prev.filter((p) => p.url !== url)].slice(0, 40);
+          });
+        }
         added.push({
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           kind,
@@ -1494,10 +1552,17 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                           }}
                           className={`h-[30px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                             selectMode
-                              ? 'bg-[#d6f0f3] border-[#076f77]/40 text-[#076f77]'
+                              ? 'tst-selected-soft'
                               : 'bg-[#f3f6f9] border-[#cfd9e2] text-[#4e687b] hover:text-[#263043]'
                           }`}
                         >
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                            <path d="M14 4.1 12 6" />
+                            <path d="m5.1 8-2.9-.8" />
+                            <path d="m6 12-1.9 2" />
+                            <path d="M7.2 2.2 8 5.1" />
+                            <path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z" />
+                          </svg>
                           <span>{selectMode ? 'Hủy chọn' : 'Chọn'}</span>
                         </button>
                         <div className="hidden md:flex items-center gap-2 h-[30px] px-3 rounded-full bg-[#f3f6f9] border border-[#cfd9e2]">
@@ -1511,6 +1576,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                             aria-label="Kích thước lưới"
                             className="w-20 h-1 accent-[#22D3EE] cursor-pointer"
                           />
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#4e687b]"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                         </div>
                       </>
                     )}
@@ -1627,14 +1693,21 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                   <Preview10UploadedAssetsGrid
                     gridCols={gridCols}
                     onUploadClick={() => startInputRef.current?.click()}
-                    items={[
-                      ...(startFrameUrl
-                        ? [{ id: 'maxh3-start', url: startFrameUrl, label: 'Ảnh bắt đầu', kind: 'image' as const, timestamp: Date.now() }]
-                        : []),
-                      ...(endFrameUrl
-                        ? [{ id: 'maxh3-end', url: endFrameUrl, label: 'Ảnh kết thúc', kind: 'image' as const, timestamp: Date.now() }]
-                        : []),
-                    ]}
+                    items={(() => {
+                      const seen = new Set<string>();
+                      const merged: Array<{ id: string; url: string; label?: string; kind: 'image' | 'video'; timestamp: number }> = [];
+                      const push = (item: { id: string; url: string; label?: string; kind: 'image' | 'video'; timestamp: number }) => {
+                        if (!item.url || seen.has(item.url)) return;
+                        seen.add(item.url);
+                        merged.push(item);
+                      };
+                      if (startFrameUrl) push({ id: 'maxh3-start', url: startFrameUrl, label: 'Ảnh bắt đầu', kind: 'image', timestamp: Date.now() });
+                      if (endFrameUrl) push({ id: 'maxh3-end', url: endFrameUrl, label: 'Ảnh kết thúc', kind: 'image', timestamp: Date.now() });
+                      for (const u of uploadedHistoryAssets) {
+                        push({ id: u.id, url: u.url, label: u.label || 'Ảnh đã tải lên', kind: 'image', timestamp: Date.now() });
+                      }
+                      return merged;
+                    })()}
                     onUse={(item) => {
                       setMode('image');
                       setStartFrameUrl(item.url);
@@ -1813,19 +1886,35 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
         onConfirm={async (selectedUrls, newlyUploaded) => {
           const currentTarget = pickerTarget;
           setPickerTarget(null);
-          if (newlyUploaded.length > 0) {
-            setUploadedHistoryAssets((prev) => [...newlyUploaded, ...prev]);
-          }
-          if (!currentTarget || selectedUrls.length === 0) return;
 
           setUploadingMedia(true);
           try {
+            const uploadedUrlMap = new Map<string, string>();
+            if (newlyUploaded.length > 0) {
+              const syncedItems = await Promise.all(
+                newlyUploaded.map(async (item) => {
+                  const r2Url = await ensureR2Url(item.url, 'inputs/maxh3');
+                  uploadedUrlMap.set(item.url, r2Url);
+                  return { ...item, url: r2Url };
+                }),
+              );
+              setUploadedHistoryAssets((prev) => {
+                const existingUrls = new Set(syncedItems.map((s) => s.url));
+                return [...syncedItems, ...prev.filter((p) => !existingUrls.has(p.url))].slice(0, 40);
+              });
+            }
+
+            if (!currentTarget || selectedUrls.length === 0) return;
+
+            const resolveUrl = async (raw: string, folder: string) =>
+              uploadedUrlMap.get(raw) || (await ensureR2Url(raw, folder));
+
             if (currentTarget === 'start') {
-              const url = await ensureR2Url(selectedUrls[0], 'inputs/maxh3');
+              const url = await resolveUrl(selectedUrls[0], 'inputs/maxh3');
               setStartFrameUrl(url);
               notify('Đã chọn ảnh bắt đầu.', 'success');
             } else if (currentTarget === 'end') {
-              const url = await ensureR2Url(selectedUrls[0], 'inputs/maxh3');
+              const url = await resolveUrl(selectedUrls[0], 'inputs/maxh3');
               setEndFrameUrl(url);
               notify('Đã chọn ảnh kết thúc.', 'success');
             } else {
@@ -1836,7 +1925,7 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                 targetUrls.map(async (u, idx) => ({
                   id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
                   kind: 'image' as const,
-                  url: await ensureR2Url(u, 'inputs/maxh3-ref'),
+                  url: await resolveUrl(u, 'inputs/maxh3-ref'),
                   name: `Image ${idx + 1}`,
                 })),
               );

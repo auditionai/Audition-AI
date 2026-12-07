@@ -611,11 +611,11 @@ export const enqueueDirectly = async (userId: string, body: QueueBody) => {
   const clientPlatform = normalizeQueueClientPlatform(body.clientPlatform) || 'unknown';
   const queuePayload = body.queuePayload ?? {};
   const requestedProvider = String(queuePayload.__targetProvider || '').trim().toLowerCase();
-  const targetProvider: GenerationProvider = requestedProvider === 'gommo' || requestedProvider === 'gpti2'
+  const targetProvider: GenerationProvider = requestedProvider === 'gommo' || requestedProvider === 'gpti2' || requestedProvider === 'maxh3'
     ? requestedProvider
     : 'tst';
   const providerLimits = PROVIDER_CONCURRENCY_LIMITS[targetProvider];
-  const serverPrice = await resolveServerCostVcoin(admin, queueKind, queuePayload);
+  const serverPrice = await resolveServerCostVcoin(admin, queueKind, queuePayload, targetProvider);
   const costVcoin = serverPrice.costVcoin;
   const normalizedToolMeta = getImageGenerateToolMetadata(queueKind, queuePayload, body.toolId, body.toolName);
   const effectiveToolId = normalizedToolMeta.toolId;

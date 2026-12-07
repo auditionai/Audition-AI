@@ -46,6 +46,7 @@ export const Preview10DanceOrders: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [loadingTemplates, setLoadingTemplates] = useState(true);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const activeSlotRef = useRef<number | null>(null);
 
   const requiredImageCount = Math.max(1, Number(selected?.required_image_count || 1));
 
@@ -102,16 +103,45 @@ export const Preview10DanceOrders: React.FC = () => {
     });
   }, [templates, categoryFilter, searchQuery]);
 
+  useEffect(() => {
+    setCharImages((prev) => (prev.length > requiredImageCount ? prev.slice(0, requiredImageCount) : prev));
+  }, [requiredImageCount]);
+
   const handleSelectFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const remaining = Math.max(1, requiredImageCount - charImages.length);
-    const chosen = Array.from(files).slice(0, remaining);
+    const targetSlot = activeSlotRef.current;
+    activeSlotRef.current = null;
+
+    if (targetSlot !== null && files.length === 1) {
+      const file = files[0];
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        if (!result) return;
+        setCharImages((prev) => {
+          const next = [...prev];
+          while (next.length <= targetSlot) next.push('');
+          next[targetSlot] = result;
+          return next.slice(0, requiredImageCount);
+        });
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    const chosen = Array.from(files).slice(0, requiredImageCount);
     chosen.forEach((file) => {
       const reader = new FileReader();
       reader.onload = () => {
         const result = String(reader.result || '');
         if (!result) return;
         setCharImages((prev) => {
+          const emptyIdx = prev.findIndex((item) => !item);
+          if (emptyIdx >= 0) {
+            const next = [...prev];
+            next[emptyIdx] = result;
+            return next;
+          }
           if (prev.length >= requiredImageCount) {
             return [...prev.slice(0, requiredImageCount - 1), result];
           }
@@ -135,7 +165,8 @@ export const Preview10DanceOrders: React.FC = () => {
       notify('Vui lòng chọn 1 mẫu video vũ đạo.', 'warning');
       return;
     }
-    if (charImages.length < requiredImageCount) {
+    const filledImages = charImages.filter(Boolean);
+    if (filledImages.length < requiredImageCount) {
       notify(
         requiredImageCount > 1
           ? `Mẫu này cần đủ ${requiredImageCount} ảnh nhân vật Audition.`
@@ -152,7 +183,7 @@ export const Preview10DanceOrders: React.FC = () => {
     setSubmitting(true);
     try {
       const uploadedUrls: string[] = [];
-      for (const img of charImages.slice(0, requiredImageCount)) {
+      for (const img of filledImages.slice(0, requiredImageCount)) {
         const uploaded = await uploadFileToR2(img, 'dance-orders');
         if (!uploaded || uploaded.startsWith('data:')) {
           throw new Error('Không thể tải ảnh nhân vật lên Cloudflare R2. Vui lòng thử lại.');
@@ -307,60 +338,144 @@ export const Preview10DanceOrders: React.FC = () => {
                   </span>
                   <span className="text-sm font-semibold text-[#4e687b]">Ảnh nhân vật Audition</span>
                 </div>
-                <span className="text-[11px] font-bold pv-mono text-[#4e687b]">
-                  {charImages.length}/{requiredImageCount} ảnh
+                <span className="text-[11px] font-bold pv-mono text-[#076f77]">
+                  {charImages.filter(Boolean).length}/{requiredImageCount} ảnh
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="w-full min-h-[76px] py-2.5 px-3.5 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#0891b2] flex items-center justify-between text-xs font-medium text-[#4e687b] transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-3 text-left">
-                  <span className="w-10 h-10 rounded-full bg-[var(--pv-panel,#f1f5f9)] flex items-center justify-center text-[#4e687b] shrink-0">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21" />
-                      <path d="m14 19.5 3-3 3 3" />
-                      <path d="M17 22v-5.5" />
-                      <circle cx="9" cy="9" r="2" />
-                    </svg>
-                  </span>
-                  <span>
-                    <span className="block text-[13px] font-semibold text-[#263043]">
-                      {charImages.length >= requiredImageCount
-                        ? 'Đã tải đủ ảnh nhân vật (Nhấn để thay)'
-                        : `Tải ảnh nhân vật (${charImages.length}/${requiredImageCount})`}
+              {requiredImageCount === 1 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    activeSlotRef.current = 0;
+                    fileRef.current?.click();
+                  }}
+                  className="w-full min-h-[76px] py-2.5 px-3.5 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#0891b2] flex items-center justify-between text-xs font-medium text-[#4e687b] transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-3 text-left">
+                    <span className="w-10 h-10 rounded-full bg-[var(--pv-panel,#f1f5f9)] flex items-center justify-center text-[#4e687b] shrink-0">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21" />
+                        <path d="m14 19.5 3-3 3 3" />
+                        <path d="M17 22v-5.5" />
+                        <circle cx="9" cy="9" r="2" />
+                      </svg>
                     </span>
-                    <span className="block text-[11px] text-[#8a98a9]">
-                      Rõ mặt, đủ sáng, thấy rõ trang phục Audition
-                    </span>
-                  </span>
-                </span>
-                <span className="text-lg font-light text-[#4e687b]">+</span>
-              </button>
-
-              {charImages.length > 0 && (
-                <div className="grid grid-cols-3 gap-2">
-                  {charImages.map((img, idx) => (
-                    <div
-                      key={idx}
-                      className="relative aspect-square rounded-xl overflow-hidden border border-[#cfd9e2] bg-[#fcfdfe] group"
-                    >
-                      <img src={img} alt={`Nhân vật ${idx + 1}`} className="w-full h-full object-cover" />
-                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold">
-                        NV {idx + 1}
+                    <span>
+                      <span className="block text-[13px] font-semibold text-[#263043]">
+                        {charImages[0]
+                          ? 'Đã tải ảnh nhân vật (Nhấn để thay)'
+                          : 'Tải ảnh nhân vật (0/1)'}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setCharImages((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer"
-                        aria-label={`Xóa ảnh ${idx + 1}`}
-                      >
-                        <PvIcon name="close" previewId="preview10" size={10} />
-                      </button>
-                    </div>
-                  ))}
+                      <span className="block text-[11px] text-[#8a98a9]">
+                        Rõ mặt, đủ sáng, thấy rõ trang phục Audition
+                      </span>
+                    </span>
+                  </span>
+                  <span className="text-lg font-light text-[#4e687b]">+</span>
+                </button>
+              ) : (
+                <div className="space-y-2">
+                  <div
+                    className={`grid gap-2 ${
+                      requiredImageCount === 2 ? 'grid-cols-2' : requiredImageCount <= 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-4'
+                    }`}
+                  >
+                    {Array.from({ length: requiredImageCount }).map((_, idx) => {
+                      const img = charImages[idx];
+                      return (
+                        <div
+                          key={idx}
+                          className={`relative aspect-square rounded-xl overflow-hidden border transition-colors ${
+                            img
+                              ? 'border-[#0ea5ad] bg-[#fcfdfe]'
+                              : 'border-dashed border-[#b8c6d2] bg-[#fcfdfe] hover:border-[#0891b2]'
+                          }`}
+                        >
+                          {img ? (
+                            <>
+                              <img src={img} alt={`Nhân vật ${idx + 1}`} className="w-full h-full object-cover" />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  activeSlotRef.current = idx;
+                                  fileRef.current?.click();
+                                }}
+                                className="absolute inset-0 bg-black/0 hover:bg-black/25 transition-colors cursor-pointer"
+                                title={`Đổi ảnh nhân vật ${idx + 1}`}
+                              />
+                              <span
+                                style={{ color: '#ffffff' }}
+                                className="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-bold"
+                              >
+                                NV {idx + 1}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCharImages((prev) => {
+                                    const next = [...prev];
+                                    next[idx] = '';
+                                    return next.some(Boolean) ? next : [];
+                                  })
+                                }
+                                style={{ color: '#ffffff' }}
+                                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer"
+                                aria-label={`Xóa ảnh ${idx + 1}`}
+                              >
+                                <PvIcon name="close" previewId="preview10" size={10} />
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                activeSlotRef.current = idx;
+                                fileRef.current?.click();
+                              }}
+                              className="w-full h-full flex flex-col items-center justify-center gap-1 p-1.5 text-[#4e687b] cursor-pointer"
+                            >
+                              <span className="text-base font-light">+</span>
+                              <span className="text-[10.5px] font-bold">NV {idx + 1}</span>
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      activeSlotRef.current = null;
+                      fileRef.current?.click();
+                    }}
+                    className="w-full h-8 rounded-xl bg-[#f3f6f9] border border-[#cfd9e2] hover:border-[#0891b2] text-[11px] font-bold text-[#076f77] cursor-pointer"
+                  >
+                    + Chọn nhanh cùng lúc tối đa {requiredImageCount} ảnh
+                  </button>
+                </div>
+              )}
+
+              {requiredImageCount === 1 && charImages[0] && (
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="relative aspect-square rounded-xl overflow-hidden border border-[#cfd9e2] bg-[#fcfdfe] group">
+                    <img src={charImages[0]} alt="Nhân vật 1" className="w-full h-full object-cover" />
+                    <span
+                      style={{ color: '#ffffff' }}
+                      className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-[10px] font-bold"
+                    >
+                      NV 1
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCharImages([])}
+                      style={{ color: '#ffffff' }}
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer"
+                      aria-label="Xóa ảnh 1"
+                    >
+                      <PvIcon name="close" previewId="preview10" size={10} />
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

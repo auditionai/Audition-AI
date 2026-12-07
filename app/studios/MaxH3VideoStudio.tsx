@@ -1040,10 +1040,17 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                         type="button"
                         disabled={uploadingMedia || referenceItems.length >= spec.maxReferenceFiles}
                         onClick={() => refInputRef.current?.click()}
-                        className="w-full py-2 px-3 rounded-xl bg-[#fcfdfe] border border-dashed border-[#cfd9e2] hover:border-[#22d3ee] flex items-center justify-between gap-2 text-xs font-medium text-[#4e687b] transition-colors cursor-pointer disabled:opacity-50"
+                        className="w-full min-h-[66px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        <span>+ Tải video / âm thanh mẫu (tối đa 3 video, 3 audio)</span>
-                        <span className="text-base font-light">+</span>
+                        <div className="text-left">
+                          <div className="text-[13px] font-medium text-[#263043]">
+                            {uploadingMedia ? 'Đang tải tệp mẫu...' : '+ Tải video / âm thanh mẫu'}
+                          </div>
+                          <div className="text-[11px] text-[#8a98a9]">
+                            Tối đa 3 video, 3 audio từ máy (gọi Video 1, Audio 1...)
+                          </div>
+                        </div>
+                        <span className="text-xl font-light text-[#4e687b]">+</span>
                       </button>
 
                       {referenceItems.length > 0 && (

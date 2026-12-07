@@ -343,53 +343,17 @@ export const Preview10DanceOrders: React.FC = () => {
                 </span>
               </div>
 
-              {requiredImageCount === 1 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    activeSlotRef.current = 0;
-                    fileRef.current?.click();
-                  }}
-                  className="w-full min-h-[76px] py-2.5 px-3.5 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#0891b2] flex items-center justify-between text-xs font-medium text-[#4e687b] transition-colors cursor-pointer"
-                >
-                  <span className="flex items-center gap-3 text-left">
-                    <span className="w-10 h-10 rounded-full bg-[var(--pv-panel,#f1f5f9)] flex items-center justify-center text-[#4e687b] shrink-0">
-                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21" />
-                        <path d="m14 19.5 3-3 3 3" />
-                        <path d="M17 22v-5.5" />
-                        <circle cx="9" cy="9" r="2" />
-                      </svg>
-                    </span>
-                    <span>
-                      <span className="block text-[13px] font-semibold text-[#263043]">
-                        {charImages[0]
-                          ? 'Đã tải ảnh nhân vật (Nhấn để thay)'
-                          : 'Tải ảnh nhân vật (0/1)'}
-                      </span>
-                      <span className="block text-[11px] text-[#8a98a9]">
-                        Rõ mặt, đủ sáng, thấy rõ trang phục Audition
-                      </span>
-                    </span>
-                  </span>
-                  <span className="text-lg font-light text-[#4e687b]">+</span>
-                </button>
-              ) : (
-                <div className="space-y-2">
-                  <div
-                    className={`grid gap-2 ${
-                      requiredImageCount === 2 ? 'grid-cols-2' : requiredImageCount <= 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-4'
-                    }`}
-                  >
-                    {Array.from({ length: requiredImageCount }).map((_, idx) => {
-                      const img = charImages[idx];
-                      return (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-start gap-2.5">
+                  {Array.from({ length: requiredImageCount }).map((_, idx) => {
+                    const img = charImages[idx];
+                    return (
+                      <div key={idx} className="flex flex-col items-center gap-1 w-[84px]">
                         <div
-                          key={idx}
-                          className={`relative aspect-square rounded-xl overflow-hidden border transition-colors ${
+                          className={`relative w-[84px] h-[84px] rounded-2xl overflow-hidden transition flex items-center justify-center ${
                             img
-                              ? 'border-[#0ea5ad] bg-[#fcfdfe]'
-                              : 'border-dashed border-[#b8c6d2] bg-[#fcfdfe] hover:border-[#0891b2]'
+                              ? 'border border-[#0ea5ad] bg-[#fcfdfe]'
+                              : 'border border-dashed border-[#b8c6d2] hover:border-[#076f77] bg-[#fcfdfe]'
                           }`}
                         >
                           {img ? (
@@ -406,7 +370,7 @@ export const Preview10DanceOrders: React.FC = () => {
                               />
                               <span
                                 style={{ color: '#ffffff' }}
-                                className="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-bold"
+                                className="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[9.5px] font-bold"
                               >
                                 NV {idx + 1}
                               </span>
@@ -433,16 +397,25 @@ export const Preview10DanceOrders: React.FC = () => {
                                 activeSlotRef.current = idx;
                                 fileRef.current?.click();
                               }}
-                              className="w-full h-full flex flex-col items-center justify-center gap-1 p-1.5 text-[#4e687b] cursor-pointer"
+                              className="w-full h-full flex flex-col items-center justify-center gap-1 text-[#4e687b] cursor-pointer"
                             >
-                              <span className="text-base font-light">+</span>
-                              <span className="text-[10.5px] font-bold">NV {idx + 1}</span>
+                              <span className="w-8 h-8 rounded-full bg-[#f1f5f9] flex items-center justify-center text-[#4e687b]">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21" />
+                                  <path d="m14 19.5 3-3 3 3" />
+                                  <path d="M17 22v-5.5" />
+                                  <circle cx="9" cy="9" r="2" />
+                                </svg>
+                              </span>
                             </button>
                           )}
                         </div>
-                      );
-                    })}
-                  </div>
+                        <span className="text-[10.5px] font-semibold text-[#64748b]">NV {idx + 1}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                {requiredImageCount > 1 && (
                   <button
                     type="button"
                     onClick={() => {
@@ -453,31 +426,11 @@ export const Preview10DanceOrders: React.FC = () => {
                   >
                     + Chọn nhanh cùng lúc tối đa {requiredImageCount} ảnh
                   </button>
-                </div>
-              )}
-
-              {requiredImageCount === 1 && charImages[0] && (
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="relative aspect-square rounded-xl overflow-hidden border border-[#cfd9e2] bg-[#fcfdfe] group">
-                    <img src={charImages[0]} alt="Nhân vật 1" className="w-full h-full object-cover" />
-                    <span
-                      style={{ color: '#ffffff' }}
-                      className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-[10px] font-bold"
-                    >
-                      NV 1
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setCharImages([])}
-                      style={{ color: '#ffffff' }}
-                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 flex items-center justify-center opacity-90 hover:opacity-100 cursor-pointer"
-                      aria-label="Xóa ảnh 1"
-                    >
-                      <PvIcon name="close" previewId="preview10" size={10} />
-                    </button>
-                  </div>
-                </div>
-              )}
+                )}
+                <p className="text-[11px] text-[#8a98a9]">
+                  Ảnh rõ mặt, đủ sáng, thấy rõ trang phục Audition.
+                </p>
+              </div>
             </div>
 
             {/* Step 3: Zalo / SĐT nhận video & Ghi chú */}

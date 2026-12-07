@@ -40,7 +40,7 @@ export const Preview10DanceOrders: React.FC = () => {
   const [contactPhone, setContactPhone] = useState('');
   const [contactNote, setContactNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'order' | 'templates'>('templates');
+  const [mobileTab, setMobileTab] = useState<'order' | 'templates' | 'orders'>('templates');
   const myOrdersRef = useRef<HTMLDivElement | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -201,7 +201,7 @@ export const Preview10DanceOrders: React.FC = () => {
       setCharImages([]);
       setContactNote('');
       await loadMyOrders();
-      setMobileTab('templates');
+      setMobileTab('orders');
       window.setTimeout(() => myOrdersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
     } catch (err: any) {
       notify(err?.message || 'Không thể gửi đơn đặt làm video.', 'error');
@@ -255,11 +255,14 @@ export const Preview10DanceOrders: React.FC = () => {
         <button
           type="button"
           onClick={() => {
-            setMobileTab('templates');
+            setMobileTab('orders');
             void loadMyOrders();
-            window.setTimeout(() => myOrdersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
           }}
-          className="text-[11px] font-bold text-[#0891b2] px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)]"
+          className={`text-[11px] font-bold px-2.5 py-1 rounded-full transition-colors ${
+            mobileTab === 'orders'
+              ? 'tst-btn-teal shadow-sm'
+              : 'text-[#0891b2] bg-[var(--pv-accent-soft)]'
+          }`}
         >
           Đơn của tôi ({myOrders.length})
         </button>
@@ -503,9 +506,10 @@ export const Preview10DanceOrders: React.FC = () => {
         {/* Right Video Templates Showcase Grid & My Orders */}
         <section
           className={`${
-            mobileTab === 'templates' ? 'flex' : 'hidden lg:flex'
+            mobileTab === 'templates' || mobileTab === 'orders' ? 'flex' : 'hidden lg:flex'
           } flex-1 min-w-0 flex-col p-4 lg:p-6 gap-4 bg-[#e5ebf1] overflow-y-auto`}
         >
+          <div className={`${mobileTab === 'templates' ? 'flex' : 'hidden lg:flex'} flex-col gap-4`}>
           {/* Compact Process & Guarantee Overview Banner */}
           <div className="rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2] p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 shadow-sm">
             <div className="space-y-1">
@@ -706,12 +710,20 @@ export const Preview10DanceOrders: React.FC = () => {
                 })}
               </div>
             )}
+          </div>
 
-          <div ref={myOrdersRef} className="space-y-3 pt-2">
-            <div className="flex items-center justify-between">
+          <div ref={myOrdersRef} className={`${mobileTab === 'orders' ? 'block' : 'hidden lg:block'} space-y-3 lg:pt-2`}>
+            <div className="flex items-center justify-between gap-2">
               <h3 className="pv-display text-sm font-extrabold text-[#263043]">
                 Đơn của tôi ({myOrders.length})
               </h3>
+              <button
+                type="button"
+                onClick={() => setMobileTab('templates')}
+                className="lg:hidden text-[11px] font-bold text-[#0891b2] hover:underline"
+              >
+                ← Kho mẫu
+              </button>
             </div>
             {myOrders.length === 0 ? (
             <div className="rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2] p-10 text-center space-y-2">

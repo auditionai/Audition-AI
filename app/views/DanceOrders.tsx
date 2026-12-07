@@ -582,42 +582,45 @@ export const Preview10DanceOrders: React.FC = () => {
                           : 'hover:border-[#0891b2]/70 hover:-translate-y-0.5'
                       }`}
                     >
-                      <div className="relative bg-black">
-                        <video
-                          src={tpl.preview_video_url}
-                          controls
-                          muted
-                          playsInline
-                          preload="metadata"
-                          onClick={(e) => e.stopPropagation()}
-                          className="w-full h-36 sm:h-40 object-cover bg-black"
-                        />
-                        <div className="pointer-events-none absolute top-2 left-2 right-2 flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#e0f2fe] border border-[#7dd3fc] text-[#0369a1] text-[10px] font-extrabold shadow-sm">
-                              {tpl.category || 'Dance AI'}
+                      <div className="px-3 pt-2.5 pb-2 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#e0f2fe] border border-[#7dd3fc] text-[#0369a1] text-[10px] font-extrabold shadow-xs">
+                            {tpl.category || 'Dance AI'}
+                          </span>
+                          {isNew ? (
+                            <span
+                              style={{ color: '#ffffff' }}
+                              className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#10b981] to-[#06b6d4] text-[10px] font-extrabold tracking-wide shadow-xs"
+                            >
+                              ✨ NEW
                             </span>
-                            {isNew ? (
-                              <span
-                                style={{ color: '#ffffff' }}
-                                className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#10b981] to-[#06b6d4] text-[10px] font-extrabold tracking-wide shadow-sm"
-                              >
-                                ✨ NEW
-                              </span>
-                            ) : (
-                              <span
-                                style={{ color: '#ffffff' }}
-                                className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#f97316] to-[#ef4444] text-[10px] font-extrabold tracking-wide shadow-sm"
-                              >
-                                🔥 HOT
-                              </span>
-                            )}
-                          </div>
-                          {active && (
-                            <span className="tst-btn-cyan px-2.5 py-0.5 text-[10px] font-extrabold shadow">
-                              ✓ Đang chọn
+                          ) : (
+                            <span
+                              style={{ color: '#ffffff' }}
+                              className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#f97316] to-[#ef4444] text-[10px] font-extrabold tracking-wide shadow-xs"
+                            >
+                              🔥 HOT
                             </span>
                           )}
+                        </div>
+                        {active && (
+                          <span className="tst-btn-cyan px-2.5 py-0.5 text-[10px] font-extrabold shadow-xs shrink-0">
+                            ✓ Đang chọn
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="px-3">
+                        <div className="rounded-xl overflow-hidden bg-black border border-[var(--pv-border)]">
+                          <video
+                            src={tpl.preview_video_url}
+                            controls
+                            muted
+                            playsInline
+                            preload="metadata"
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full h-36 sm:h-40 object-cover bg-black"
+                          />
                         </div>
                       </div>
 

@@ -592,7 +592,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
               </div>
 
               {/* Step 2: Mô tả bổ sung (expands cleanly on 1920x1080) */}
-              <div data-tour-id="desktop.video.prompt" className="flex-1 flex flex-col gap-2 min-h-[110px]">
+              <div data-tour-id="desktop.video.prompt" className="flex flex-col gap-2 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center">
                     <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">

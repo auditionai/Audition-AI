@@ -1156,9 +1156,9 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
           })()}
 
           {/* Numbered Timeline Steps — Step 1 flex-1 expands cleanly on taller monitors */}
-          <div className="flex-1 flex flex-col justify-between gap-3.5 min-h-0">
+          <div className="flex flex-col gap-3.5">
             {/* Step 1: Mô tả ảnh */}
-            <div data-tour-id="desktop.generation.prompt" className="relative flex-1 flex flex-col gap-2 min-h-[160px]">
+            <div data-tour-id="desktop.generation.prompt" className="relative flex flex-col gap-2 shrink-0">
               <div className="flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center">
                   <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">

@@ -893,9 +893,9 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
             </div>
 
             {/* Numbered Timeline Steps */}
-            <div className="flex-1 flex flex-col justify-between gap-3.5 min-h-0">
+            <div className="flex flex-col gap-3.5">
               {/* Step 1: Mô tả video */}
-              <div className="relative flex-1 flex flex-col gap-2 min-h-[145px]">
+              <div className="relative flex flex-col gap-2 shrink-0">
                 <div className="flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center">
                     <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
@@ -1047,11 +1047,11 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                       </button>
 
                       {referenceItems.length > 0 && (
-                        <div className="grid grid-cols-4 gap-1.5">
+                        <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
                           {referenceItems.map((item, idx) => (
                             <div
                               key={item.id}
-                              className="relative rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] overflow-hidden h-14"
+                              className="relative rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] overflow-hidden aspect-square"
                             >
                               {item.kind === 'image' ? (
                                 <img src={item.url} alt={item.name} className="w-full h-full object-cover" />

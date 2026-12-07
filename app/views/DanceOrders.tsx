@@ -739,94 +739,173 @@ export const Preview10DanceOrders: React.FC = () => {
               <p className="text-xs text-[#4e687b]">Chọn một mẫu vũ đạo trong Kho mẫu và gửi ảnh nhân vật để đặt đơn.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {myOrders.map((order) => {
                 const matchedTpl = templates.find((t) => t.id === order.template_id);
                 const tplTitle = matchedTpl?.title || 'Đơn Dance Video';
+                const tplCategory = matchedTpl?.category || '';
+                const tplPrice = matchedTpl ? getTemplatePriceVcoin(matchedTpl) : Number((order as any).cost_vcoin || 0);
                 const statusMap: Record<string, { label: string; cls: string; stepIdx: number }> = {
-                  completed: { label: 'Hoàn thành', cls: 'bg-[#d1fae5] text-[#047857]', stepIdx: 3 },
-                  processing: { label: 'Đang dựng', cls: 'bg-[#d6f0f3] text-[#076f77]', stepIdx: 2 },
-                  accepted: { label: 'Đã nhận', cls: 'bg-[#dbeafe] text-[#1d4ed8]', stepIdx: 1 },
-                  failed: { label: 'Từ chối / Lỗi', cls: 'bg-[#fee2e2] text-[#dc2626]', stepIdx: -1 },
-                  pending: { label: 'Chờ duyệt', cls: 'bg-[#fef3c7] text-[#b45309]', stepIdx: 0 },
+                  completed: { label: '✓ Hoàn thành', cls: 'bg-[#d1fae5] border border-[#6ee7b7] text-[#047857]', stepIdx: 3 },
+                  processing: { label: '• Đang dựng', cls: 'bg-[#d6f0f3] border border-[#67e8f9] text-[#076f77]', stepIdx: 2 },
+                  accepted: { label: '• Đã nhận', cls: 'bg-[#dbeafe] border border-[#93c5fd] text-[#1d4ed8]', stepIdx: 1 },
+                  failed: { label: '✕ Từ chối / Lỗi', cls: 'bg-[#fee2e2] border border-[#fca5a5] text-[#dc2626]', stepIdx: -1 },
+                  pending: { label: '• Chờ duyệt', cls: 'bg-[#fef3c7] border border-[#fcd34d] text-[#b45309]', stepIdx: 0 },
                 };
                 const badge = statusMap[order.status] || statusMap.pending;
                 const outputUrl = order.result_video_url || (order as any).output_video_url;
                 const charUrls = Array.isArray(order.character_image_urls) ? order.character_image_urls : [];
+                const adminNote = (order as any).admin_note;
 
                 return (
-                  <div key={order.id} className="rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2] p-4 space-y-3 shadow-sm">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-sm font-extrabold text-[#263043] truncate">{tplTitle}</div>
-                        <div className="text-[11px] text-[#8a98a9] mt-0.5">
-                          {new Date(order.created_at).toLocaleString('vi-VN')} · Zalo: {order.contact_zalo || '—'}
+                  <div key={order.id} className="tst-card rounded-2xl p-4 space-y-3.5 flex flex-col justify-between">
+                    <div className="space-y-3">
+                      {/* Header: Title, Meta, Status */}
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-md bg-[#f1f5f9] border border-[#cbd5e1] text-[#475569] text-[10px] font-bold pv-mono">
+                              #{String(order.id).slice(0, 8)}
+                            </span>
+                            {tplCategory && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#e0f2fe] border border-[#7dd3fc] text-[#0369a1] text-[10px] font-extrabold">
+                                {tplCategory}
+                              </span>
+                            )}
+                            {tplPrice > 0 && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#fef3c7] border border-[#fcd34d] text-[#92400e] text-[10px] font-extrabold pv-mono">
+                                {tplPrice.toLocaleString('vi-VN')} VC
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="pv-display text-[15px] font-extrabold text-[var(--pv-text)] truncate">
+                            {tplTitle}
+                          </h3>
+                          <div className="text-[11px] text-[var(--pv-muted)] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span>🕒 {new Date(order.created_at).toLocaleString('vi-VN')}</span>
+                            <span>·</span>
+                            <span>Zalo: <strong className="text-[var(--pv-text)]">{order.contact_zalo || 'Chưa cập nhật'}</strong></span>
+                          </div>
                         </div>
-                      </div>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${badge.cls}`}>
-                        {badge.label}
-                      </span>
-                    </div>
-
-                    {/* Visual Progress Timeline */}
-                    {badge.stepIdx >= 0 && (
-                      <div className="grid grid-cols-4 gap-1.5 pt-1">
-                        {ORDER_STEPS.map((st, idx) => {
-                          const done = idx <= badge.stepIdx;
-                          return (
-                            <div key={st.key} className="space-y-1">
-                              <div
-                                className={`h-1.5 rounded-full transition-colors ${
-                                  done ? 'bg-[#0ea5ad]' : 'bg-[#e2e8f0]'
-                                }`}
-                              />
-                              <div
-                                className={`text-[10px] font-semibold text-center ${
-                                  done ? 'text-[#076f77]' : 'text-[#8a98a9]'
-                                }`}
-                              >
-                                {st.label}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Character thumbnails */}
-                    {charUrls.length > 0 && (
-                      <div className="flex items-center gap-2">
-                        {charUrls.map((url, idx) => (
-                          <img
-                            key={idx}
-                            src={url}
-                            alt={`Nhân vật ${idx + 1}`}
-                            className="w-11 h-11 rounded-lg object-cover border border-[#cfd9e2]"
-                          />
-                        ))}
-                        <span className="text-[11px] text-[#4e687b]">
-                          {charUrls.length} ảnh nhân vật đã gửi
+                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${badge.cls}`}>
+                          {badge.label}
                         </span>
                       </div>
-                    )}
 
-                    {order.note && (
-                      <p className="text-xs text-[#4e687b] bg-[#f3f6f9] rounded-xl p-2.5">
-                        <strong className="text-[#263043]">Ghi chú:</strong> {order.note}
-                      </p>
-                    )}
+                      {/* Visual Progress Timeline */}
+                      {badge.stepIdx >= 0 && (
+                        <div className="rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] p-2.5">
+                          <div className="grid grid-cols-4 gap-2">
+                            {ORDER_STEPS.map((st, idx) => {
+                              const done = idx <= badge.stepIdx;
+                              const isCurrent = idx === badge.stepIdx;
+                              return (
+                                <div key={st.key} className="space-y-1.5">
+                                  <div
+                                    className="h-1.5 rounded-full transition-colors"
+                                    style={{
+                                      backgroundColor: done ? '#0ea5ad' : '#cbd5e1',
+                                    }}
+                                  />
+                                  <div
+                                    className={`text-[10.5px] text-center leading-tight ${
+                                      isCurrent
+                                        ? 'font-extrabold text-[#076f77]'
+                                        : done
+                                          ? 'font-bold text-[#0ea5ad]'
+                                          : 'font-medium text-[#8a98a9]'
+                                    }`}
+                                  >
+                                    {done ? `✓ ${st.label}` : st.label}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Character thumbnails + Notes */}
+                      {(charUrls.length > 0 || order.note || adminNote) && (
+                        <div className="rounded-xl bg-[var(--pv-panel)]/70 border border-[var(--pv-border)] p-3 space-y-2.5">
+                          {charUrls.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {charUrls.map((url, idx) => (
+                                <div
+                                  key={idx}
+                                  className="relative w-12 h-12 rounded-xl overflow-hidden border border-[#cfd9e2] bg-[#fcfdfe] flex items-center justify-center shrink-0"
+                                >
+                                  <img
+                                    src={url}
+                                    alt={`NV ${idx + 1}`}
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = 'none';
+                                      const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                                      if (fallback) fallback.style.display = 'flex';
+                                    }}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <span
+                                    style={{ display: 'none' }}
+                                    className="w-full h-full items-center justify-center text-[10px] font-extrabold text-[#64748b] bg-[#f1f5f9]"
+                                  >
+                                    NV {idx + 1}
+                                  </span>
+                                </div>
+                              ))}
+                              <div className="text-[11.5px] font-semibold text-[#4e687b]">
+                                Đã gửi <strong className="text-[#263043]">{charUrls.length} ảnh nhân vật</strong>
+                              </div>
+                            </div>
+                          )}
+
+                          {order.note && (
+                            <div className="text-[11.5px] text-[#4e687b] bg-[#fcfdfe] rounded-lg px-2.5 py-2 border border-[#e2e8f0]">
+                              <strong className="text-[#263043]">Ghi chú của bạn:</strong> {order.note}
+                            </div>
+                          )}
+
+                          {adminNote && (
+                            <div className="text-[11.5px] text-[#076f77] bg-[#e6f7f8] rounded-lg px-2.5 py-2 border border-[#0ea5ad]/30">
+                              <strong>Phản hồi Admin:</strong> {adminNote}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
                     {outputUrl && (
-                      <div className="space-y-2">
-                        <video src={outputUrl} controls className="w-full rounded-xl border border-[#cfd9e2] bg-black max-h-[260px]" />
+                      <div className="space-y-2.5 pt-2 border-t border-[var(--pv-border)]">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#076f77]">
+                            ✦ Video kết quả hoàn thiện
+                          </span>
+                          <a
+                            href={outputUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] font-bold text-[#0ea5ad] hover:underline"
+                          >
+                            Mở tab mới ↗
+                          </a>
+                        </div>
+                        <div className="rounded-xl overflow-hidden bg-black border border-[#cfd9e2]">
+                          <video
+                            src={outputUrl}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            className="w-full aspect-video max-h-[220px] object-contain bg-black"
+                          />
+                        </div>
                         <a
                           href={outputUrl}
                           download={`dance-order-${order.id}.mp4`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0ea5ad] text-white text-xs font-bold hover:bg-[#0891b2] transition-colors"
+                          className="tst-btn-teal w-full h-9 inline-flex items-center justify-center gap-1.5 text-xs font-extrabold shadow-sm"
                         >
-                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                             <polyline points="7 10 12 15 17 10" />
                             <line x1="12" x2="12" y1="15" y2="3" />

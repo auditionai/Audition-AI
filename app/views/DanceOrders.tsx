@@ -505,7 +505,7 @@ export const Preview10DanceOrders: React.FC = () => {
                       onClick={() => setCategoryFilter(cat)}
                       className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
                         categoryFilter === cat
-                          ? 'bg-[#0ea5ad] border-[#0ea5ad] text-white'
+                          ? 'tst-btn-teal border-transparent'
                           : 'bg-[#fcfdfe] border-[#cfd9e2] text-[#4e687b] hover:border-[#0891b2]'
                       }`}
                     >
@@ -545,11 +545,11 @@ export const Preview10DanceOrders: React.FC = () => {
 
           {rightTab === 'templates' ? (
             loadingTemplates ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div key={n} className="tst-card rounded-2xl overflow-hidden animate-pulse">
-                    <div className="aspect-video bg-[var(--pv-sunken)]" />
-                    <div className="p-4 space-y-2">
+                    <div className="h-36 sm:h-40 bg-[var(--pv-sunken)]" />
+                    <div className="p-3 space-y-2">
                       <div className="h-4 w-2/3 rounded bg-[var(--pv-sunken)]" />
                       <div className="h-3 w-1/2 rounded bg-[var(--pv-sunken)]" />
                     </div>
@@ -562,7 +562,7 @@ export const Preview10DanceOrders: React.FC = () => {
                 <p className="text-xs text-[#4e687b]">Thử xóa bộ lọc hoặc từ khóa tìm kiếm để xem toàn bộ kho mẫu.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
                 {filteredTemplates.map((tpl) => {
                   const active = selected?.id === tpl.id;
                   const price = getTemplatePriceVcoin(tpl);
@@ -588,34 +588,36 @@ export const Preview10DanceOrders: React.FC = () => {
                           playsInline
                           preload="metadata"
                           onClick={(e) => e.stopPropagation()}
-                          className="w-full aspect-video object-cover bg-black"
+                          className="w-full h-36 sm:h-40 object-cover bg-black"
                         />
-                        <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-black/65 backdrop-blur-sm text-white text-[10.5px] font-bold">
+                        <div className="pointer-events-none absolute top-2 left-2 right-2 flex items-center justify-between gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#e0f2fe] border border-[#7dd3fc] text-[#0369a1] text-[10px] font-extrabold shadow-sm">
                             {tpl.category || 'Dance AI'}
                           </span>
                           {active && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-extrabold shadow">
+                            <span className="tst-btn-cyan px-2.5 py-0.5 text-[10px] font-extrabold shadow">
                               ✓ Đang chọn
                             </span>
                           )}
                         </div>
-                        <span className="pointer-events-none absolute bottom-10 left-2.5 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-sm text-white/95 text-[10px] font-semibold">
-                          {reqCount} ảnh NV
-                        </span>
                       </div>
 
-                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                      <div className="p-3 flex-1 flex flex-col justify-between gap-2.5">
                         <div className="space-y-1">
                           <div className="flex items-start justify-between gap-2">
-                            <h3 className="pv-display text-sm font-extrabold text-[var(--pv-text)] leading-snug">
+                            <h3 className="pv-display text-[13.5px] font-extrabold text-[var(--pv-text)] leading-snug">
                               {tpl.title}
                             </h3>
-                            <span className="pv-mono px-2 py-0.5 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-[11px] font-extrabold shrink-0">
-                              {price > 0 ? `${price.toLocaleString('vi-VN')} VC` : 'Miễn phí'}
-                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="px-2 py-0.5 rounded-full bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[var(--pv-muted)] text-[10px] font-bold">
+                                {reqCount} ảnh NV
+                              </span>
+                              <span className="pv-mono px-2 py-0.5 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-[10.5px] font-extrabold">
+                                {price > 0 ? `${price.toLocaleString('vi-VN')} VC` : 'Miễn phí'}
+                              </span>
+                            </div>
                           </div>
-                          <p className="text-[11.5px] text-[var(--pv-muted)] line-clamp-2 leading-relaxed">
+                          <p className="text-[11px] text-[var(--pv-muted)] line-clamp-2 leading-relaxed">
                             {tpl.description || 'Mẫu nhảy Audition AI giữ nguyên trang phục, khuôn mặt và đồng bộ nhịp nhạc.'}
                           </p>
                         </div>
@@ -627,10 +629,10 @@ export const Preview10DanceOrders: React.FC = () => {
                             setSelected(tpl);
                             setMobileTab('order');
                           }}
-                          className={`w-full h-9 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                          className={`w-full h-8 text-xs font-extrabold transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#0ea5ad] text-white'
-                              : 'bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[var(--pv-text)] hover:border-[#0891b2]'
+                              ? 'tst-btn-teal shadow-sm'
+                              : 'rounded-full bg-[#e6f7f8] border border-[#0ea5ad]/45 text-[#076f77] hover:bg-[#d6f0f3]'
                           }`}
                         >
                           {active ? '✓ Đã chọn mẫu này' : 'Chọn mẫu này →'}

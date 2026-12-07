@@ -646,7 +646,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('topup')}
-                    className="h-9 px-4 rounded-full bg-[#22d3ee] hover:bg-[#06b6d4] text-[#04212a] text-xs font-extrabold inline-flex items-center gap-1 shadow-[0_6px_18px_-6px_rgba(34,211,238,0.7)] transition cursor-pointer"
+                    className="tst-btn-cyan h-9 px-4 text-xs font-extrabold inline-flex items-center gap-1 shadow-sm cursor-pointer"
                   >
                     <span>+ Nạp Vcoin</span>
                   </button>
@@ -810,12 +810,12 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                       setClaimingStreak(false);
                     }
                   }}
-                  className={`h-9 px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition ${
+                  className={`h-9 px-4 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 transition w-full sm:w-auto ${
                     streakStatus.checkedStreakToday
-                      ? 'bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-300 cursor-default'
+                      ? 'rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 cursor-default'
                       : canClaimStreak
-                        ? 'bg-amber-500 hover:bg-amber-400 text-black cursor-pointer'
-                        : 'bg-[var(--pv-surface)] border border-[var(--pv-border)] text-[var(--pv-muted)] opacity-65 cursor-not-allowed'
+                        ? 'tst-btn-teal shadow-sm cursor-pointer'
+                        : 'rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[var(--pv-muted)] opacity-75 cursor-not-allowed'
                   }`}
                 >
                   <PvIcon name={streakStatus.checkedStreakToday ? 'check' : 'award'} previewId="preview10" size={14} />
@@ -833,11 +833,11 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
 
             <div className="relative pt-2">
               <div className="hidden sm:block absolute left-10 right-10 top-[26px] h-px bg-[var(--pv-border)]" />
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 relative">
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-3 relative">
                 {streakStatus.config.milestones.map((m) => {
                   const unlocked = streakStatus.streakDays >= m.days || streakStatus.claimedMilestones.includes(m.days);
                   return (
-                    <div key={m.days} className="flex flex-col items-center gap-1.5 text-center">
+                    <div key={m.days} className="flex flex-col items-center gap-1.5 text-center rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)]/50 p-2 sm:bg-transparent sm:border-0 sm:p-0">
                       <div
                         className={`w-10 h-10 rounded-full border flex items-center justify-center transition ${
                           unlocked
@@ -1036,8 +1036,8 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
             </div>
 
             {/* Search & Dropdown Filters */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative flex-1 min-w-[200px]">
+            <div className="flex flex-col md:flex-row md:items-center gap-2.5">
+              <div className="relative w-full md:flex-1 md:min-w-[200px]">
                 <svg
                   width="14"
                   height="14"
@@ -1061,57 +1061,59 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                 />
               </div>
 
-              {tableTab === 'creations' && (
-                <>
-                  <Preview10Select
-                    value={typeFilter}
-                    onChange={(val) => setTypeFilter(val as any)}
-                    className="min-w-[115px]"
-                    options={[
-                      { value: 'all', label: 'Mọi loại' },
-                      { value: 'image', label: 'Ảnh' },
-                      { value: 'video', label: 'Video' },
-                    ]}
-                  />
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                {tableTab === 'creations' && (
+                  <>
+                    <Preview10Select
+                      value={typeFilter}
+                      onChange={(val) => setTypeFilter(val as any)}
+                      className="w-full sm:w-auto sm:min-w-[115px]"
+                      options={[
+                        { value: 'all', label: 'Mọi loại' },
+                        { value: 'image', label: 'Ảnh' },
+                        { value: 'video', label: 'Video' },
+                      ]}
+                    />
 
-                  <Preview10Select
-                    value={modelFilter}
-                    onChange={setModelFilter}
-                    className="min-w-[140px]"
-                    options={[
-                      { value: 'all', label: 'Mọi model' },
-                      ...uniqueModels.map((m) => ({ value: m, label: formatFriendlyModelName(m) })),
-                    ]}
-                  />
+                    <Preview10Select
+                      value={modelFilter}
+                      onChange={setModelFilter}
+                      className="w-full sm:w-auto sm:min-w-[140px]"
+                      options={[
+                        { value: 'all', label: 'Mọi model' },
+                        ...uniqueModels.map((m) => ({ value: m, label: formatFriendlyModelName(m) })),
+                      ]}
+                    />
 
-                  <Preview10Select
-                    value={costFilter}
-                    onChange={(val) => setCostFilter(val as any)}
-                    className="min-w-[125px]"
-                    options={[
-                      { value: 'all', label: 'Mọi chi phí' },
-                      { value: 'free', label: '0 Vcoin' },
-                      { value: 'low', label: '1 - 10 Vcoin' },
-                      { value: 'medium', label: '11 - 30 Vcoin' },
-                      { value: 'high', label: '> 30 Vcoin' },
-                    ]}
-                  />
-                </>
-              )}
+                    <Preview10Select
+                      value={costFilter}
+                      onChange={(val) => setCostFilter(val as any)}
+                      className="w-full sm:w-auto sm:min-w-[125px]"
+                      options={[
+                        { value: 'all', label: 'Mọi chi phí' },
+                        { value: 'free', label: '0 Vcoin' },
+                        { value: 'low', label: '1 - 10 Vcoin' },
+                        { value: 'medium', label: '11 - 30 Vcoin' },
+                        { value: 'high', label: '> 30 Vcoin' },
+                      ]}
+                    />
+                  </>
+                )}
 
-              <Preview10Select
-                value={sortOrder}
-                onChange={(val) => setSortOrder(val as any)}
-                className="min-w-[115px]"
-                options={[
-                  { value: 'newest', label: 'Mới nhất' },
-                  { value: 'oldest', label: 'Cũ nhất' },
-                ]}
-              />
+                <Preview10Select
+                  value={sortOrder}
+                  onChange={(val) => setSortOrder(val as any)}
+                  className="w-full sm:w-auto sm:min-w-[115px]"
+                  options={[
+                    { value: 'newest', label: 'Mới nhất' },
+                    { value: 'oldest', label: 'Cũ nhất' },
+                  ]}
+                />
+              </div>
             </div>
 
-            {/* Table */}
-            <div className="overflow-x-auto rounded-xl border border-[var(--pv-border)]">
+            {/* Table (Desktop) & Card List (Mobile) */}
+            <div className="rounded-xl border border-[var(--pv-border)] overflow-hidden">
               {historyLoading ? (
                 <div className="py-12 flex items-center justify-center">
                   <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#0ea5ad]/25 border-t-[#0ea5ad]" />
@@ -1122,6 +1124,105 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                     Chưa có lịch sử tạo nào phù hợp với bộ lọc.
                   </div>
                 ) : (
+                  <>
+                  <div className="md:hidden divide-y divide-[var(--pv-border)]">
+                    {pagedCreations.map((item) => {
+                      const isVideo = item.assetType === 'video';
+                      const isSelected = selectedCreationIds.includes(item.id);
+                      return (
+                        <div key={item.id} className="p-3 space-y-2.5 bg-[var(--pv-surface)]">
+                          <div className="flex items-start gap-2.5">
+                            <input
+                              type="checkbox"
+                              aria-label="Chọn mục"
+                              checked={isSelected}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedCreationIds((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]));
+                                } else {
+                                  setSelectedCreationIds((prev) => prev.filter((id) => id !== item.id));
+                                }
+                              }}
+                              className="w-4 h-4 mt-1 rounded accent-[#0ea5ad] cursor-pointer shrink-0"
+                            />
+                            <div
+                              className="flex items-start gap-2.5 flex-1 min-w-0 cursor-pointer"
+                              onClick={() => setDetailCreation(item)}
+                            >
+                              {item.url ? (
+                                <Preview10ResilientMedia
+                                  url={item.url}
+                                  isVideo={isVideo}
+                                  timestamp={item.timestamp}
+                                  alt="Asset"
+                                  muted
+                                  className="w-12 h-12 rounded-xl object-cover border border-[var(--pv-border)] shrink-0 bg-black"
+                                />
+                              ) : (
+                                <div className="w-12 h-12 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] flex items-center justify-center shrink-0 text-[var(--pv-muted)]">
+                                  <PvIcon name={isVideo ? 'video' : 'image'} previewId="preview10" size={16} />
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="text-xs font-bold text-[var(--pv-text)] line-clamp-1">
+                                  {item.prompt || item.toolName || 'Tác vụ AI'}
+                                </div>
+                                <div className="text-[11px] text-[var(--pv-muted)] pv-mono truncate">
+                                  {formatFriendlyModelName(item.engine)} · #{item.id.slice(0, 8)}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full font-bold border ${
+                                      item.status === 'completed'
+                                        ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/25'
+                                        : item.status === 'failed'
+                                          ? 'bg-rose-500/15 text-rose-500 border-rose-500/25'
+                                          : 'bg-amber-500/15 text-amber-600 border-amber-500/25'
+                                    }`}
+                                  >
+                                    {item.status === 'completed' ? 'Hoàn thành' : item.status === 'failed' ? 'Thất bại' : 'Đang chạy'}
+                                  </span>
+                                  <span className="pv-mono font-bold text-[var(--pv-text)]">-{Number(item.cost || 0)} VC</span>
+                                  <span className="pv-mono text-[var(--pv-muted)]">{formatShortDateTime(item.timestamp)}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-end gap-2 pl-6">
+                            <button
+                              type="button"
+                              onClick={() => setDetailCreation(item)}
+                              className="px-2.5 py-1 rounded-lg bg-[#e6f7f8] border border-[#0ea5ad]/35 text-[#076f77] text-[11px] font-bold cursor-pointer"
+                            >
+                              Xem chi tiết
+                            </button>
+                            {item.url && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void downloadAssetToBrowser(
+                                    item.url,
+                                    `audition-${item.id.slice(0, 6)}.${isVideo ? 'mp4' : 'png'}`
+                                  )
+                                }
+                                className="px-2.5 py-1 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[var(--pv-text)] text-[11px] font-bold cursor-pointer"
+                              >
+                                Tải xuống
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCreation(item)}
+                              className="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-500 text-[11px] font-bold cursor-pointer"
+                            >
+                              Xóa
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[740px]">
                     <thead>
                       <tr className="border-b border-[var(--pv-border)] bg-[var(--pv-panel)] text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)]">
@@ -1279,6 +1380,8 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                       })}
                     </tbody>
                   </table>
+                  </div>
+                  </>
                 )
               ) : pagedTransactions.length === 0 ? (
                 <div className="py-12 text-center text-xs text-[var(--pv-muted)]">
@@ -1522,7 +1625,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
               type="button"
               onClick={() => void handleRedeemCode()}
               disabled={isRedeeming || !giftcode.trim()}
-              className="h-11 px-6 rounded-xl bg-[#0ea5ad] hover:bg-[#06b6d4] text-[#04212a] text-xs font-extrabold transition cursor-pointer disabled:opacity-50 shrink-0"
+              className="tst-btn-teal h-11 px-6 text-xs font-extrabold transition cursor-pointer disabled:opacity-50 shrink-0"
             >
               {isRedeeming ? 'Đang kiểm tra...' : 'Nhận Vcoin ngay'}
             </button>
@@ -1580,7 +1683,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
               type="button"
               onClick={() => void handleUpdatePassword()}
               disabled={isUpdatingPassword}
-              className="h-10 px-6 rounded-xl bg-[#0ea5ad] hover:bg-[#06b6d4] text-[#04212a] text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
+              className="tst-btn-teal h-10 px-6 text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
             >
               {isUpdatingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
             </button>
@@ -1639,7 +1742,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
               type="button"
               onClick={() => void handleSaveProfile()}
               disabled={isSavingProfile}
-              className="h-10 px-6 rounded-xl bg-[#0ea5ad] hover:bg-[#06b6d4] text-[#04212a] text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
+              className="tst-btn-teal h-10 px-6 text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
             >
               {isSavingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}
             </button>

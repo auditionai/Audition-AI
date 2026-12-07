@@ -26,6 +26,7 @@ const DEFAULT_CHECKIN_STREAK_CONFIG = {
     { days: 30, rewardVcoin: 150 },
     { days: 60, rewardVcoin: 300 },
     { days: 90, rewardVcoin: 450 },
+    { days: 180, rewardVcoin: 900 },
   ],
 };
 

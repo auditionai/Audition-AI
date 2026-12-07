@@ -506,7 +506,7 @@ export const Preview10DailyCheckin: React.FC<Preview10DailyCheckinProps> = ({
                   <div className={`text-[10.5px] font-extrabold uppercase tracking-wider ${isLight ? 'text-[#475569]' : 'text-[#94a3b8]'}`}>
                     Mốc thưởng tích lũy
                   </div>
-                  <div className="grid grid-cols-5 gap-1.5">
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                     {streakStatus.config.milestones.map((m) => {
                       const unlocked =
                         streakStatus.streakDays >= m.days || streakStatus.claimedMilestones.includes(m.days);

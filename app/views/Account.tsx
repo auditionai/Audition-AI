@@ -46,6 +46,7 @@ const CHECKIN_MILESTONES = [
   { days: 30, label: '30 ngày', reward: '+150 Vcoin' },
   { days: 60, label: '60 ngày', reward: '+300 Vcoin' },
   { days: 90, label: '90 ngày', reward: '+450 Vcoin' },
+  { days: 180, label: '180 ngày', reward: '+900 Vcoin' },
 ];
 
 const PAGE_SIZE = 8;
@@ -60,6 +61,52 @@ const formatShortDateTime = (ts?: number | string | null) => {
   const mo = String(d.getMonth() + 1).padStart(2, '0');
   const yyyy = d.getFullYear();
   return `${hh}:${mm} ${dd}/${mo}/${yyyy}`;
+};
+
+const formatFriendlyTxTitle = (text: string) => {
+  const lower = text.trim().toLowerCase();
+  if (lower.includes('single 3d')) return 'Tạo ảnh đơn (1 nhân vật)';
+  if (lower.includes('couple')) return 'Tạo ảnh đôi (2 nhân vật)';
+  const groupMatch = lower.match(/group\s*(\d+)/);
+  if (groupMatch) return `Tạo ảnh nhóm (${groupMatch[1]} nhân vật)`;
+  if (lower.includes('remove_bg') || lower.includes('remove bg')) return 'Tách nền AI';
+  if (lower.includes('sharpen') || lower.includes('upscale')) return 'Làm nét & nâng cấp ảnh';
+  if (lower.includes('motion')) return 'Tạo video Motion Control';
+  if (lower.includes('video')) return 'Tạo Video AI';
+  if (lower.includes('edit')) return 'Chỉnh sửa ảnh AI';
+  if (lower.startsWith('refund:')) {
+    return `Hoàn Vcoin · ${text.slice(7).trim()}`;
+  }
+  return text;
+};
+
+const getTxBadgeMeta = (tx: { vcoinChange: number; type?: string }) => {
+  if (tx.vcoinChange < 0) {
+    return {
+      label: 'Trừ Vcoin',
+      arrow: '↗',
+      cls: 'bg-rose-500/15 text-rose-500 border border-rose-500/25',
+    };
+  }
+  if (tx.type === 'refund') {
+    return {
+      label: 'Hoàn Vcoin',
+      arrow: '↙',
+      cls: 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25',
+    };
+  }
+  if (tx.type === 'topup') {
+    return {
+      label: 'Nạp Vcoin',
+      arrow: '↙',
+      cls: 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25',
+    };
+  }
+  return {
+    label: 'Cộng Vcoin',
+    arrow: '↙',
+    cls: 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25',
+  };
 };
 
 export const Preview10Account: React.FC<Preview10AccountProps> = ({
@@ -833,7 +880,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
 
             <div className="relative pt-2">
               <div className="hidden sm:block absolute left-10 right-10 top-[26px] h-px bg-[var(--pv-border)]" />
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-3 relative">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3 relative">
                 {streakStatus.config.milestones.map((m) => {
                   const unlocked = streakStatus.streakDays >= m.days || streakStatus.claimedMilestones.includes(m.days);
                   return (
@@ -1388,170 +1435,261 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                   Chưa có giao dịch Vcoin nào.
                 </div>
               ) : (
-                <table className="w-full text-left border-collapse min-w-[700px]">
-                  <thead>
-                    <tr className="border-b border-[var(--pv-border)] bg-[var(--pv-panel)] text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)]">
-                      <th className="py-3 px-4">Loại giao dịch</th>
-                      <th className="py-3 px-3">Mô tả</th>
-                      <th className="py-3 px-3">Thời gian</th>
-                      <th className="py-3 px-3 text-right">Số lượng</th>
-                      <th className="py-3 px-4 text-right">Số dư</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--pv-border)] text-xs">
+                <>
+                  {/* Mobile Transaction Cards */}
+                  <div className="md:hidden space-y-3 p-3">
                     {pagedTransactions.map((tx) => {
                       const isPositive = tx.vcoinChange > 0;
                       const linkedJob = tx.referenceId ? creationById.get(tx.referenceId) : undefined;
-                      const badge =
-                        tx.vcoinChange < 0
-                          ? {
-                              label: 'Trừ Vcoin',
-                              arrow: '↗',
-                              cls: 'bg-rose-500/15 text-rose-500 border border-rose-500/25',
-                            }
-                          : tx.type === 'refund'
-                            ? {
-                                label: 'Hoàn Vcoin',
-                                arrow: '↙',
-                                cls: 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25',
-                              }
-                            : tx.type === 'topup'
-                              ? {
-                                  label: 'Nạp Vcoin',
-                                  arrow: '↙',
-                                  cls: 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25',
-                                }
-                              : {
-                                  label: 'Cộng Vcoin',
-                                  arrow: '↙',
-                                  cls: 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25',
-                                };
-
+                      const badge = getTxBadgeMeta(tx);
                       const rawDesc = (tx.description || 'Giao dịch Vcoin')
                         .replace(/Náº¡p Vcoin/g, 'Nạp Vcoin')
                         .replace(/Giao dá»‹ch há»‡ thá»‘ng/g, 'Giao dịch hệ thống');
-
-                      const formatFriendlyTxTitle = (text: string) => {
-                        const lower = text.trim().toLowerCase();
-                        if (lower.includes('single 3d')) return 'Tạo ảnh đơn (1 nhân vật)';
-                        if (lower.includes('couple')) return 'Tạo ảnh đôi (2 nhân vật)';
-                        const groupMatch = lower.match(/group\s*(\d+)/);
-                        if (groupMatch) return `Tạo ảnh nhóm (${groupMatch[1]} nhân vật)`;
-                        if (lower.includes('remove_bg') || lower.includes('remove bg')) return 'Tách nền AI';
-                        if (lower.includes('sharpen') || lower.includes('upscale')) return 'Làm nét & nâng cấp ảnh';
-                        if (lower.includes('motion')) return 'Tạo video Motion Control';
-                        if (lower.includes('video')) return 'Tạo Video AI';
-                        if (lower.includes('edit')) return 'Chỉnh sửa ảnh AI';
-                        if (lower.startsWith('refund:')) {
-                          return `Hoàn Vcoin · ${text.slice(7).trim()}`;
-                        }
-                        return text;
-                      };
-
                       const friendlyTitle = formatFriendlyTxTitle(
                         linkedJob?.toolName ? String(linkedJob.toolName) : rawDesc,
                       );
                       const jobPromptPreview = String(linkedJob?.userPrompt || linkedJob?.prompt || '').trim();
                       const hasThumb = Boolean(linkedJob?.url && linkedJob?.assetType !== 'video');
+                      const refCode = (linkedJob?.id || tx.referenceId || tx.id).slice(0, 8);
 
                       return (
-                        <tr key={tx.id} className="hover:bg-[var(--pv-panel)]/60 transition">
-                          <td className="py-3.5 px-4 whitespace-nowrap align-top">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${badge.cls}`}
-                            >
-                              <span>{badge.arrow}</span>
-                              <span>{badge.label}</span>
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-3">
-                            <div className="flex items-start gap-3">
-                              {hasThumb && (
-                                <button
-                                  type="button"
-                                  onClick={() => linkedJob && setDetailCreation(linkedJob)}
-                                  className="w-11 h-11 rounded-xl overflow-hidden border border-[var(--pv-border)] bg-[var(--pv-panel)] shrink-0 cursor-pointer hover:border-[#0ea5ad] transition"
-                                  title="Xem ảnh kết quả"
+                        <div
+                          key={`m-tx-${tx.id}`}
+                          className="rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-surface)] p-3.5 space-y-2.5 shadow-sm"
+                        >
+                          {/* Header row: badge + status vs Vcoin delta */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badge.cls}`}
+                              >
+                                <span>{badge.arrow}</span>
+                                <span>{badge.label}</span>
+                              </span>
+                              {linkedJob && (
+                                <span
+                                  className={`px-2 py-0.5 rounded-full border text-[10.5px] font-semibold ${
+                                    linkedJob.status === 'failed'
+                                      ? 'bg-rose-500/10 border-rose-500/25 text-rose-500'
+                                      : linkedJob.status === 'completed'
+                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600'
+                                        : 'bg-amber-500/10 border-amber-500/25 text-amber-600'
+                                  }`}
                                 >
-                                  <img
-                                    src={linkedJob!.url}
-                                    alt={friendlyTitle}
-                                    className="w-full h-full object-cover"
-                                  />
-                                </button>
+                                  {linkedJob.status === 'failed'
+                                    ? '✕ Thất bại'
+                                    : linkedJob.status === 'completed'
+                                      ? '✓ Hoàn thành'
+                                      : '• Đang xử lý'}
+                                </span>
                               )}
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <div className="font-bold text-[13px] text-[var(--pv-text)] leading-snug">
-                                  {friendlyTitle}
-                                </div>
-                                {jobPromptPreview && (
-                                  <p className="text-[11.5px] text-[var(--pv-muted)] truncate max-w-[380px]">
-                                    “{jobPromptPreview}”
-                                  </p>
+                            </div>
+                            <span
+                              className={`pv-mono text-sm font-extrabold shrink-0 ${
+                                isPositive ? 'text-emerald-500' : 'text-rose-500'
+                              }`}
+                            >
+                              {isPositive ? `+${Math.abs(tx.vcoinChange)}` : `-${Math.abs(tx.vcoinChange)}`} VC
+                            </span>
+                          </div>
+
+                          {/* Body row: optional thumb + title + prompt + tags */}
+                          <div className="flex items-start gap-3">
+                            {hasThumb && (
+                              <button
+                                type="button"
+                                onClick={() => linkedJob && setDetailCreation(linkedJob)}
+                                className="w-12 h-12 rounded-xl overflow-hidden border border-[var(--pv-border)] bg-[var(--pv-panel)] shrink-0 cursor-pointer hover:border-[#0ea5ad] transition"
+                                title="Xem ảnh kết quả"
+                              >
+                                <img
+                                  src={linkedJob!.url}
+                                  alt={friendlyTitle}
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                            )}
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="font-bold text-[13px] text-[var(--pv-text)] leading-snug break-words">
+                                {friendlyTitle}
+                              </div>
+                              {jobPromptPreview && (
+                                <p className="text-[11.5px] text-[var(--pv-muted)] line-clamp-2 break-words">
+                                  “{jobPromptPreview}”
+                                </p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10.5px]">
+                                {linkedJob?.engine && (
+                                  <span className="px-2 py-0.5 rounded-md bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[var(--pv-text)] font-semibold">
+                                    {formatFriendlyModelName(linkedJob.engine)}
+                                  </span>
                                 )}
-                                {(linkedJob || tx.referenceId) && (
-                                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
-                                    {linkedJob?.engine && (
-                                      <span className="px-2 py-0.5 rounded-md bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[var(--pv-text)] font-semibold">
-                                        {formatFriendlyModelName(linkedJob.engine)}
-                                      </span>
-                                    )}
-                                    <span className="px-2 py-0.5 rounded-md bg-[var(--pv-panel)]/60 border border-[var(--pv-border)]/70 pv-mono text-[10.5px] text-[var(--pv-muted)]">
-                                      #{(linkedJob?.id || tx.referenceId || tx.id).slice(0, 8)}
-                                    </span>
-                                    {linkedJob && (
-                                      <span
-                                        className={`px-2 py-0.5 rounded-md border font-semibold ${
-                                          linkedJob.status === 'failed'
-                                            ? 'bg-rose-500/10 border-rose-500/25 text-rose-500'
-                                            : linkedJob.status === 'completed'
-                                              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600'
-                                              : 'bg-amber-500/10 border-amber-500/25 text-amber-600'
-                                        }`}
-                                      >
-                                        {linkedJob.status === 'failed'
-                                          ? '✕ Thất bại'
-                                          : linkedJob.status === 'completed'
-                                            ? '✓ Hoàn thành'
-                                            : '• Đang xử lý'}
-                                      </span>
-                                    )}
-                                    {linkedJob && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setDetailCreation(linkedJob)}
-                                        className="px-2 py-0.5 rounded-md bg-[#0ea5ad]/10 border border-[#0ea5ad]/30 text-[#076f77] hover:bg-[#0ea5ad]/20 inline-flex items-center gap-1 font-semibold cursor-pointer transition"
-                                      >
-                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                          <circle cx="12" cy="12" r="3" />
-                                        </svg>
-                                        <span>Xem chi tiết</span>
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
+                                <span className="px-2 py-0.5 rounded-md bg-[var(--pv-panel)]/70 border border-[var(--pv-border)]/70 pv-mono text-[var(--pv-muted)]">
+                                  #{refCode}
+                                </span>
                               </div>
                             </div>
-                          </td>
-                          <td className="py-3.5 px-3 pv-mono text-[11px] text-[var(--pv-muted)] whitespace-nowrap">
-                            {formatShortDateTime(tx.createdAt)}
-                          </td>
-                          <td
-                            className={`py-3.5 px-3 pv-mono font-extrabold text-right whitespace-nowrap ${
-                              isPositive ? 'text-emerald-500' : 'text-rose-500'
-                            }`}
-                          >
-                            {isPositive ? `+${Math.abs(tx.vcoinChange)}` : `-${Math.abs(tx.vcoinChange)}`}
-                          </td>
-                          <td className="py-3.5 px-4 pv-mono font-bold text-right text-[var(--pv-text)] whitespace-nowrap">
-                            {Number(tx.computedBalanceAfter ?? 0).toLocaleString('vi-VN')}
-                          </td>
-                        </tr>
+                          </div>
+
+                          {/* Footer row: timestamp + balance after + detail button */}
+                          <div className="pt-2 border-t border-[var(--pv-border)]/70 flex items-center justify-between gap-2 text-[11px]">
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[var(--pv-muted)]">
+                              <span className="pv-mono">{formatShortDateTime(tx.createdAt)}</span>
+                              <span className="text-[var(--pv-border)]">•</span>
+                              <span>
+                                Số dư:{' '}
+                                <strong className="pv-mono text-[var(--pv-text)]">
+                                  {Number(tx.computedBalanceAfter ?? 0).toLocaleString('vi-VN')} VC
+                                </strong>
+                              </span>
+                            </div>
+                            {linkedJob && (
+                              <button
+                                type="button"
+                                onClick={() => setDetailCreation(linkedJob)}
+                                className="px-2.5 py-1 rounded-lg bg-[#0ea5ad]/12 border border-[#0ea5ad]/30 text-[#076f77] hover:bg-[#0ea5ad]/20 inline-flex items-center gap-1 font-bold shrink-0 cursor-pointer transition"
+                              >
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                  <circle cx="12" cy="12" r="3" />
+                                </svg>
+                                <span>Chi tiết</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </div>
+
+                  {/* Desktop Transaction Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse min-w-[700px]">
+                    <thead>
+                      <tr className="border-b border-[var(--pv-border)] bg-[var(--pv-panel)] text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)]">
+                        <th className="py-3 px-4">Loại giao dịch</th>
+                        <th className="py-3 px-3">Mô tả</th>
+                        <th className="py-3 px-3">Thời gian</th>
+                        <th className="py-3 px-3 text-right">Số lượng</th>
+                        <th className="py-3 px-4 text-right">Số dư</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--pv-border)] text-xs">
+                      {pagedTransactions.map((tx) => {
+                        const isPositive = tx.vcoinChange > 0;
+                        const linkedJob = tx.referenceId ? creationById.get(tx.referenceId) : undefined;
+                        const badge = getTxBadgeMeta(tx);
+
+                        const rawDesc = (tx.description || 'Giao dịch Vcoin')
+                          .replace(/Náº¡p Vcoin/g, 'Nạp Vcoin')
+                          .replace(/Giao dá»‹ch há»‡ thá»‘ng/g, 'Giao dịch hệ thống');
+
+                        const friendlyTitle = formatFriendlyTxTitle(
+                          linkedJob?.toolName ? String(linkedJob.toolName) : rawDesc,
+                        );
+                        const jobPromptPreview = String(linkedJob?.userPrompt || linkedJob?.prompt || '').trim();
+                        const hasThumb = Boolean(linkedJob?.url && linkedJob?.assetType !== 'video');
+
+                        return (
+                          <tr key={tx.id} className="hover:bg-[var(--pv-panel)]/60 transition">
+                            <td className="py-3.5 px-4 whitespace-nowrap align-top">
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${badge.cls}`}
+                              >
+                                <span>{badge.arrow}</span>
+                                <span>{badge.label}</span>
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-3">
+                              <div className="flex items-start gap-3">
+                                {hasThumb && (
+                                  <button
+                                    type="button"
+                                    onClick={() => linkedJob && setDetailCreation(linkedJob)}
+                                    className="w-11 h-11 rounded-xl overflow-hidden border border-[var(--pv-border)] bg-[var(--pv-panel)] shrink-0 cursor-pointer hover:border-[#0ea5ad] transition"
+                                    title="Xem ảnh kết quả"
+                                  >
+                                    <img
+                                      src={linkedJob!.url}
+                                      alt={friendlyTitle}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </button>
+                                )}
+                                <div className="min-w-0 flex-1 space-y-1">
+                                  <div className="font-bold text-[13px] text-[var(--pv-text)] leading-snug">
+                                    {friendlyTitle}
+                                  </div>
+                                  {jobPromptPreview && (
+                                    <p className="text-[11.5px] text-[var(--pv-muted)] truncate max-w-[380px]">
+                                      “{jobPromptPreview}”
+                                    </p>
+                                  )}
+                                  {(linkedJob || tx.referenceId) && (
+                                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px]">
+                                      {linkedJob?.engine && (
+                                        <span className="px-2 py-0.5 rounded-md bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[var(--pv-text)] font-semibold">
+                                          {formatFriendlyModelName(linkedJob.engine)}
+                                        </span>
+                                      )}
+                                      <span className="px-2 py-0.5 rounded-md bg-[var(--pv-panel)]/60 border border-[var(--pv-border)]/70 pv-mono text-[10.5px] text-[var(--pv-muted)]">
+                                        #{(linkedJob?.id || tx.referenceId || tx.id).slice(0, 8)}
+                                      </span>
+                                      {linkedJob && (
+                                        <span
+                                          className={`px-2 py-0.5 rounded-md border font-semibold ${
+                                            linkedJob.status === 'failed'
+                                              ? 'bg-rose-500/10 border-rose-500/25 text-rose-500'
+                                              : linkedJob.status === 'completed'
+                                                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600'
+                                                : 'bg-amber-500/10 border-amber-500/25 text-amber-600'
+                                          }`}
+                                        >
+                                          {linkedJob.status === 'failed'
+                                            ? '✕ Thất bại'
+                                            : linkedJob.status === 'completed'
+                                              ? '✓ Hoàn thành'
+                                              : '• Đang xử lý'}
+                                        </span>
+                                      )}
+                                      {linkedJob && (
+                                        <button
+                                          type="button"
+                                          onClick={() => setDetailCreation(linkedJob)}
+                                          className="px-2 py-0.5 rounded-md bg-[#0ea5ad]/10 border border-[#0ea5ad]/30 text-[#076f77] hover:bg-[#0ea5ad]/20 inline-flex items-center gap-1 font-semibold cursor-pointer transition"
+                                        >
+                                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                            <circle cx="12" cy="12" r="3" />
+                                          </svg>
+                                          <span>Xem chi tiết</span>
+                                        </button>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-3 pv-mono text-[11px] text-[var(--pv-muted)] whitespace-nowrap">
+                              {formatShortDateTime(tx.createdAt)}
+                            </td>
+                            <td
+                              className={`py-3.5 px-3 pv-mono font-extrabold text-right whitespace-nowrap ${
+                                isPositive ? 'text-emerald-500' : 'text-rose-500'
+                              }`}
+                            >
+                              {isPositive ? `+${Math.abs(tx.vcoinChange)}` : `-${Math.abs(tx.vcoinChange)}`}
+                            </td>
+                            <td className="py-3.5 px-4 pv-mono font-bold text-right text-[var(--pv-text)] whitespace-nowrap">
+                              {Number(tx.computedBalanceAfter ?? 0).toLocaleString('vi-VN')}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  </div>
+                </>
               )}
             </div>
 

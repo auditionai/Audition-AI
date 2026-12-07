@@ -961,7 +961,7 @@ export const SystemPanel: React.FC = () => {
           <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--pv-muted)]">
             Các mốc thưởng tích lũy (Ngày liên tiếp → Vcoin thưởng)
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
             {checkinCfg.milestones.map((m, idx) => (
               <div
                 key={idx}

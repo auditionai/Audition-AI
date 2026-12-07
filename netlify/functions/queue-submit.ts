@@ -994,7 +994,7 @@ export const handler: Handler = async (event) => {
     // The deployed queue RPC predates GPTi2 and coerces every non-Gommo job
     // to TST. Use the server-side direct path until the database migration is
     // installed, otherwise a valid GPTi2 job is dispatched to the wrong API.
-    if (targetProvider === 'gpti2') {
+    if (targetProvider === 'gpti2' || targetProvider === 'maxh3') {
       row = await enqueueDirectly(user.id, normalizedBody);
     } else {
       const rpcResult = await admin.rpc('server_enqueue_generated_job', {

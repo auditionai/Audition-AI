@@ -688,6 +688,12 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                   icon: 'coins' as const,
                   action: () => onNavigate('topup'),
                 },
+                {
+                  id: 'settings',
+                  label: 'Hồ sơ người dùng',
+                  icon: 'user' as const,
+                  action: () => onNavigate('settings'),
+                },
               ].map((item) => (
                 <button
                   key={item.id}

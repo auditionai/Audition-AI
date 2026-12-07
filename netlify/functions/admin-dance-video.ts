@@ -11,7 +11,7 @@ export const handler: Handler = async (event) => {
     const admin = getServiceRoleClient();
     if (event.httpMethod === 'GET') {
       const [templates, jobs] = await Promise.all([
-        admin.from('dance_video_templates').select('*').order('display_order').order('created_at', { ascending: false }),
+        admin.from('dance_video_templates').select('*').order('created_at', { ascending: false }),
         admin.from('dance_video_jobs').select('*, dance_video_templates(id,title,preview_video_url,price_vcoin,category,description,required_image_count), users(display_name,email)').order('created_at', { ascending: false }).limit(300),
       ]);
       if (templates.error) throw templates.error;

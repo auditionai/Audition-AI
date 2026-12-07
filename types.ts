@@ -16,6 +16,8 @@ export interface DanceVideoTemplate {
   required_image_count: number;
   is_active: boolean;
   display_order: number;
+  created_at?: string;
+  updated_at?: string;
 }
 export interface DanceVideoJob {
   id: string;

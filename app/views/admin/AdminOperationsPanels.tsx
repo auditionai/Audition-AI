@@ -2178,13 +2178,33 @@ export const DanceVideoPanel: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-            {templates.map((t) => (
+            {templates.map((t) => {
+              const createdMs = t.created_at ? new Date(t.created_at).getTime() : 0;
+              const isNew = Boolean(createdMs && Date.now() - createdMs <= 7 * 24 * 60 * 60 * 1000);
+              return (
               <div key={t.id} className="tst-card rounded-2xl p-3.5 flex flex-col justify-between gap-3">
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 rounded bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold uppercase">
-                      {t.category || 'Dance AI'}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-[10px] font-extrabold uppercase">
+                        {t.category || 'Dance AI'}
+                      </span>
+                      {isNew ? (
+                        <span
+                          style={{ color: '#ffffff' }}
+                          className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#10b981] to-[#06b6d4] text-[9.5px] font-extrabold tracking-wide shadow-sm"
+                        >
+                          ✨ NEW
+                        </span>
+                      ) : (
+                        <span
+                          style={{ color: '#ffffff' }}
+                          className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#f97316] to-[#ef4444] text-[9.5px] font-extrabold tracking-wide shadow-sm"
+                        >
+                          🔥 HOT
+                        </span>
+                      )}
+                    </div>
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
                         t.is_active !== false
@@ -2262,7 +2282,8 @@ export const DanceVideoPanel: React.FC = () => {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

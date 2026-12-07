@@ -567,6 +567,8 @@ export const Preview10DanceOrders: React.FC = () => {
                   const active = selected?.id === tpl.id;
                   const price = getTemplatePriceVcoin(tpl);
                   const reqCount = Math.max(1, Number(tpl.required_image_count || 1));
+                  const createdMs = tpl.created_at ? new Date(tpl.created_at).getTime() : 0;
+                  const isNew = Boolean(createdMs && Date.now() - createdMs <= 7 * 24 * 60 * 60 * 1000);
                   return (
                     <div
                       key={tpl.id}
@@ -591,9 +593,26 @@ export const Preview10DanceOrders: React.FC = () => {
                           className="w-full h-36 sm:h-40 object-cover bg-black"
                         />
                         <div className="pointer-events-none absolute top-2 left-2 right-2 flex items-center justify-between gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-[#e0f2fe] border border-[#7dd3fc] text-[#0369a1] text-[10px] font-extrabold shadow-sm">
-                            {tpl.category || 'Dance AI'}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#e0f2fe] border border-[#7dd3fc] text-[#0369a1] text-[10px] font-extrabold shadow-sm">
+                              {tpl.category || 'Dance AI'}
+                            </span>
+                            {isNew ? (
+                              <span
+                                style={{ color: '#ffffff' }}
+                                className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#10b981] to-[#06b6d4] text-[10px] font-extrabold tracking-wide shadow-sm"
+                              >
+                                ✨ NEW
+                              </span>
+                            ) : (
+                              <span
+                                style={{ color: '#ffffff' }}
+                                className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#f97316] to-[#ef4444] text-[10px] font-extrabold tracking-wide shadow-sm"
+                              >
+                                🔥 HOT
+                              </span>
+                            )}
+                          </div>
                           {active && (
                             <span className="tst-btn-cyan px-2.5 py-0.5 text-[10px] font-extrabold shadow">
                               ✓ Đang chọn

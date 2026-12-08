@@ -184,7 +184,6 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                 { key: 'prompt', label: 'Thư viện Prompt', shortLabel: 'Prompt', icon: 'book' as const, active: currentView === 'prompt_library', onClick: () => onNavigate('prompt_library') },
               ],
               [
-                { key: 'free_vcoin', label: 'Nhận Vcoin Free', shortLabel: 'Free VC', icon: 'gift' as const, active: currentView === 'free_vcoin', onClick: () => onNavigate('free_vcoin') },
                 { key: 'topup', label: 'Bảng giá & Nạp', shortLabel: 'Bảng giá', icon: 'coins' as const, active: currentView === 'topup', onClick: () => onNavigate('topup') },
                 { key: 'settings', label: 'Hồ sơ & Cài đặt', shortLabel: 'Hồ sơ', icon: 'user' as const, active: currentView === 'settings', onClick: () => onNavigate('settings') },
                 { key: 'guide', label: 'Hướng dẫn', shortLabel: 'Hướng dẫn', icon: 'guide' as const, active: currentView === 'guide', onClick: () => onNavigate('guide') },
@@ -315,25 +314,6 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
               <span>Free Vcoin</span>
             </button>
 
-            {/* Nạp Vcoin */}
-            <button
-              type="button"
-              data-tour-id="desktop.layout.topup"
-              onClick={() => onNavigate('topup')}
-              className={`h-[36px] px-3.5 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
-                resolvedThemeMode === 'light'
-                  ? 'bg-gradient-to-r from-[#fbbf24] to-[#f59e0b] text-[#1a1206] border border-[#d97706]/30 shadow-[0_6px_16px_-6px_rgba(245,158,11,0.65)] hover:shadow-[0_8px_20px_-6px_rgba(245,158,11,0.75)]'
-                  : 'bg-[#fbbf24]/15 hover:bg-[#fbbf24]/25 text-[#fcd34d] border border-[#fbbf24]/35 shadow-[0_0_18px_-6px_rgba(251,191,36,0.45)]'
-              }`}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M6 3h12l4 6-10 13L2 9z" />
-                <path d="M11 3 8 9l4 13 4-13-3-6" />
-                <path d="M2 9h20" />
-              </svg>
-              <span>Nạp Vcoin</span>
-            </button>
-
             {/* Điểm danh */}
             <button
               type="button"
@@ -408,6 +388,25 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                 </svg>
               </button>
             </div>
+
+            {/* Nạp Vcoin */}
+            <button
+              type="button"
+              data-tour-id="desktop.layout.topup"
+              onClick={() => onNavigate('topup')}
+              className={`h-[36px] px-3.5 rounded-xl text-[13px] font-bold inline-flex items-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
+                resolvedThemeMode === 'light'
+                  ? 'bg-gradient-to-r from-[#fbbf24] to-[#f59e0b] text-[#1a1206] border border-[#d97706]/30 shadow-[0_6px_16px_-6px_rgba(245,158,11,0.65)] hover:shadow-[0_8px_20px_-6px_rgba(245,158,11,0.75)]'
+                  : 'bg-[#fbbf24]/15 hover:bg-[#fbbf24]/25 text-[#fcd34d] border border-[#fbbf24]/35 shadow-[0_0_18px_-6px_rgba(251,191,36,0.45)]'
+              }`}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 3h12l4 6-10 13L2 9z" />
+                <path d="M11 3 8 9l4 13 4-13-3-6" />
+                <path d="M2 9h20" />
+              </svg>
+              <span>Nạp Vcoin</span>
+            </button>
 
             {isAuthenticated ? (
               <div className="relative flex items-center gap-2">

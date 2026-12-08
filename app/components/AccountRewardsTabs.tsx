@@ -678,64 +678,94 @@ export const AccountReferralTab: React.FC<ReferralTabProps> = ({
             <div className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)]">
               Link giới thiệu của bạn
             </div>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <div className="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] flex items-center text-xs pv-mono text-[var(--pv-text)] truncate">
+            <div className="flex items-center gap-2 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] p-1.5 pl-3">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--pv-muted)] shrink-0">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              <span className="flex-1 min-w-0 text-xs pv-mono text-[var(--pv-text)] truncate">
                 {referralUrl}
-              </div>
+              </span>
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className="tst-btn-cyan h-11 px-5 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                title="Sao chép link giới thiệu"
+                aria-label="Sao chép link giới thiệu"
+                className="tst-btn-cyan h-9 px-3 sm:px-4 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
               >
-                <span>Copy link</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                <span className="hidden sm:inline">Copy</span>
               </button>
             </div>
+            <p className="text-[11px] text-[var(--pv-muted)]">
+              Chia sẻ link — hoa hồng cộng <strong className="text-[var(--pv-text)]">tự động</strong> mỗi khi bạn bè thanh toán.
+            </p>
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <span className="text-[11px] text-[var(--pv-muted)]">Chia sẻ ngay:</span>
               <button
                 type="button"
                 onClick={() => void handleNativeShare()}
-                className="tst-btn-teal px-3 py-1.5 text-xs font-bold cursor-pointer"
+                className="tst-btn-cyan px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                Chia sẻ
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+                  <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
+                </svg>
+                <span>Chia sẻ</span>
               </button>
               <a
                 href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralUrl)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[#0891b2] text-xs font-bold text-[var(--pv-text)] transition"
+                className="px-3 py-1.5 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[#0891b2] text-xs font-bold text-[var(--pv-text)] inline-flex items-center gap-1.5 transition"
               >
-                Facebook
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z" />
+                </svg>
+                <span>Facebook</span>
               </a>
               <a
                 href={`https://t.me/share/url?url=${encodeURIComponent(referralUrl)}&text=${encodeURIComponent('Tham gia Audition AI tạo ảnh & video AI 3D!')}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[#0891b2] text-xs font-bold text-[var(--pv-text)] transition"
+                className="px-3 py-1.5 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[#0891b2] text-xs font-bold text-[var(--pv-text)] inline-flex items-center gap-1.5 transition"
               >
-                Telegram
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m22 2-7 20-4-9-9-4Z" />
+                  <path d="M22 2 11 13" />
+                </svg>
+                <span>Telegram</span>
               </a>
               <a
                 href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(referralUrl)}&text=${encodeURIComponent('Tham gia Audition AI tạo ảnh & video AI 3D!')}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 py-1.5 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[#0891b2] text-xs font-bold text-[var(--pv-text)] transition"
+                className="px-3 py-1.5 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[#0891b2] text-xs font-bold text-[var(--pv-text)] inline-flex items-center gap-1.5 transition"
               >
-                X
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+                <span>X</span>
               </a>
             </div>
           </div>
         </div>
 
         {/* 3 Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
           <div className="rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-4 space-y-1">
             <div className="text-xs font-semibold text-[var(--pv-muted)]">Bạn bè đã mời</div>
             <div className="text-2xl font-extrabold pv-mono text-[var(--pv-text)]">
               {stats?.totalReferredCount ?? 0}
             </div>
             <div className="text-[11px] text-[var(--pv-muted)]">
-              đăng ký qua link ({stats?.paidReferredCount ?? 0} người đã nạp)
+              đăng ký qua link ({stats?.paidReferredCount ?? 0} đã nạp)
             </div>
           </div>
 
@@ -747,7 +777,7 @@ export const AccountReferralTab: React.FC<ReferralTabProps> = ({
             <div className="text-[11px] text-[var(--pv-muted)]">đã cộng vào số dư</div>
           </div>
 
-          <div className="rounded-2xl border border-[#0ea5ad]/40 bg-[var(--pv-accent-soft)]/40 p-4 space-y-2">
+          <div className="col-span-2 sm:col-span-1 rounded-2xl border border-[#0ea5ad]/40 bg-[var(--pv-accent-soft)]/40 p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#0891b2]">Thưởng tháng này</span>
               <span className="text-[10.5px] font-bold pv-mono text-[var(--pv-muted)]">

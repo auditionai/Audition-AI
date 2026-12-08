@@ -56,6 +56,9 @@ const Preview10About = lazy(() =>
 const Preview10Account = lazy(() =>
   import('../../app/views/Account').then((m) => ({ default: m.Preview10Account }))
 );
+const Preview10FreeVcoin = lazy(() =>
+  import('../../app/views/FreeVcoin').then((m) => ({ default: m.Preview10FreeVcoin }))
+);
 const Admin = lazy(() => import('../../views/Admin').then((m) => ({ default: m.Admin })));
 const Gallery = lazy(() => import('../../views/Gallery').then((m) => ({ default: m.Gallery })));
 const Settings = lazy(() => import('../../views/Settings').then((m) => ({ default: m.Settings })));
@@ -259,6 +262,8 @@ export const PreviewInstance: React.FC<PreviewInstanceProps> = ({
         return <Preview10DanceOrders />;
       case 'topup':
         return <Preview10TopUp onNavigate={app.handleNavigate} />;
+      case 'free_vcoin':
+        return <Preview10FreeVcoin onNavigate={app.handleNavigate} onOpenCheckin={() => app.setShowCheckin(true)} />;
       case 'payment_gateway':
         return app.pendingTransaction ? (
           <ManualPaymentGateway

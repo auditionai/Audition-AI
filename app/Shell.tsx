@@ -116,7 +116,9 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
   const activeNavTitle =
     selectedFeature && currentView === 'tool_workspace'
       ? selectedFeature.name.vi
-      : [...PRIMARY_NAV, ...SECONDARY_NAV].find((n) => n.id === currentView)?.label || 'Trang Chủ';
+      : currentView === 'free_vcoin'
+        ? 'Nhận Vcoin Miễn Phí'
+        : [...PRIMARY_NAV, ...SECONDARY_NAV].find((n) => n.id === currentView)?.label || 'Trang Chủ';
 
   return (
     <div
@@ -182,6 +184,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                 { key: 'prompt', label: 'Thư viện Prompt', shortLabel: 'Prompt', icon: 'book' as const, active: currentView === 'prompt_library', onClick: () => onNavigate('prompt_library') },
               ],
               [
+                { key: 'free_vcoin', label: 'Nhận Vcoin Free', shortLabel: 'Free VC', icon: 'gift' as const, active: currentView === 'free_vcoin', onClick: () => onNavigate('free_vcoin') },
                 { key: 'topup', label: 'Bảng giá & Nạp', shortLabel: 'Bảng giá', icon: 'coins' as const, active: currentView === 'topup', onClick: () => onNavigate('topup') },
                 { key: 'settings', label: 'Hồ sơ & Cài đặt', shortLabel: 'Hồ sơ', icon: 'user' as const, active: currentView === 'settings', onClick: () => onNavigate('settings') },
                 { key: 'guide', label: 'Hướng dẫn', shortLabel: 'Hướng dẫn', icon: 'guide' as const, active: currentView === 'guide', onClick: () => onNavigate('guide') },
@@ -295,6 +298,23 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            {/* Nhận Vcoin Miễn Phí */}
+            <button
+              type="button"
+              onClick={() => onNavigate('free_vcoin')}
+              title="Khám phá 4 cách nhận Vcoin miễn phí"
+              className={`h-[36px] px-3 rounded-xl text-[12.5px] font-extrabold inline-flex items-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer ${
+                currentView === 'free_vcoin'
+                  ? 'tst-btn-teal'
+                  : resolvedThemeMode === 'light'
+                    ? 'bg-emerald-50 hover:bg-emerald-100 border border-emerald-500/35 text-emerald-700 shadow-sm'
+                    : 'bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300'
+              }`}
+            >
+              <PvIcon name="gift" previewId="preview10" size={14} />
+              <span>Free Vcoin</span>
+            </button>
+
             {/* Nạp Vcoin */}
             <button
               type="button"
@@ -496,6 +516,20 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
           <div data-tour-id="mobile.layout.vcoin" className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
+              onClick={() => onNavigate('free_vcoin')}
+              className={`h-8 px-2 rounded-full border inline-flex items-center gap-1 text-[11px] font-extrabold transition-colors ${
+                resolvedThemeMode === 'light'
+                  ? 'bg-emerald-50 border-emerald-400/50 text-emerald-700 shadow-sm'
+                  : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+              }`}
+              aria-label="Nhận Vcoin miễn phí"
+              title="Nhận Vcoin miễn phí"
+            >
+              <PvIcon name="gift" previewId="preview10" size={13} />
+              <span className="hidden xs:inline">Free</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowCheckin(true)}
               className={`relative h-8 px-2.5 rounded-full border inline-flex items-center gap-1.5 text-[11.5px] font-bold transition-colors ${
                 resolvedThemeMode === 'light'
@@ -681,6 +715,12 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                   label: 'Thư viện Prompt',
                   icon: 'book' as const,
                   action: () => onNavigate('prompt_library'),
+                },
+                {
+                  id: 'free_vcoin',
+                  label: 'Nhận Vcoin Miễn Phí',
+                  icon: 'gift' as const,
+                  action: () => onNavigate('free_vcoin'),
                 },
                 {
                   id: 'topup',

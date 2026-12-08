@@ -59,6 +59,9 @@ export const parsePreviewLocation = (previewId: PreviewId): PreviewRouteState =>
   if (subPath === '/dat-lam-video-ai') {
     return { previewId, page: 'dance_orders', toolId: null, pathname, search };
   }
+  if (subPath === '/nhan-vcoin-mien-phi') {
+    return { previewId, page: 'free_vcoin', toolId: null, pathname, search };
+  }
   if (subPath === '/prompt-library') {
     return { previewId, page: 'prompt_library', toolId: null, pathname, search };
   }
@@ -160,6 +163,7 @@ export const mapViewIdToPreviewPage = (view: ViewId): PreviewPageKey => {
     case 'support': return 'support';
     case 'settings': return 'profile';
     case 'topup': return 'topup';
+    case 'free_vcoin': return 'free_vcoin';
     case 'payment_gateway': return 'payment_gateway';
     case 'tool_workspace': return 'image';
     default: return 'home';

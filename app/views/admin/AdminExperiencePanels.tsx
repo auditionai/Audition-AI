@@ -38,6 +38,18 @@ import {
   uploadFileToR2,
 } from '../../../services/storageService';
 import { supabase } from '../../../services/supabaseClient';
+import {
+  DEFAULT_REFERRAL_CONFIG,
+  DEFAULT_TOPUP_MILESTONES_CONFIG,
+  type ReferralConfig,
+  type TopupMilestonesConfig,
+} from '../../../shared/rewardsConfig';
+import {
+  getAdminReferralConfig,
+  getAdminTopupMilestonesConfig,
+  saveAdminReferralConfig,
+  saveAdminTopupMilestonesConfig,
+} from '../../../services/rewardsService';
 import { useNotification } from '../../../components/NotificationSystem';
 import type { GeneratedImage, StylePreset } from '../../../types';
 
@@ -683,13 +695,17 @@ export const SystemPanel: React.FC = () => {
   const [paymentGateway, setPaymentGateway] = useState<any>({ isActive: true, bankName: '', accountNumber: '' });
   const [checkinCfg, setCheckinCfg] = useState<CheckinStreakConfig>(DEFAULT_CHECKIN_STREAK_CONFIG);
   const [savingCheckinCfg, setSavingCheckinCfg] = useState(false);
+  const [topupMilestonesCfg, setTopupMilestonesCfg] = useState<TopupMilestonesConfig>(DEFAULT_TOPUP_MILESTONES_CONFIG);
+  const [savingTopupMilestonesCfg, setSavingTopupMilestonesCfg] = useState(false);
+  const [referralCfg, setReferralCfg] = useState<ReferralConfig>(DEFAULT_REFERRAL_CONFIG);
+  const [savingReferralCfg, setSavingReferralCfg] = useState(false);
   const [keys, setKeys] = useState<any[]>([]);
   const [newKeyVal, setNewKeyVal] = useState('');
   const [newKeyTier, setNewKeyTier] = useState<'flash' | 'pro'>('flash');
   const [showKeyInput, setShowKeyInput] = useState(false);
 
   const load = useCallback(async () => {
-    const [m, fm, an, tut, g, pg, k, ck] = await Promise.all([
+    const [m, fm, an, tut, g, pg, k, ck, tmCfg, refCfg] = await Promise.all([
       getMaintenanceMode().catch(() => null),
       getFeatureMaintenanceConfig().catch(() => null),
       getSystemAnnouncementConfig().catch(() => null),
@@ -698,6 +714,8 @@ export const SystemPanel: React.FC = () => {
       getPaymentGatewayConfig().catch(() => null),
       getApiKeysList().catch(() => []),
       getCheckinStreakConfig(true).catch(() => null),
+      getAdminTopupMilestonesConfig().catch(() => null),
+      getAdminReferralConfig().catch(() => null),
     ]);
     if (m) setMaint(m as any);
     if (fm) setFeatMaint({ disabledFeatureIds: fm.disabledFeatureIds || [], message: fm.message || '' });
@@ -706,6 +724,8 @@ export const SystemPanel: React.FC = () => {
     if (g) setGuides({ characterUrl: g.characterUrl || '', sampleUrl: g.sampleUrl || '' });
     if (pg) setPaymentGateway(pg);
     if (ck) setCheckinCfg(ck);
+    if (tmCfg) setTopupMilestonesCfg(tmCfg);
+    if (refCfg) setReferralCfg(refCfg);
     setKeys(k || []);
   }, []);
 
@@ -1019,6 +1039,331 @@ export const SystemPanel: React.FC = () => {
         >
           {savingCheckinCfg ? 'Đang lưu...' : 'Lưu Cấu hình Điểm danh'}
         </button>
+      </div>
+
+      {/* Topup Milestones Config */}
+      <div className="tst-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-extrabold text-[var(--pv-text)]">Cấu hình Mốc thưởng nạp tiền</h4>
+            <p className="text-[11.5px] text-[var(--pv-muted)]">
+              Điều chỉnh các mốc tổng tiền nạp (VNĐ) và phần thưởng Vcoin hiển thị ở Hồ sơ → Nạp tiền.
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-bold text-[var(--pv-text)]">
+            <input
+              type="checkbox"
+              checked={topupMilestonesCfg.enabled}
+              onChange={(e) => setTopupMilestonesCfg({ ...topupMilestonesCfg, enabled: e.target.checked })}
+            />
+            Bật mốc thưởng nạp
+          </label>
+        </div>
+
+        <div className="space-y-2">
+          {topupMilestonesCfg.milestones.map((m, idx) => (
+            <div
+              key={`${m.key}-${idx}`}
+              className="grid grid-cols-1 sm:grid-cols-12 gap-2 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] p-2.5 text-xs items-center"
+            >
+              <input
+                type="text"
+                value={m.label}
+                placeholder="Tên mốc"
+                onChange={(e) => {
+                  const next = topupMilestonesCfg.milestones.map((it, i) =>
+                    i === idx ? { ...it, label: e.target.value } : it,
+                  );
+                  setTopupMilestonesCfg({ ...topupMilestonesCfg, milestones: next });
+                }}
+                className="sm:col-span-4 h-8 px-2.5 rounded-lg bg-[var(--pv-surface)] border border-[var(--pv-border)] font-semibold"
+              />
+              <div className="sm:col-span-3 flex items-center gap-1">
+                <span className="text-[10.5px] text-[var(--pv-muted)] shrink-0">VNĐ</span>
+                <input
+                  type="number"
+                  min={1000}
+                  value={m.thresholdVnd}
+                  onChange={(e) => {
+                    const next = topupMilestonesCfg.milestones.map((it, i) =>
+                      i === idx ? { ...it, thresholdVnd: Math.max(1000, Number(e.target.value) || 1000) } : it,
+                    );
+                    setTopupMilestonesCfg({ ...topupMilestonesCfg, milestones: next });
+                  }}
+                  className="w-full h-8 px-2 rounded-lg bg-[var(--pv-surface)] border border-[var(--pv-border)] text-right pv-mono font-bold"
+                />
+              </div>
+              <div className="sm:col-span-2 flex items-center gap-1">
+                <span className="text-[10.5px] text-[var(--pv-muted)] shrink-0">+VC</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={m.rewardVcoin}
+                  onChange={(e) => {
+                    const next = topupMilestonesCfg.milestones.map((it, i) =>
+                      i === idx ? { ...it, rewardVcoin: Math.max(1, Number(e.target.value) || 1) } : it,
+                    );
+                    setTopupMilestonesCfg({ ...topupMilestonesCfg, milestones: next });
+                  }}
+                  className="w-full h-8 px-2 rounded-lg bg-[var(--pv-surface)] border border-[var(--pv-border)] text-right pv-mono font-bold text-[#076f77]"
+                />
+              </div>
+              <div className="sm:col-span-2 flex items-center gap-1">
+                <span className="text-[10.5px] text-[var(--pv-muted)] shrink-0">Ngày</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={m.periodDays}
+                  title="0 = tích lũy toàn thời gian"
+                  onChange={(e) => {
+                    const next = topupMilestonesCfg.milestones.map((it, i) =>
+                      i === idx ? { ...it, periodDays: Math.max(0, Number(e.target.value) || 0) } : it,
+                    );
+                    setTopupMilestonesCfg({ ...topupMilestonesCfg, milestones: next });
+                  }}
+                  className="w-full h-8 px-2 rounded-lg bg-[var(--pv-surface)] border border-[var(--pv-border)] text-right pv-mono"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = topupMilestonesCfg.milestones.filter((_, i) => i !== idx);
+                  setTopupMilestonesCfg({ ...topupMilestonesCfg, milestones: next });
+                }}
+                className="sm:col-span-1 h-8 rounded-lg bg-rose-500/10 text-rose-500 font-bold cursor-pointer"
+              >
+                Xóa
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setTopupMilestonesCfg({
+                ...topupMilestonesCfg,
+                milestones: [
+                  ...topupMilestonesCfg.milestones,
+                  {
+                    key: `m_${Date.now().toString(36)}`,
+                    label: `Mốc mới ${topupMilestonesCfg.milestones.length + 1}`,
+                    thresholdVnd: 1000000,
+                    rewardVcoin: 100,
+                    periodDays: 0,
+                  },
+                ],
+              })
+            }
+            className="px-3 py-2 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] text-xs font-bold cursor-pointer"
+          >
+            + Thêm mốc nạp
+          </button>
+          <button
+            type="button"
+            disabled={savingTopupMilestonesCfg}
+            onClick={async () => {
+              setSavingTopupMilestonesCfg(true);
+              try {
+                const saved = await saveAdminTopupMilestonesConfig(topupMilestonesCfg);
+                setTopupMilestonesCfg(saved);
+                notify('Đã lưu cấu hình Mốc thưởng nạp tiền!', 'success');
+              } catch (err: any) {
+                notify(err?.message || 'Lỗi lưu mốc thưởng nạp.', 'error');
+              } finally {
+                setSavingTopupMilestonesCfg(false);
+              }
+            }}
+            className="px-4 py-2 rounded-xl bg-[var(--pv-accent)] text-[#08121b] text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            {savingTopupMilestonesCfg ? 'Đang lưu...' : 'Lưu Mốc thưởng nạp'}
+          </button>
+        </div>
+      </div>
+
+      {/* Referral & Bookmark Config */}
+      <div className="tst-card rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-extrabold text-[var(--pv-text)]">Cấu hình Giới thiệu, Hoa hồng &amp; Bookmark</h4>
+            <p className="text-[11.5px] text-[var(--pv-muted)]">
+              Điều chỉnh % hoa hồng trọn đời, thưởng tháng mời bạn, mốc mời bạn và thưởng Lưu Bookmark 1 lần.
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-bold text-[var(--pv-text)]">
+            <input
+              type="checkbox"
+              checked={referralCfg.enabled}
+              onChange={(e) => setReferralCfg({ ...referralCfg, enabled: e.target.checked })}
+            />
+            Bật Giới thiệu
+          </label>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-[var(--pv-muted)]">Hoa hồng (%)</label>
+            <input
+              type="number"
+              min={0}
+              max={50}
+              value={referralCfg.commissionPercent}
+              onChange={(e) => setReferralCfg({ ...referralCfg, commissionPercent: Math.max(0, Math.min(50, Number(e.target.value) || 0)) })}
+              className="w-full h-9 px-2.5 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono font-bold"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-[var(--pv-muted)]">Mục tiêu bạn/tháng</label>
+            <input
+              type="number"
+              min={1}
+              value={referralCfg.monthlyTargetCount}
+              onChange={(e) => setReferralCfg({ ...referralCfg, monthlyTargetCount: Math.max(1, Number(e.target.value) || 1) })}
+              className="w-full h-9 px-2.5 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono font-bold"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-[var(--pv-muted)]">Thưởng tháng (VC)</label>
+            <input
+              type="number"
+              min={0}
+              value={referralCfg.monthlyBonusVcoin}
+              onChange={(e) => setReferralCfg({ ...referralCfg, monthlyBonusVcoin: Math.max(0, Number(e.target.value) || 0) })}
+              className="w-full h-9 px-2.5 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono font-bold"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-[11px] font-bold text-[var(--pv-muted)]">Thưởng Bookmark (VC)</label>
+            <input
+              type="number"
+              min={1}
+              value={referralCfg.bookmarkRewardVcoin}
+              onChange={(e) => setReferralCfg({ ...referralCfg, bookmarkRewardVcoin: Math.max(1, Number(e.target.value) || 1) })}
+              className="w-full h-9 px-2.5 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono font-bold"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--pv-muted)]">
+            Các mốc thưởng giới thiệu
+          </div>
+          {referralCfg.milestones.map((m, idx) => (
+            <div
+              key={`${m.key}-${idx}`}
+              className="grid grid-cols-1 sm:grid-cols-12 gap-2 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] p-2.5 text-xs items-center"
+            >
+              <input
+                type="text"
+                value={m.label}
+                onChange={(e) => {
+                  const next = referralCfg.milestones.map((it, i) => (i === idx ? { ...it, label: e.target.value } : it));
+                  setReferralCfg({ ...referralCfg, milestones: next });
+                }}
+                className="sm:col-span-4 h-8 px-2.5 rounded-lg bg-[var(--pv-surface)] border border-[var(--pv-border)] font-semibold"
+              />
+              <div className="sm:col-span-3 flex items-center gap-1">
+                <span className="text-[10.5px] text-[var(--pv-muted)] shrink-0">Mời</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={m.requiredInvites}
+                  onChange={(e) => {
+                    const next = referralCfg.milestones.map((it, i) =>
+                      i === idx ? { ...it, requiredInvites: Math.max(1, Number(e.target.value) || 1) } : it,
+                    );
+                    setReferralCfg({ ...referralCfg, milestones: next });
+                  }}
+                  className="w-full h-8 px-2 rounded-lg bg-[var(--pv-surface)] border border-[var(--pv-border)] text-right pv-mono font-bold"
+                />
+              </div>
+              <div className="sm:col-span-2 flex items-center gap-1">
+                <span className="text-[10.5px] text-[var(--pv-muted)] shrink-0">Nạp</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={m.requiredPaidInvites}
+                  onChange={(e) => {
+                    const next = referralCfg.milestones.map((it, i) =>
+                      i === idx ? { ...it, requiredPaidInvites: Math.max(0, Number(e.target.value) || 0) } : it,
+                    );
+                    setReferralCfg({ ...referralCfg, milestones: next });
+                  }}
+                  className="w-full h-8 px-2 rounded-lg bg-[var(--pv-surface)] border border-[var(--pv-border)] text-right pv-mono"
+                />
+              </div>
+              <div className="sm:col-span-2 flex items-center gap-1">
+                <span className="text-[10.5px] text-[var(--pv-muted)] shrink-0">+VC</span>
+                <input
+                  type="number"
+                  min={1}
+                  value={m.rewardVcoin}
+                  onChange={(e) => {
+                    const next = referralCfg.milestones.map((it, i) =>
+                      i === idx ? { ...it, rewardVcoin: Math.max(1, Number(e.target.value) || 1) } : it,
+                    );
+                    setReferralCfg({ ...referralCfg, milestones: next });
+                  }}
+                  className="w-full h-8 px-2 rounded-lg bg-[var(--pv-surface)] border border-[var(--pv-border)] text-right pv-mono font-bold text-[#076f77]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = referralCfg.milestones.filter((_, i) => i !== idx);
+                  setReferralCfg({ ...referralCfg, milestones: next });
+                }}
+                className="sm:col-span-1 h-8 rounded-lg bg-rose-500/10 text-rose-500 font-bold cursor-pointer"
+              >
+                Xóa
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setReferralCfg({
+                ...referralCfg,
+                milestones: [
+                  ...referralCfg.milestones,
+                  {
+                    key: `ref_${Date.now().toString(36)}`,
+                    label: `Mời ${referralCfg.milestones.length + 1} mốc`,
+                    requiredInvites: 5,
+                    requiredPaidInvites: 2,
+                    rewardVcoin: 50,
+                  },
+                ],
+              })
+            }
+            className="px-3 py-2 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] text-xs font-bold cursor-pointer"
+          >
+            + Thêm mốc giới thiệu
+          </button>
+          <button
+            type="button"
+            disabled={savingReferralCfg}
+            onClick={async () => {
+              setSavingReferralCfg(true);
+              try {
+                const saved = await saveAdminReferralConfig(referralCfg);
+                setReferralCfg(saved);
+                notify('Đã lưu cấu hình Giới thiệu & Bookmark!', 'success');
+              } catch (err: any) {
+                notify(err?.message || 'Lỗi lưu cấu hình giới thiệu.', 'error');
+              } finally {
+                setSavingReferralCfg(false);
+              }
+            }}
+            className="px-4 py-2 rounded-xl bg-[var(--pv-accent)] text-[#08121b] text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            {savingReferralCfg ? 'Đang lưu...' : 'Lưu Cấu hình Giới thiệu'}
+          </button>
+        </div>
       </div>
 
       {/* Feature Maintenance */}

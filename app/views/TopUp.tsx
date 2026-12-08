@@ -255,6 +255,30 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
         {/* TAB 1: TRẢ THEO VCOIN */}
         {pricingTab === 'credits' && (
           <div className="space-y-6">
+            {/* Free Vcoin Rewards Banner */}
+            <button
+              type="button"
+              onClick={() => onNavigate('free_vcoin')}
+              className="w-full text-left tst-card rounded-2xl p-3.5 sm:p-4 border border-emerald-500/35 bg-gradient-to-r from-emerald-500/10 via-[var(--pv-surface)] to-[#0ea5ad]/10 hover:border-emerald-500/60 transition-all flex items-center justify-between gap-3 cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 flex items-center justify-center shrink-0">
+                  <PvIcon name="gift" previewId="preview10" size={17} />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-extrabold text-[var(--pv-text)] truncate">
+                    Nhận Vcoin Miễn Phí — Bookmark, Điểm danh, Mời bạn &amp; Mốc nạp
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-[var(--pv-muted)] truncate">
+                    Hoàn thành nhiệm vụ hoặc tích lũy mốc nạp để nhận thêm hàng nghìn Vcoin thưởng.
+                  </div>
+                </div>
+              </div>
+              <span className="tst-btn-teal px-3 py-1.5 text-[11px] sm:text-xs font-extrabold shrink-0 whitespace-nowrap">
+                Khám phá →
+              </span>
+            </button>
+
             {/* 0. Prominent Giftcodes Bar Above Packages */}
             {availableGiftcodes.length > 0 && (
               <div className="tst-3d-frame rounded-2xl bg-gradient-to-r from-[#0ea5ad]/10 via-[var(--pv-surface)] to-amber-500/10 border border-[#22d3ee]/30 p-4 sm:p-5 space-y-3.5">

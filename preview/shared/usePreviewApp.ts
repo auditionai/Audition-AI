@@ -17,6 +17,7 @@ import { setAnalyticsUser, trackEvent, trackPageView } from '../../services/anal
 import { scheduleDeferredBrowserTask } from '../../utils/browserTasks';
 import { type AppEventPopupData } from '../../components/AppNotificationPopups';
 import { useNotification } from '../../components/NotificationSystem';
+import { attachPendingReferralIfAny, captureReferralCodeFromUrl } from '../../services/rewardsService';
 import { PreviewId } from './themes';
 
 const DEFAULT_IMAGE_FEATURE =
@@ -111,6 +112,8 @@ export function buildPreviewPath(_previewId: PreviewId, view: ViewId, selectedFe
       return `${base}/dat-lam-video-ai`;
     case 'topup':
       return `${base}/topup`;
+    case 'free_vcoin':
+      return `${base}/nhan-vcoin-mien-phi`;
     case 'payment_gateway':
       return `${base}/payment-gateway`;
     case 'home':
@@ -131,6 +134,7 @@ function resolveSubRoute(subPath: string, search: string) {
   if (subPath === '/prompt-library') return { view: 'prompt_library' as ViewId, feature: null };
   if (subPath === '/dat-lam-video-ai') return { view: 'dance_video_orders' as ViewId, feature: null };
   if (subPath === '/topup') return { view: 'topup' as ViewId, feature: null };
+  if (subPath === '/nhan-vcoin-mien-phi') return { view: 'free_vcoin' as ViewId, feature: null };
   if (subPath === '/payment-gateway') return { view: 'payment_gateway' as ViewId, feature: null };
   if (subPath === '/generate/image' || subPath === '/image') {
     return { view: 'tool_workspace' as ViewId, feature: findFeatureById(params.get('tool')) || DEFAULT_IMAGE_FEATURE };
@@ -159,6 +163,16 @@ export function usePreviewApp(previewId: PreviewId) {
   const notifiedTerminalJobsRef = useRef<Set<string>>(new Set());
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    captureReferralCodeFromUrl();
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      void attachPendingReferralIfAny();
+    }
+  }, [isAuthenticated]);
   const [userRole, setUserRole] = useState<'user' | 'admin'>('user');
   const [currentView, setCurrentView] = useState<ViewId>(() => {
     if (typeof window === 'undefined') return 'home';

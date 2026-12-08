@@ -33,6 +33,12 @@ import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { Preview10Select } from '../components/Select';
 import { formatFriendlyModelName, Preview10ResultDetailModal } from '../components/ResultDetailModal';
 import { Preview10ResilientMedia } from '../components/StudioWidgets';
+import { AccountReferralTab, AccountTopupTab } from '../components/AccountRewardsTabs';
+import {
+  consumeAccountTabIntent,
+  fetchRewardsSummary,
+  type RewardsSummaryResponse,
+} from '../../services/rewardsService';
 
 interface Preview10AccountProps {
   onLogout: () => void;
@@ -115,7 +121,30 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
   isAdmin,
 }) => {
   const { notify, confirm } = useNotification();
-  const [activeTab, setActiveTab] = useState<'overview' | 'giftcode' | 'security' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'topup_history' | 'referral' | 'giftcode' | 'security' | 'settings'>(() =>
+    consumeAccountTabIntent() || 'overview'
+  );
+  const [rewardsSummary, setRewardsSummary] = useState<RewardsSummaryResponse | null>(null);
+  const [rewardsLoading, setRewardsLoading] = useState(false);
+
+  const loadRewardsSummary = useCallback(async () => {
+    setRewardsLoading(true);
+    try {
+      const data = await fetchRewardsSummary();
+      setRewardsSummary(data);
+    } catch {
+      // ignore transient rewards fetch error
+    } finally {
+      setRewardsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRewardsSummary();
+    const onBalance = () => void loadRewardsSummary();
+    window.addEventListener('balance_updated', onBalance);
+    return () => window.removeEventListener('balance_updated', onBalance);
+  }, [loadRewardsSummary]);
 
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -601,6 +630,8 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
         <div className="flex items-center gap-6 border-b border-[var(--pv-border)] overflow-x-auto">
           {[
             { id: 'overview' as const, label: 'Tổng quan' },
+            { id: 'topup_history' as const, label: 'Nạp tiền' },
+            { id: 'referral' as const, label: 'Giới thiệu' },
             { id: 'giftcode' as const, label: 'Giftcode' },
             { id: 'security' as const, label: 'Bảo mật' },
             { id: 'settings' as const, label: 'Cài đặt' },
@@ -1730,6 +1761,27 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
             }}
           />
         </div>
+      )}
+
+      {/* 2b. Tab: Nạp tiền */}
+      {activeTab === 'topup_history' && (
+        <AccountTopupTab
+          summary={rewardsSummary}
+          loading={rewardsLoading}
+          onRefresh={loadRewardsSummary}
+          onNavigate={onNavigate}
+          notify={notify}
+        />
+      )}
+
+      {/* 2c. Tab: Giới thiệu */}
+      {activeTab === 'referral' && (
+        <AccountReferralTab
+          summary={rewardsSummary}
+          loading={rewardsLoading}
+          onRefresh={loadRewardsSummary}
+          notify={notify}
+        />
       )}
 
       {/* 3. Tab: Giftcode */}

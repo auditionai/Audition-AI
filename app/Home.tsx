@@ -461,6 +461,30 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
         </section>
       )}
 
+      {/* Promo Strip: Nhận Vcoin Miễn Phí */}
+      <button
+        type="button"
+        onClick={() => onNavigate('free_vcoin')}
+        className="w-full text-left tst-card rounded-2xl p-4 border border-emerald-500/35 bg-gradient-to-r from-emerald-500/10 via-[var(--pv-surface)] to-[#0ea5ad]/10 hover:border-emerald-500/60 transition-all flex items-center justify-between gap-3 cursor-pointer"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 flex items-center justify-center shrink-0">
+            <PvIcon name="gift" previewId="preview10" size={18} />
+          </span>
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-extrabold text-[var(--pv-text)] truncate">
+              Nhận Vcoin Miễn Phí — Bookmark, Điểm danh, Mời bạn &amp; Mốc nạp
+            </div>
+            <div className="text-[11px] sm:text-xs text-[var(--pv-muted)] truncate">
+              Hoàn thành nhiệm vụ hoặc mời bạn bè nhận 10% hoa hồng trọn đời + thưởng mốc lớn.
+            </div>
+          </div>
+        </div>
+        <span className="tst-btn-teal px-3.5 py-2 text-xs font-extrabold shrink-0 whitespace-nowrap">
+          Nhận ngay →
+        </span>
+      </button>
+
       {/* 3. Visual Studio Showcase (4 Artwork-Backed Cards) */}
       <section data-pv-animate className="tst-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">

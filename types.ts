@@ -3,7 +3,7 @@ import type { QueueErrorCategory } from './shared/queueErrorClassifier';
 
 export type Language = 'vi' | 'en';
 export type Theme = 'light' | 'dark';
-export type ViewId = 'home' | 'tools' | 'video' | 'prompt_library' | 'dance_video_orders' | 'gallery' | 'admin' | 'guide' | 'about' | 'tool_workspace' | 'support' | 'settings' | 'topup' | 'payment_gateway';
+export type ViewId = 'home' | 'tools' | 'video' | 'prompt_library' | 'dance_video_orders' | 'gallery' | 'admin' | 'guide' | 'about' | 'support' | 'settings' | 'topup' | 'free_vcoin' | 'payment_gateway' | 'tool_workspace';
 
 export type DanceVideoJobStatus = 'pending' | 'accepted' | 'processing' | 'completed';
 export interface DanceVideoTemplate {

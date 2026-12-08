@@ -30,6 +30,8 @@ const TopUp = lazy(() => import('./views/TopUp').then((module) => ({ default: mo
 const ManualPaymentGateway = lazy(() => import('./views/ManualPaymentGateway').then((module) => ({ default: module.ManualPaymentGateway })));
 const MobileApp = lazy(() => import('./mobile-app/src/App'));
 const PreviewRouter = lazy(() => import('./preview/PreviewRouter'));
+const Preview10FreeVcoin = lazy(() => import('./app/views/FreeVcoin').then((module) => ({ default: module.Preview10FreeVcoin })));
+import { attachPendingReferralIfAny, captureReferralCodeFromUrl } from './services/rewardsService';
 
 const AppLoadingFallback = () => (
   <div className="flex min-h-screen items-center justify-center bg-[#05050A]">
@@ -115,6 +117,7 @@ const resolveDesktopRoute = () => {
   if (pathname === '/prompt-library') return { view: 'prompt_library' as ViewId, feature: null };
   if (pathname === '/dat-lam-video-ai') return { view: 'dance_video_orders' as ViewId, feature: null };
   if (pathname === '/topup') return { view: 'topup' as ViewId, feature: null };
+  if (pathname === '/nhan-vcoin-mien-phi') return { view: 'free_vcoin' as ViewId, feature: null };
   if (pathname === '/payment-gateway') return { view: 'payment_gateway' as ViewId, feature: null };
   if (pathname === '/generate/image') {
     return { view: 'tool_workspace' as ViewId, feature: findFeatureById(params.get('tool')) || DEFAULT_IMAGE_FEATURE };
@@ -169,6 +172,8 @@ const buildDesktopPath = (view: ViewId, selectedFeature: Feature | null) => {
       return '/dat-lam-video-ai';
     case 'topup':
       return '/topup';
+    case 'free_vcoin':
+      return '/nhan-vcoin-mien-phi';
     case 'payment_gateway':
       return '/payment-gateway';
     case 'home':
@@ -178,6 +183,9 @@ const buildDesktopPath = (view: ViewId, selectedFeature: Feature | null) => {
 };
 
 function AppContent() {
+  useEffect(() => {
+    captureReferralCodeFromUrl();
+  }, []);
   const desktopHistoryModeRef = useRef<'replace' | 'push'>('replace');
   const notifiedTerminalJobsRef = useRef<Set<string>>(new Set());
   const warmedUserDataRef = useRef<string | null>(null);
@@ -643,6 +651,8 @@ function AppContent() {
         return <DanceVideoOrders />;
       case 'topup':
         return <TopUp lang={lang} onNavigate={handleNavigate} />;
+      case 'free_vcoin':
+        return <Preview10FreeVcoin onNavigate={handleNavigate} onOpenCheckin={() => setShowCheckin(true)} />;
       case 'payment_gateway':
         return pendingTransaction ? (
             <ManualPaymentGateway 

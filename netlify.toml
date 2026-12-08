@@ -259,6 +259,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/rewards-action"
+  to = "/.netlify/functions/rewards-action"
+  status = 200
+
+[[redirects]]
   from = "/api/redeem-giftcode"
   to = "/.netlify/functions/redeem-giftcode"
   status = 200

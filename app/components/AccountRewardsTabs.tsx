@@ -176,12 +176,14 @@ export const AccountTopupTab: React.FC<TopupTabProps> = ({
           </div>
 
           {highestMilestone && (
-            <div className="rounded-2xl border border-[#0ea5ad]/35 bg-gradient-to-br from-[#0ea5ad]/12 via-[var(--pv-panel)] to-transparent p-4 sm:p-5 space-y-3">
-              <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#0891b2]">
-                Mốc thưởng cao nhất
+            <div className="relative overflow-hidden rounded-2xl border border-[#0ea5ad]/35 bg-gradient-to-br from-[#0ea5ad]/14 via-[var(--pv-panel)] to-transparent p-4 sm:p-5 space-y-3">
+              <div className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-cyan-400/15 blur-2xl" />
+              <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#0891b2]">
+                <PvIcon name="award" previewId="preview10" size={13} />
+                <span>Mốc thưởng cao nhất</span>
               </div>
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-2xl sm:text-4xl font-extrabold pv-mono text-[var(--pv-text)]">
+                <span className="text-3xl sm:text-4xl font-extrabold pv-mono text-[var(--pv-text)]">
                   +{highestMilestone.rewardVcoin.toLocaleString('vi-VN')}
                 </span>
                 <span className="text-sm font-bold text-[#0891b2]">Vcoin</span>
@@ -190,10 +192,10 @@ export const AccountTopupTab: React.FC<TopupTabProps> = ({
                 Nạp {highestMilestone.thresholdVnd.toLocaleString('vi-VN')}đ
               </div>
               <div className="space-y-1.5">
-                <div className="h-2 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] overflow-hidden">
+                <div className="relative h-2 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)] overflow-hidden">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-[#2dd4bf] to-[#0891b2] transition-all"
-                    style={{ width: `${highestPct}%` }}
+                    style={{ width: `${Math.max(2, highestPct)}%` }}
                   />
                 </div>
                 <div className="text-[11px] text-[var(--pv-muted)] pv-mono">
@@ -203,53 +205,121 @@ export const AccountTopupTab: React.FC<TopupTabProps> = ({
             </div>
           )}
 
-          {/* Milestones Horizontal Timeline */}
+          {/* Milestones Horizontal Connected Timeline (tramsangtao style) */}
           <div className="overflow-x-auto pb-2">
-            <div className="grid grid-flow-col auto-cols-[minmax(130px,1fr)] gap-3 min-w-[680px] relative pt-1">
-              {milestones.map((m) => {
+            <div className="flex items-start min-w-[720px] pt-2 pb-1 px-2">
+              {milestones.map((m, idx) => {
                 const mPct = Math.min(100, Math.round((totalPaidVnd / m.thresholdVnd) * 100));
                 const isClaimed = claimedSet.has(m.key);
                 const isUnlocked = totalPaidVnd >= m.thresholdVnd;
                 const isSelected = activeMilestone?.key === m.key;
+                const prevUnlocked = idx > 0 ? totalPaidVnd >= milestones[idx - 1].thresholdVnd : false;
+                const radius = 21;
+                const circumference = 2 * Math.PI * radius;
+                const strokeDashoffset = circumference - (mPct / 100) * circumference;
 
                 return (
-                  <button
-                    key={m.key}
-                    type="button"
-                    onClick={() => setSelectedKey(m.key)}
-                    className={`rounded-2xl border p-3 text-center flex flex-col items-center gap-2 transition cursor-pointer ${
-                      isSelected
-                        ? 'border-[#0891b2] bg-[var(--pv-accent-soft)]/50 shadow-sm'
-                        : 'border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-[#0891b2]/50'
-                    }`}
-                  >
-                    <div
-                      className={`w-10 h-10 rounded-full border-2 flex items-center justify-center text-[11px] font-extrabold pv-mono ${
-                        isClaimed
-                          ? 'bg-emerald-500 border-emerald-500 text-white'
-                          : isUnlocked
-                            ? 'bg-cyan-600 border-cyan-600 text-white'
-                            : 'bg-[var(--pv-surface)] border-[var(--pv-border)] text-[var(--pv-text)]'
-                      }`}
+                  <div key={m.key} className="flex-1 min-w-[130px] relative flex flex-col items-center">
+                    {/* Left connector line */}
+                    {idx > 0 && (
+                      <div
+                        className={`absolute top-[26px] right-1/2 left-0 h-[2px] -translate-y-1/2 ${
+                          prevUnlocked || isUnlocked || isClaimed
+                            ? 'bg-gradient-to-r from-emerald-400 to-cyan-500'
+                            : 'bg-[var(--pv-border)]'
+                        }`}
+                      />
+                    )}
+                    {/* Right connector line */}
+                    {idx < milestones.length - 1 && (
+                      <div
+                        className={`absolute top-[26px] left-1/2 right-0 h-[2px] -translate-y-1/2 ${
+                          isUnlocked || isClaimed
+                            ? 'bg-gradient-to-r from-emerald-400 to-cyan-500'
+                            : 'bg-[var(--pv-border)]'
+                        }`}
+                      />
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedKey(m.key)}
+                      className="relative z-10 flex flex-col items-center gap-2 text-center group cursor-pointer focus:outline-none"
                     >
-                      {isClaimed ? '✓' : `${mPct}%`}
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="text-xs font-extrabold text-[var(--pv-text)] line-clamp-1">{m.label}</div>
-                      <div className="text-[11px] text-[var(--pv-muted)] pv-mono">
-                        {m.thresholdVnd.toLocaleString('vi-VN')}đ
+                      <div
+                        className={`relative w-[52px] h-[52px] rounded-full flex items-center justify-center transition-all ${
+                          isSelected ? 'ring-4 ring-cyan-500/20 scale-105' : 'group-hover:scale-105'
+                        }`}
+                      >
+                        {isClaimed || isUnlocked ? (
+                          <div
+                            className={`w-11 h-11 rounded-full flex items-center justify-center shadow-md ${
+                              isClaimed
+                                ? 'bg-emerald-500 text-white'
+                                : 'bg-cyan-600 text-white'
+                            }`}
+                          >
+                            <PvIcon name="check" previewId="preview10" size={18} />
+                          </div>
+                        ) : (
+                          <div className="relative w-12 h-12 rounded-full bg-[var(--pv-surface)] flex items-center justify-center">
+                            <svg className="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+                              <circle
+                                cx="24"
+                                cy="24"
+                                r={radius}
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="3"
+                                className="text-[var(--pv-border)]"
+                              />
+                              <circle
+                                cx="24"
+                                cy="24"
+                                r={radius}
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="3"
+                                strokeLinecap="round"
+                                strokeDasharray={circumference}
+                                strokeDashoffset={strokeDashoffset}
+                                className={isSelected ? 'text-cyan-500' : 'text-cyan-600/80'}
+                              />
+                            </svg>
+                            <span className="absolute inset-0 flex items-center justify-center text-[10.5px] font-extrabold pv-mono text-[var(--pv-text)]">
+                              {mPct}%
+                            </span>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold pv-mono border ${
-                        isClaimed
-                          ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-300'
-                          : 'tst-selected-soft'
-                      }`}
-                    >
-                      +{m.rewardVcoin.toLocaleString('vi-VN')} VC
-                    </span>
-                  </button>
+
+                      <div className="space-y-0.5 px-1">
+                        <div
+                          className={`text-xs font-extrabold line-clamp-1 ${
+                            isSelected ? 'text-[#0891b2]' : 'text-[var(--pv-text)]'
+                          }`}
+                        >
+                          {m.label}
+                        </div>
+                        <div className="text-[11px] text-[var(--pv-muted)] pv-mono">
+                          {m.thresholdVnd.toLocaleString('vi-VN')}đ
+                        </div>
+                      </div>
+
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold pv-mono border ${
+                          isClaimed
+                            ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-300'
+                            : isSelected
+                              ? 'tst-selected-soft'
+                              : 'border-[var(--pv-border)] bg-[var(--pv-panel)] text-[var(--pv-text)]'
+                        }`}
+                      >
+                        <PvIcon name="gift" previewId="preview10" size={11} />
+                        <span>+{m.rewardVcoin.toLocaleString('vi-VN')} VC</span>
+                      </span>
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -260,8 +330,8 @@ export const AccountTopupTab: React.FC<TopupTabProps> = ({
             <div className="rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-4 sm:p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--pv-muted)]">
-                    Mốc đang xem
+                  <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#0891b2]">
+                    ↑ Mốc được chọn ở trên
                   </div>
                   <div className="text-sm font-extrabold text-[var(--pv-text)] mt-0.5">
                     {activeMilestone.label} · Nạp {activeMilestone.thresholdVnd.toLocaleString('vi-VN')}đ
@@ -269,7 +339,7 @@ export const AccountTopupTab: React.FC<TopupTabProps> = ({
                   </div>
                 </div>
                 <span
-                  className={`px-3 py-1 rounded-full text-xs font-bold border self-start sm:self-auto ${
+                  className={`px-3 py-1 rounded-full text-xs font-bold border inline-flex items-center gap-1.5 self-start sm:self-auto ${
                     activeClaimed
                       ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-300'
                       : activeUnlocked
@@ -277,17 +347,20 @@ export const AccountTopupTab: React.FC<TopupTabProps> = ({
                         : 'border-[var(--pv-border)] bg-[var(--pv-surface)] text-[var(--pv-muted)]'
                   }`}
                 >
-                  {activeClaimed ? '✓ Đã nhận thưởng' : activeUnlocked ? 'Đủ điều kiện nhận' : 'Đang tích lũy'}
+                  <PvIcon name={activeClaimed ? 'check' : 'clock'} previewId="preview10" size={12} />
+                  <span>{activeClaimed ? 'Đã nhận thưởng' : activeUnlocked ? 'Đủ điều kiện nhận' : 'Đang tích lũy'}</span>
                 </span>
               </div>
 
-              <div className="rounded-xl border border-[#0ea5ad]/30 bg-[var(--pv-surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative overflow-hidden rounded-xl border border-[#0ea5ad]/30 bg-gradient-to-r from-[#0ea5ad]/12 via-[var(--pv-surface)] to-transparent p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#0891b2]">
-                    Thưởng khi chạm mốc
+                  <div className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-[#0891b2]">
+                    <PvIcon name="gift" previewId="preview10" size={12} />
+                    <span>Thưởng khi chạm mốc</span>
                   </div>
-                  <div className="text-2xl font-extrabold pv-mono text-[var(--pv-text)] mt-0.5">
-                    +{activeMilestone.rewardVcoin.toLocaleString('vi-VN')} Vcoin
+                  <div className="text-2xl sm:text-3xl font-extrabold pv-mono text-[var(--pv-text)] mt-0.5">
+                    +{activeMilestone.rewardVcoin.toLocaleString('vi-VN')}{' '}
+                    <span className="text-sm font-bold text-[#0891b2]">Vcoin</span>
                   </div>
                 </div>
                 {activeUnlocked && !activeClaimed ? (
@@ -295,18 +368,22 @@ export const AccountTopupTab: React.FC<TopupTabProps> = ({
                     type="button"
                     disabled={claimingKey === activeMilestone.key}
                     onClick={() => void handleClaimMilestone(activeMilestone.key)}
-                    className="tst-btn-teal h-10 px-5 text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                    className="tst-btn-teal h-10 px-5 text-xs font-extrabold cursor-pointer disabled:opacity-60 relative z-10"
                   >
                     {claimingKey === activeMilestone.key
                       ? 'Đang nhận...'
                       : `Nhận +${activeMilestone.rewardVcoin.toLocaleString('vi-VN')} Vcoin`}
                   </button>
-                ) : null}
+                ) : (
+                  <div className="hidden sm:flex items-center justify-center opacity-15 pointer-events-none">
+                    <PvIcon name="gift" previewId="preview10" size={44} />
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-bold pv-mono">
-                  <span className="text-[var(--pv-text)]">
+                  <span className="text-[var(--pv-text)] text-sm font-extrabold">
                     {totalPaidVnd.toLocaleString('vi-VN')}đ
                   </span>
                   <span className="text-[#0891b2]">{activePct}%</span>

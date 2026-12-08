@@ -516,20 +516,6 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
           <div data-tour-id="mobile.layout.vcoin" className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => onNavigate('free_vcoin')}
-              className={`h-8 px-2 rounded-full border inline-flex items-center gap-1 text-[11px] font-extrabold transition-colors ${
-                resolvedThemeMode === 'light'
-                  ? 'bg-emerald-50 border-emerald-400/50 text-emerald-700 shadow-sm'
-                  : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
-              }`}
-              aria-label="Nhận Vcoin miễn phí"
-              title="Nhận Vcoin miễn phí"
-            >
-              <PvIcon name="gift" previewId="preview10" size={13} />
-              <span className="hidden xs:inline">Free</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setShowCheckin(true)}
               className={`relative h-8 px-2.5 rounded-full border inline-flex items-center gap-1.5 text-[11.5px] font-bold transition-colors ${
                 resolvedThemeMode === 'light'
@@ -717,12 +703,6 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                   action: () => onNavigate('prompt_library'),
                 },
                 {
-                  id: 'free_vcoin',
-                  label: 'Nhận Vcoin Miễn Phí',
-                  icon: 'gift' as const,
-                  action: () => onNavigate('free_vcoin'),
-                },
-                {
                   id: 'topup',
                   label: 'Nạp Vcoin',
                   icon: 'coins' as const,
@@ -809,29 +789,67 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
             <div className="px-4 py-3">
               <div className="text-xs font-bold text-[var(--pv-accent-deep)] pb-1">Làm việc</div>
               <div className="divide-y divide-[var(--pv-border)]/70">
-                {navItems
-                  .filter((i) => i.id !== 'topup' && i.id !== 'gallery')
-                  .map((item) => {
-                    const active = isPreviewNavActive(item.id, currentView, selectedFeature);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => { setMobileDrawerOpen(false); onNavigate(item.id); }}
-                        className={`w-full py-3 flex items-center justify-between gap-3 text-left transition-colors ${
-                          active ? 'text-[var(--pv-accent-deep)] font-bold' : 'text-[var(--pv-text)] font-medium'
-                        }`}
-                      >
-                        <span className="flex items-center gap-3 text-[14px]">
-                          <PvIcon name={item.icon} previewId="preview10" size={18} className={active ? 'text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'} />
-                          <span>{item.label}</span>
-                        </span>
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--pv-muted)] shrink-0">
-                          <polyline points="9 18 15 12 9 6" />
-                        </svg>
-                      </button>
-                    );
-                  })}
+                {[
+                  {
+                    key: 'tools',
+                    label: 'Tạo Ảnh AI',
+                    icon: 'image' as const,
+                    active: currentView === 'tool_workspace' && selectedFeature?.toolType !== 'video' && selectedFeature?.toolType !== 'editing',
+                    onClick: () => onNavigate('tools'),
+                  },
+                  {
+                    key: 'video',
+                    label: 'Tạo Video AI',
+                    icon: 'video' as const,
+                    active: currentView === 'tool_workspace' && selectedFeature?.toolType === 'video' && selectedFeature?.id !== 'motion_control_gen',
+                    onClick: () => onNavigate('video'),
+                  },
+                  {
+                    key: 'motion',
+                    label: 'Motion Control',
+                    icon: 'film' as const,
+                    active: currentView === 'tool_workspace' && selectedFeature?.id === 'motion_control_gen',
+                    onClick: () => (onNavigateToFeature ? onNavigateToFeature('motion_control_gen') : onNavigate('video')),
+                  },
+                  {
+                    key: 'edit',
+                    label: 'Chỉnh sửa ảnh',
+                    icon: 'sparkles' as const,
+                    active: currentView === 'tool_workspace' && selectedFeature?.toolType === 'editing',
+                    onClick: () => (onNavigateToFeature ? onNavigateToFeature('magic_editor_pro') : onNavigate('tools')),
+                  },
+                  {
+                    key: 'dance_video_orders',
+                    label: 'Đặt Làm Video',
+                    icon: 'wand' as const,
+                    active: currentView === 'dance_video_orders',
+                    onClick: () => onNavigate('dance_video_orders'),
+                  },
+                  {
+                    key: 'prompt_library',
+                    label: 'Thư Viện Prompt',
+                    icon: 'book' as const,
+                    active: currentView === 'prompt_library',
+                    onClick: () => onNavigate('prompt_library'),
+                  },
+                ].map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => { setMobileDrawerOpen(false); item.onClick(); }}
+                    className={`w-full py-3 flex items-center justify-between gap-3 text-left transition-colors ${
+                      item.active ? 'text-[var(--pv-accent-deep)] font-bold' : 'text-[var(--pv-text)] font-medium'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 text-[14px]">
+                      <PvIcon name={item.icon} previewId="preview10" size={18} className={item.active ? 'text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'} />
+                      <span>{item.label}</span>
+                    </span>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--pv-muted)] shrink-0">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -850,19 +868,6 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                       <line x1="2" x2="22" y1="10" y2="10" />
                     </svg>
                     <span>Bảng giá &amp; Nạp Vcoin</span>
-                  </span>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--pv-muted)] shrink-0">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setMobileDrawerOpen(false); setShowCheckin(true); }}
-                  className="w-full py-3 flex items-center justify-between gap-3 text-left text-[14px] font-medium text-[var(--pv-text)]"
-                >
-                  <span className="flex items-center gap-3">
-                    <PvIcon name="gift" previewId="preview10" size={18} className="text-[var(--pv-muted)]" />
-                    <span>Điểm danh nhận Vcoin</span>
                   </span>
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--pv-muted)] shrink-0">
                     <polyline points="9 18 15 12 9 6" />
@@ -904,6 +909,23 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
                     <polyline points="9 18 15 12 9 6" />
                   </svg>
                 </button>
+                {userRole === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => { setMobileDrawerOpen(false); onNavigate('admin'); }}
+                    className={`w-full py-3 flex items-center justify-between gap-3 text-left text-[14px] ${
+                      currentView === 'admin' ? 'text-[var(--pv-accent-deep)] font-bold' : 'text-[var(--pv-text)] font-medium'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <PvIcon name="shield" previewId="preview10" size={18} className={currentView === 'admin' ? 'text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'} />
+                      <span>Quản trị Admin</span>
+                    </span>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--pv-muted)] shrink-0">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                )}
               </div>
 
               {/* Giao diện Label + Full-Width 3-way Segment Switcher */}

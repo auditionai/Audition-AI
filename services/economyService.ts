@@ -387,6 +387,12 @@ export const invalidateUserProfileCache = () => {
     userProfileFailureCache = null;
 };
 
+if (typeof window !== 'undefined') {
+    window.addEventListener('balance_updated', () => {
+        invalidateUserProfileCache();
+    }, true);
+}
+
 export const invalidatePackageCache = () => {
     packageCache = null;
 };

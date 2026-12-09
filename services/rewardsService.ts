@@ -1,4 +1,5 @@
 import { supabase, getSupabaseAuthHeader } from './supabaseClient';
+import { invalidateUserProfileCache } from './economyService';
 import {
   DEFAULT_REFERRAL_CONFIG,
   DEFAULT_TOPUP_MILESTONES_CONFIG,
@@ -149,28 +150,31 @@ export const fetchRewardsSummary = async (): Promise<RewardsSummaryResponse> => 
   return callRewardsAction<RewardsSummaryResponse>({ action: 'get_summary' });
 };
 
-export const claimBookmarkReward = async (): Promise<{ success: boolean; rewardVcoin: number; bookmarkClaimedAt: string }> => {
-  const res = await callRewardsAction<{ success: boolean; rewardVcoin: number; bookmarkClaimedAt: string }>({
+export const claimBookmarkReward = async (): Promise<{ success: boolean; rewardVcoin: number; bookmarkClaimedAt: string; newBalance?: number }> => {
+  const res = await callRewardsAction<{ success: boolean; rewardVcoin: number; bookmarkClaimedAt: string; newBalance?: number }>({
     action: 'claim_bookmark',
   });
+  invalidateUserProfileCache();
   window.dispatchEvent(new Event('balance_updated'));
   return res;
 };
 
-export const claimTopupMilestoneReward = async (milestoneKey: string): Promise<{ success: boolean; rewardVcoin: number }> => {
-  const res = await callRewardsAction<{ success: boolean; rewardVcoin: number }>({
+export const claimTopupMilestoneReward = async (milestoneKey: string): Promise<{ success: boolean; rewardVcoin: number; newBalance?: number }> => {
+  const res = await callRewardsAction<{ success: boolean; rewardVcoin: number; newBalance?: number }>({
     action: 'claim_topup_milestone',
     milestoneKey,
   });
+  invalidateUserProfileCache();
   window.dispatchEvent(new Event('balance_updated'));
   return res;
 };
 
-export const claimReferralMilestoneReward = async (milestoneKey: string): Promise<{ success: boolean; rewardVcoin: number }> => {
-  const res = await callRewardsAction<{ success: boolean; rewardVcoin: number }>({
+export const claimReferralMilestoneReward = async (milestoneKey: string): Promise<{ success: boolean; rewardVcoin: number; newBalance?: number }> => {
+  const res = await callRewardsAction<{ success: boolean; rewardVcoin: number; newBalance?: number }>({
     action: 'claim_referral_milestone',
     milestoneKey,
   });
+  invalidateUserProfileCache();
   window.dispatchEvent(new Event('balance_updated'));
   return res;
 };

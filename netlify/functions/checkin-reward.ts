@@ -460,10 +460,9 @@ const handleStreakCheckin = async (
   let milestoneReward = 0;
   const hitMilestone = config.milestones.find((m: any) => m.days === nextStreakDays);
   if (hitMilestone && !state.claimedMilestones.includes(hitMilestone.days)) {
-    milestoneReward = hitMilestone.rewardVcoin;
-    await admin.rpc('apply_balance_transaction', {
+    const { data: applied, error: milestoneRpcError } = await admin.rpc('apply_balance_transaction', {
       p_target_user_id: userId,
-      p_amount: milestoneReward,
+      p_amount: hitMilestone.rewardVcoin,
       p_reason: `Thưởng mốc điểm danh tích lũy ${hitMilestone.days} ngày`,
       p_log_type: 'reward',
       p_reference_type: 'streak_milestone',
@@ -473,6 +472,13 @@ const handleStreakCheckin = async (
         streak_date: state.today,
       },
     });
+    if (milestoneRpcError) {
+      console.error('[checkin-reward] Streak milestone credit failed:', milestoneRpcError);
+      throw milestoneRpcError;
+    }
+    if (applied !== false) {
+      milestoneReward = hitMilestone.rewardVcoin;
+    }
   }
 
   const reconcileResult = await reconcileBalanceToLedger(userId);

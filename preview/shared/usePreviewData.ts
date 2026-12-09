@@ -203,14 +203,15 @@ export function useShellData(isAuthenticated: boolean) {
       setProfile(null);
       return;
     }
-    const load = () => {
-      void getUserProfile().then((p) => {
+    const load = (force = false) => {
+      void getUserProfile(force ? { force: true } : undefined).then((p) => {
         if (p) setProfile(p);
       });
     };
-    load();
-    window.addEventListener('balance_updated', load);
-    return () => window.removeEventListener('balance_updated', load);
+    load(false);
+    const onBalanceUpdated = () => load(true);
+    window.addEventListener('balance_updated', onBalanceUpdated);
+    return () => window.removeEventListener('balance_updated', onBalanceUpdated);
   }, [isAuthenticated]);
 
   return { profile, queueStats, limits };

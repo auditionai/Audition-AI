@@ -145,7 +145,14 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
 
   useEffect(() => {
     void loadRewardsSummary();
-    const onBalance = () => void loadRewardsSummary();
+    const onBalance = () => {
+      void loadRewardsSummary();
+      void getUserProfile({ force: true })
+        .then((p) => {
+          if (p) setUserProfile(p);
+        })
+        .catch(() => {});
+    };
     window.addEventListener('balance_updated', onBalance);
     return () => window.removeEventListener('balance_updated', onBalance);
   }, [loadRewardsSummary]);

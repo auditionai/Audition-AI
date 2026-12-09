@@ -81,25 +81,29 @@ const syncPendingReferralCommissions = async (
     const rewardVcoin = Math.floor((Number(tx.vcoin_received || 0) * commissionPercent) / 100);
     if (rewardVcoin <= 0) continue;
 
-    const { error: insErr } = await admin.from('referral_rewards').insert({
-      referrer_id: referrerId,
-      referred_user_id: tx.user_id,
-      reward_type: 'commission',
-      source_key: sourceKey,
-      amount_vnd: Number(tx.amount_vnd || 0),
-      reward_vcoin: rewardVcoin,
-      status: 'credited',
-      note: `Hoa hồng ${commissionPercent}% từ đơn ${tx.order_code || sourceKey.slice(0, 8)}`,
-    });
+    const { data: insertedReward, error: insErr } = await admin
+      .from('referral_rewards')
+      .insert({
+        referrer_id: referrerId,
+        referred_user_id: tx.user_id,
+        reward_type: 'commission',
+        source_key: sourceKey,
+        amount_vnd: Number(tx.amount_vnd || 0),
+        reward_vcoin: rewardVcoin,
+        status: 'credited',
+        note: `Hoa hồng ${commissionPercent}% từ đơn ${tx.order_code || sourceKey.slice(0, 8)}`,
+      })
+      .select('id')
+      .maybeSingle();
 
-    if (!insErr) {
-      await admin.rpc('apply_balance_transaction', {
+    if (!insErr && insertedReward?.id) {
+      const { data: applied, error: rpcErr } = await admin.rpc('apply_balance_transaction', {
         p_target_user_id: referrerId,
         p_amount: rewardVcoin,
         p_reason: `Hoa hồng giới thiệu (${commissionPercent}%)`,
         p_log_type: 'bonus',
         p_reference_type: 'referral_commission',
-        p_reference_id: sourceKey,
+        p_reference_id: `${referrerId}:${sourceKey}`,
         p_metadata: {
           payment_id: sourceKey,
           referred_user_id: tx.user_id,
@@ -107,6 +111,10 @@ const syncPendingReferralCommissions = async (
           order_code: tx.order_code,
         },
       });
+      if (rpcErr || applied !== true) {
+        console.error('[rewards-action] Failed to credit referral commission:', rpcErr, { applied, referrerId, sourceKey });
+        await admin.from('referral_rewards').delete().eq('id', insertedReward.id);
+      }
     }
   }
 };
@@ -188,7 +196,7 @@ export const handler: Handler = async (event) => {
         };
       }
 
-      await admin.rpc('apply_balance_transaction', {
+      const { data: applied, error: rpcErr } = await admin.rpc('apply_balance_transaction', {
         p_target_user_id: user.id,
         p_amount: rewardVcoin,
         p_reason: 'Thưởng Lưu Bookmark trình duyệt',
@@ -198,12 +206,25 @@ export const handler: Handler = async (event) => {
         p_metadata: { reward_vcoin: rewardVcoin, claimed_at: nowIso },
       });
 
+      if (rpcErr || applied !== true) {
+        console.error('[rewards-action] claim_bookmark RPC failed:', rpcErr, { applied, userId: user.id });
+        await admin.from('users').update({ bookmark_claimed_at: null }).eq('id', user.id);
+        return {
+          statusCode: 500,
+          headers,
+          body: JSON.stringify({ error: rpcErr?.message || 'Không thể cộng Vcoin thưởng Bookmark. Vui lòng thử lại.' }),
+        };
+      }
+
+      const { data: freshUser } = await admin.from('users').select('vcoin_balance').eq('id', user.id).maybeSingle();
+
       return {
         statusCode: 200,
         headers,
         body: JSON.stringify({
           success: true,
           rewardVcoin,
+          newBalance: Number(freshUser?.vcoin_balance ?? 0),
           bookmarkClaimedAt: claimedRow.bookmark_claimed_at,
         }),
       };
@@ -241,13 +262,17 @@ export const handler: Handler = async (event) => {
       }
 
       const periodKey = target.periodDays > 0 ? getCurrentMonthKey() : 'all';
-      const { error: insertErr } = await admin.from('topup_milestone_claims').insert({
-        user_id: user.id,
-        milestone_key: target.key,
-        threshold_vnd: target.thresholdVnd,
-        reward_vcoin: target.rewardVcoin,
-        period_key: periodKey,
-      });
+      const { data: insertedClaim, error: insertErr } = await admin
+        .from('topup_milestone_claims')
+        .insert({
+          user_id: user.id,
+          milestone_key: target.key,
+          threshold_vnd: target.thresholdVnd,
+          reward_vcoin: target.rewardVcoin,
+          period_key: periodKey,
+        })
+        .select('id')
+        .maybeSingle();
 
       if (insertErr) {
         return {
@@ -257,19 +282,46 @@ export const handler: Handler = async (event) => {
         };
       }
 
-      await admin.rpc('apply_balance_transaction', {
+      const { data: applied, error: rpcErr } = await admin.rpc('apply_balance_transaction', {
         p_target_user_id: user.id,
         p_amount: target.rewardVcoin,
         p_reason: `Thưởng ${target.label}`,
         p_log_type: 'bonus',
         p_reference_type: 'topup_milestone_claim',
-        p_reference_id: `${target.key}:${periodKey}`,
+        p_reference_id: `${user.id}:${target.key}:${periodKey}`,
         p_metadata: {
           milestone_key: target.key,
           threshold_vnd: target.thresholdVnd,
           reward_vcoin: target.rewardVcoin,
+          period_key: periodKey,
         },
       });
+
+      if (rpcErr || applied !== true) {
+        console.error('[rewards-action] claim_topup_milestone RPC failed:', rpcErr, {
+          applied,
+          userId: user.id,
+          milestoneKey: target.key,
+          periodKey,
+        });
+        if (insertedClaim?.id) {
+          await admin.from('topup_milestone_claims').delete().eq('id', insertedClaim.id);
+        } else {
+          await admin
+            .from('topup_milestone_claims')
+            .delete()
+            .eq('user_id', user.id)
+            .eq('milestone_key', target.key)
+            .eq('period_key', periodKey);
+        }
+        return {
+          statusCode: 500,
+          headers,
+          body: JSON.stringify({ error: rpcErr?.message || 'Không thể cộng Vcoin mốc nạp. Vui lòng thử lại.' }),
+        };
+      }
+
+      const { data: freshUser } = await admin.from('users').select('vcoin_balance').eq('id', user.id).maybeSingle();
 
       return {
         statusCode: 200,
@@ -278,6 +330,7 @@ export const handler: Handler = async (event) => {
           success: true,
           milestoneKey: target.key,
           rewardVcoin: target.rewardVcoin,
+          newBalance: Number(freshUser?.vcoin_balance ?? 0),
         }),
       };
     }
@@ -319,30 +372,50 @@ export const handler: Handler = async (event) => {
             body: JSON.stringify({ error: `Bạn cần mời đủ ${referralConfig.monthlyTargetCount} bạn trong tháng này.` }),
           };
         }
-        const { error: insErr } = await admin.from('referral_rewards').insert({
-          referrer_id: user.id,
-          reward_type: 'monthly_bonus',
-          source_key: `monthly:${monthKey}`,
-          reward_vcoin: referralConfig.monthlyBonusVcoin,
-          status: 'credited',
-          note: `Thưởng mời đủ ${referralConfig.monthlyTargetCount} bạn tháng ${monthKey}`,
-        });
+        const { data: insertedMonthly, error: insErr } = await admin
+          .from('referral_rewards')
+          .insert({
+            referrer_id: user.id,
+            reward_type: 'monthly_bonus',
+            source_key: `monthly:${monthKey}`,
+            reward_vcoin: referralConfig.monthlyBonusVcoin,
+            status: 'credited',
+            note: `Thưởng mời đủ ${referralConfig.monthlyTargetCount} bạn tháng ${monthKey}`,
+          })
+          .select('id')
+          .maybeSingle();
         if (insErr) {
           return { statusCode: 409, headers, body: JSON.stringify({ error: 'Bạn đã nhận thưởng tháng này rồi.' }) };
         }
-        await admin.rpc('apply_balance_transaction', {
+        const { data: applied, error: rpcErr } = await admin.rpc('apply_balance_transaction', {
           p_target_user_id: user.id,
           p_amount: referralConfig.monthlyBonusVcoin,
           p_reason: `Thưởng giới thiệu tháng ${monthKey}`,
           p_log_type: 'bonus',
           p_reference_type: 'referral_monthly_bonus',
-          p_reference_id: monthKey,
+          p_reference_id: `${user.id}:monthly:${monthKey}`,
           p_metadata: { month: monthKey, reward_vcoin: referralConfig.monthlyBonusVcoin },
         });
+        if (rpcErr || applied !== true) {
+          console.error('[rewards-action] referral monthly_bonus RPC failed:', rpcErr, { applied, userId: user.id, monthKey });
+          if (insertedMonthly?.id) {
+            await admin.from('referral_rewards').delete().eq('id', insertedMonthly.id);
+          }
+          return {
+            statusCode: 500,
+            headers,
+            body: JSON.stringify({ error: rpcErr?.message || 'Không thể cộng Vcoin thưởng tháng. Vui lòng thử lại.' }),
+          };
+        }
+        const { data: freshUser } = await admin.from('users').select('vcoin_balance').eq('id', user.id).maybeSingle();
         return {
           statusCode: 200,
           headers,
-          body: JSON.stringify({ success: true, rewardVcoin: referralConfig.monthlyBonusVcoin }),
+          body: JSON.stringify({
+            success: true,
+            rewardVcoin: referralConfig.monthlyBonusVcoin,
+            newBalance: Number(freshUser?.vcoin_balance ?? 0),
+          }),
         };
       }
 
@@ -358,32 +431,54 @@ export const handler: Handler = async (event) => {
         };
       }
 
-      const { error: insErr } = await admin.from('referral_rewards').insert({
-        referrer_id: user.id,
-        reward_type: 'milestone',
-        source_key: target.key,
-        reward_vcoin: target.rewardVcoin,
-        status: 'credited',
-        note: `Thưởng ${target.label}`,
-      });
+      const { data: insertedRefMilestone, error: insErr } = await admin
+        .from('referral_rewards')
+        .insert({
+          referrer_id: user.id,
+          reward_type: 'milestone',
+          source_key: target.key,
+          reward_vcoin: target.rewardVcoin,
+          status: 'credited',
+          note: `Thưởng ${target.label}`,
+        })
+        .select('id')
+        .maybeSingle();
       if (insErr) {
         return { statusCode: 409, headers, body: JSON.stringify({ error: 'Bạn đã nhận mốc giới thiệu này rồi.' }) };
       }
 
-      await admin.rpc('apply_balance_transaction', {
+      const { data: applied, error: rpcErr } = await admin.rpc('apply_balance_transaction', {
         p_target_user_id: user.id,
         p_amount: target.rewardVcoin,
         p_reason: `Thưởng ${target.label}`,
         p_log_type: 'bonus',
         p_reference_type: 'referral_milestone',
-        p_reference_id: target.key,
+        p_reference_id: `${user.id}:${target.key}`,
         p_metadata: { milestone_key: target.key, reward_vcoin: target.rewardVcoin },
       });
+
+      if (rpcErr || applied !== true) {
+        console.error('[rewards-action] referral_milestone RPC failed:', rpcErr, { applied, userId: user.id, milestoneKey: target.key });
+        if (insertedRefMilestone?.id) {
+          await admin.from('referral_rewards').delete().eq('id', insertedRefMilestone.id);
+        }
+        return {
+          statusCode: 500,
+          headers,
+          body: JSON.stringify({ error: rpcErr?.message || 'Không thể cộng Vcoin mốc giới thiệu. Vui lòng thử lại.' }),
+        };
+      }
+
+      const { data: freshUser } = await admin.from('users').select('vcoin_balance').eq('id', user.id).maybeSingle();
 
       return {
         statusCode: 200,
         headers,
-        body: JSON.stringify({ success: true, rewardVcoin: target.rewardVcoin }),
+        body: JSON.stringify({
+          success: true,
+          rewardVcoin: target.rewardVcoin,
+          newBalance: Number(freshUser?.vcoin_balance ?? 0),
+        }),
       };
     }
 
@@ -417,6 +512,48 @@ export const handler: Handler = async (event) => {
         .eq('referred_by', user.id)
         .order('created_at', { ascending: false }),
     ]);
+
+    // Self-heal any previously claimed topup milestones whose Vcoin credit was missed due to legacy reference_id collision
+    if (Array.isArray(claimRows) && claimRows.length > 0) {
+      const { data: existingMilestoneTxs } = await admin
+        .from('vcoin_transactions')
+        .select('reference_id')
+        .eq('user_id', user.id)
+        .eq('reference_type', 'topup_milestone_claim');
+      const creditedRefIds = new Set((existingMilestoneTxs || []).map((t: any) => String(t.reference_id || '')));
+
+      for (const claim of claimRows) {
+        const legacyRefId = `${claim.milestone_key}:${claim.period_key || 'all'}`;
+        const scopedRefId = `${user.id}:${claim.milestone_key}:${claim.period_key || 'all'}`;
+        const rewardVcoin = Number(claim.reward_vcoin || 0);
+        if (rewardVcoin <= 0 || creditedRefIds.has(legacyRefId) || creditedRefIds.has(scopedRefId)) {
+          continue;
+        }
+        const milestoneMeta = topupConfig.milestones.find((m) => m.key === claim.milestone_key);
+        const { error: repairErr } = await admin.rpc('apply_balance_transaction', {
+          p_target_user_id: user.id,
+          p_amount: rewardVcoin,
+          p_reason: `Thưởng ${milestoneMeta?.label || claim.milestone_key}`,
+          p_log_type: 'bonus',
+          p_reference_type: 'topup_milestone_claim',
+          p_reference_id: scopedRefId,
+          p_metadata: {
+            milestone_key: claim.milestone_key,
+            period_key: claim.period_key || 'all',
+            reward_vcoin: rewardVcoin,
+            repaired_missing_credit: true,
+          },
+        });
+        if (repairErr) {
+          console.error('[rewards-action] Failed to repair missing milestone credit:', repairErr, {
+            userId: user.id,
+            milestoneKey: claim.milestone_key,
+          });
+        } else {
+          creditedRefIds.add(scopedRefId);
+        }
+      }
+    }
 
     const referredList = referredUsers || [];
     const referredIds = referredList.map((u: any) => String(u.id));

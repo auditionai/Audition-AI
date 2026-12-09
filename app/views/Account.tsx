@@ -121,7 +121,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
   isAdmin,
 }) => {
   const { notify, confirm } = useNotification();
-  const [activeTab, setActiveTab] = useState<'overview' | 'topup_history' | 'referral' | 'giftcode' | 'security' | 'settings'>(() =>
+  const [activeTab, setActiveTab] = useState<'overview' | 'topup_history' | 'referral' | 'security' | 'settings'>(() =>
     consumeAccountTabIntent() || 'overview'
   );
   const [rewardsSummary, setRewardsSummary] = useState<RewardsSummaryResponse | null>(null);
@@ -632,7 +632,6 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
             { id: 'overview' as const, label: 'Tổng quan' },
             { id: 'topup_history' as const, label: 'Nạp tiền' },
             { id: 'referral' as const, label: 'Giới thiệu' },
-            { id: 'giftcode' as const, label: 'Giftcode' },
             { id: 'security' as const, label: 'Bảo mật' },
             { id: 'settings' as const, label: 'Cài đặt' },
           ].map((tab) => {
@@ -692,10 +691,43 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] px-4 py-3 flex items-center justify-between gap-2">
-                <span className="text-xs text-[var(--pv-muted)]">
-                  Gói hiện tại: <strong className="text-[var(--pv-text)]">{isAdmin ? 'Admin' : 'Thành viên'}</strong>
-                </span>
+              <div className="pt-4 border-t border-[var(--pv-border)] space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--pv-text)]">
+                    <PvIcon name="gift" previewId="preview10" size={14} className="text-[#0ea5ad]" />
+                    <span>Đổi mã Giftcode nhận Vcoin</span>
+                  </div>
+                </div>
+
+                {promoConfig.isActive && promoConfig.text && (
+                  <div className="rounded-xl px-3 py-2 tst-selected-soft text-[11.5px] font-bold flex items-center gap-2">
+                    <PvIcon name="gift" previewId="preview10" size={14} />
+                    <span>{promoConfig.text}</span>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={giftcode}
+                    onChange={(e) => setGiftcode(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && giftcode.trim() && !isRedeeming) {
+                        void handleRedeemCode();
+                      }
+                    }}
+                    placeholder="NHẬP MÃ GIFTCODE..."
+                    className="flex-1 h-10 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-xs font-bold pv-mono uppercase text-[var(--pv-text)] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleRedeemCode()}
+                    disabled={isRedeeming || !giftcode.trim()}
+                    className="tst-btn-teal h-10 px-4 text-xs font-extrabold transition cursor-pointer disabled:opacity-50 shrink-0"
+                  >
+                    {isRedeeming ? 'Đang kiểm tra...' : 'Nhận Vcoin'}
+                  </button>
+                </div>
               </div>
             </section>
 
@@ -1784,46 +1816,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
         />
       )}
 
-      {/* 3. Tab: Giftcode */}
-      {activeTab === 'giftcode' && (
-        <section className="tst-card rounded-2xl p-6 space-y-5 max-w-2xl">
-          <div>
-            <h2 className="pv-display text-base font-extrabold text-[var(--pv-text)]">
-              Đổi mã Giftcode nhận Vcoin
-            </h2>
-            <p className="text-xs text-[var(--pv-muted)] mt-0.5">
-              Nhập mã quà tặng từ sự kiện hoặc Fanpage Audition AI để cộng Vcoin trực tiếp vào ví.
-            </p>
-          </div>
-
-          {promoConfig.isActive && promoConfig.text && (
-            <div className="rounded-xl p-3.5 tst-selected-soft text-xs font-bold flex items-center gap-2.5">
-              <PvIcon name="gift" previewId="preview10" size={16} />
-              <span>{promoConfig.text}</span>
-            </div>
-          )}
-
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <input
-              type="text"
-              value={giftcode}
-              onChange={(e) => setGiftcode(e.target.value.toUpperCase())}
-              placeholder="NHẬP MÃ GIFTCODE..."
-              className="flex-1 h-11 px-4 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm font-bold pv-mono uppercase text-[var(--pv-text)] outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => void handleRedeemCode()}
-              disabled={isRedeeming || !giftcode.trim()}
-              className="tst-btn-teal h-11 px-6 text-xs font-extrabold transition cursor-pointer disabled:opacity-50 shrink-0"
-            >
-              {isRedeeming ? 'Đang kiểm tra...' : 'Nhận Vcoin ngay'}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* 4. Tab: Bảo mật */}
+      {/* 3. Tab: Bảo mật */}
       {activeTab === 'security' && (
         <section className="tst-card rounded-2xl p-6 space-y-5 max-w-2xl">
           <div>

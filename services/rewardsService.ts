@@ -75,7 +75,7 @@ export interface RewardsSummaryResponse {
 const PENDING_REF_STORAGE_KEY = 'auditionai_pending_ref_code';
 const ACCOUNT_TAB_INTENT_KEY = 'auditionai_account_tab_intent';
 
-export const setAccountTabIntent = (tab: 'overview' | 'topup_history' | 'referral' | 'giftcode' | 'security' | 'settings') => {
+export const setAccountTabIntent = (tab: 'overview' | 'topup_history' | 'referral' | 'security' | 'settings') => {
   try {
     window.sessionStorage.setItem(ACCOUNT_TAB_INTENT_KEY, tab);
   } catch {
@@ -83,12 +83,13 @@ export const setAccountTabIntent = (tab: 'overview' | 'topup_history' | 'referra
   }
 };
 
-export const consumeAccountTabIntent = (): 'overview' | 'topup_history' | 'referral' | 'giftcode' | 'security' | 'settings' | null => {
+export const consumeAccountTabIntent = (): 'overview' | 'topup_history' | 'referral' | 'security' | 'settings' | null => {
   try {
     const val = window.sessionStorage.getItem(ACCOUNT_TAB_INTENT_KEY);
     if (val) {
       window.sessionStorage.removeItem(ACCOUNT_TAB_INTENT_KEY);
-      if (['overview', 'topup_history', 'referral', 'giftcode', 'security', 'settings'].includes(val)) {
+      if (val === 'giftcode') return 'overview';
+      if (['overview', 'topup_history', 'referral', 'security', 'settings'].includes(val)) {
         return val as any;
       }
     }

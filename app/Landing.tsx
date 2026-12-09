@@ -207,7 +207,7 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
     <div
       ref={rootRef}
       data-pv-mode={themeMode}
-      className="pv-root pv-theme-10 min-h-screen w-full relative overflow-x-hidden pb-16 md:pb-0"
+      className="pv-root pv-theme-10 min-h-screen w-full relative overflow-x-hidden"
     >
       {/* ==================== DESKTOP FLOATING HEADER (80px, transparent over hero) ==================== */}
       <header className="hidden md:block absolute inset-x-0 top-0 z-40">
@@ -1292,35 +1292,6 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           </div>
         </div>
       </footer>
-
-      {/* ==================== MOBILE LANDING BOTTOM TAB BAR ==================== */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[61px] bg-[var(--pv-surface)] border-t border-[var(--pv-border)] px-2 grid grid-cols-5 items-center">
-        <a href="#" className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-[var(--pv-accent-deep)]">
-          <PvIcon name="home" previewId="preview10" size={18} />
-          <span>Trang chủ</span>
-        </a>
-        <button type="button" onClick={goStudio} className="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[var(--pv-muted)]">
-          <PvIcon name="image" previewId="preview10" size={18} />
-          <span>Ảnh</span>
-        </button>
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={goStudio}
-            className="w-11 h-11 rounded-full bg-[var(--pv-accent-soft)] border border-[var(--pv-accent)]/45 text-[var(--pv-accent-deep)] flex items-center justify-center shadow-md -mt-2"
-          >
-            <PvIcon name="plus" previewId="preview10" size={22} />
-          </button>
-        </div>
-        <button type="button" onClick={goStudio} className="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[var(--pv-muted)]">
-          <PvIcon name="video" previewId="preview10" size={18} />
-          <span>Video</span>
-        </button>
-        <button type="button" onClick={() => onLogin('login')} className="flex flex-col items-center gap-0.5 text-[10px] font-semibold text-[var(--pv-muted)]">
-          <PvIcon name="user" previewId="preview10" size={18} />
-          <span>Menu</span>
-        </button>
-      </nav>
 
       {/* ==================== FOOTER INFO MODAL ==================== */}
       {footerInfoKey && (() => {

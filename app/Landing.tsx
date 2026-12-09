@@ -31,7 +31,15 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
   const [activePersona, setActivePersona] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [footerInfoKey, setFooterInfoKey] = useState<string | null>(null);
-  const [media, setMedia] = useState<LandingMediaConfig>(DEFAULT_LANDING_MEDIA);
+  const [media, setMedia] = useState<LandingMediaConfig>(() => {
+    try {
+      const cached = localStorage.getItem('pv10_landing_media_cache_v2');
+      if (cached) return normalizeLandingMediaConfig(JSON.parse(cached));
+    } catch {
+      // ignore
+    }
+    return DEFAULT_LANDING_MEDIA;
+  });
 
   useEffect(() => animatePageEntrance(rootRef.current, 'monolith-precision'), []);
   useEffect(() => {
@@ -39,7 +47,13 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
     void getLandingMediaConfig()
       .then((raw) => {
         if (mounted && raw) {
-          setMedia(normalizeLandingMediaConfig(raw));
+          const normalized = normalizeLandingMediaConfig(raw);
+          setMedia(normalized);
+          try {
+            localStorage.setItem('pv10_landing_media_cache_v2', JSON.stringify(normalized));
+          } catch {
+            // ignore
+          }
         }
       })
       .catch(() => {});

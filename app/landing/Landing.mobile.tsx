@@ -88,12 +88,14 @@ export const LandingMobile: React.FC<LandingViewProps> = ({
           {/* Showcase Cinema Video Frame with Cyan Halo */}
           <div className="relative z-10 rounded-2xl overflow-hidden border border-[#22d3ee]/35 bg-[#0b111b] shadow-[0_24px_60px_-16px_rgba(34,211,238,0.28),0_0_0_1px_rgba(34,211,238,0.16)]">
             <video
+              key={media.mobileBrandFilmVideo}
               src={media.mobileBrandFilmVideo}
               poster={media.mobileBrandFilmPoster}
               autoPlay
               loop
               muted
               playsInline
+              preload="auto"
               className="w-full aspect-video object-cover"
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
@@ -156,11 +158,14 @@ export const LandingMobile: React.FC<LandingViewProps> = ({
             <div className="relative rounded-2xl overflow-hidden border border-[var(--pv-border-strong)] bg-[#0b111b] aspect-[3/4] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.65)]">
               {mobileIndustry === 'beauty' && !/\.(webp|png|jpe?g|gif)(\?|$)/i.test(media.mobileBeautyTryon) ? (
                 <video
+                  key={media.mobileBeautyTryon}
                   src={media.mobileBeautyTryon}
+                  poster="/landing-media/mobile-beauty-tryon-poster.webp"
                   autoPlay
                   loop
                   muted
                   playsInline
+                  preload="auto"
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -186,12 +191,14 @@ export const LandingMobile: React.FC<LandingViewProps> = ({
             {/* Step 3: Video AI Output (Highlighted Cyan Halo) */}
             <div className="relative rounded-2xl overflow-hidden border border-[#22d3ee]/45 bg-[#0b111b] aspect-[3/4] shadow-[0_18px_40px_-12px_rgba(34,211,238,0.32)]">
               <video
+                key={mobileIndustry === 'fashion' ? media.mobileFashionVideo : media.mobileBeautyVideo}
                 src={mobileIndustry === 'fashion' ? media.mobileFashionVideo : media.mobileBeautyVideo}
                 poster={mobileIndustry === 'fashion' ? media.mobileFashionVideoPoster : media.mobileBeautyVideoPoster}
                 autoPlay
                 loop
                 muted
                 playsInline
+                preload="auto"
                 className="w-full h-full object-cover"
               />
               <span

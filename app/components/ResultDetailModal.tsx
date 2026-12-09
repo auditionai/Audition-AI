@@ -5,6 +5,7 @@ import { downloadAssetToBrowser } from '../../services/downloadService';
 import { GeneratedImage } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { useModalViewportLock } from '../../components/useModalViewportLock';
+import { useIsMobileViewport } from '../hooks/useViewport';
 import { getExpiredMediaPlaceholder, isMediaExpiredByAge } from './StudioWidgets';
 
 interface Preview10ResultDetailModalProps {
@@ -72,7 +73,9 @@ export const Preview10ResultDetailModal: React.FC<Preview10ResultDetailModalProp
   onDelete,
 }) => {
   const { notify } = useNotification();
-  const [detailsOpen, setDetailsOpen] = useState(true);
+  const isMobile = useIsMobileViewport(1024);
+  const [promptOpen, setPromptOpen] = useState<boolean>(() => !isMobile);
+  const [detailsOpen, setDetailsOpen] = useState<boolean>(() => !isMobile);
   const [promptExpanded, setPromptExpanded] = useState(false);
   const [mediaError, setMediaError] = useState(false);
   const [isLight, setIsLight] = useState<boolean>(() => {
@@ -83,7 +86,9 @@ export const Preview10ResultDetailModal: React.FC<Preview10ResultDetailModalProp
   useEffect(() => {
     setMediaError(false);
     setPromptExpanded(false);
-  }, [job?.id, job?.url]);
+    setPromptOpen(!isMobile);
+    setDetailsOpen(!isMobile);
+  }, [job?.id, job?.url, isMobile]);
 
   useModalViewportLock(Boolean(job));
 
@@ -249,12 +254,19 @@ export const Preview10ResultDetailModal: React.FC<Preview10ResultDetailModalProp
               </button>
             </div>
 
-            {/* Prompt Box */}
+            {/* Collapsible Prompt Box (hidden by default on mobile) */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
-                <span className={`font-bold uppercase tracking-wider ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
-                  PROMPT{refImages.length > 0 ? ` · ${refImages.length} THAM CHIẾU` : ''}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setPromptOpen((p) => !p)}
+                  className={`inline-flex items-center gap-1.5 font-bold uppercase tracking-wider cursor-pointer ${
+                    isLight ? 'text-[#64748b] hover:text-[#0f172a]' : 'text-[#94a3b8] hover:text-white'
+                  }`}
+                >
+                  <span>PROMPT{refImages.length > 0 ? ` · ${refImages.length} THAM CHIẾU` : ''}</span>
+                  <span>{promptOpen ? '⌃' : '⌄'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => copyText(promptText, 'Đã sao chép prompt!')}
@@ -263,38 +275,40 @@ export const Preview10ResultDetailModal: React.FC<Preview10ResultDetailModalProp
                   <span>Sao chép</span>
                 </button>
               </div>
-              <div
-                className={`rounded-xl border p-3 text-xs leading-relaxed space-y-2 ${
-                  isLight
-                    ? 'bg-[#f8fafc] border-[#e2e8f0] text-[#0f172a]'
-                    : 'bg-white/[0.04] border-white/10 text-slate-200'
-                }`}
-              >
-                {refImages.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {refImages.slice(0, 4).map((src, idx) => (
-                      <div key={idx} className="relative w-12 h-12 rounded-lg overflow-hidden border border-white/15">
-                        <img src={src} alt={`Ảnh ${idx + 1}`} className="w-full h-full object-cover" />
-                        <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/70 text-[8px] font-bold text-white">
-                          ẢNH {idx + 1}
-                        </span>
-                      </div>
-                    ))}
+              {promptOpen && (
+                <div
+                  className={`rounded-xl border p-3 text-xs leading-relaxed space-y-2 ${
+                    isLight
+                      ? 'bg-[#f8fafc] border-[#e2e8f0] text-[#0f172a]'
+                      : 'bg-white/[0.04] border-white/10 text-slate-200'
+                  }`}
+                >
+                  {refImages.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {refImages.slice(0, 4).map((src, idx) => (
+                        <div key={idx} className="relative w-12 h-12 rounded-lg overflow-hidden border border-white/15">
+                          <img src={src} alt={`Ảnh ${idx + 1}`} className="w-full h-full object-cover" />
+                          <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/70 text-[8px] font-bold text-white">
+                            ẢNH {idx + 1}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className={`${promptExpanded ? 'max-h-44 overflow-y-auto' : 'line-clamp-4'} break-words`}>
+                    {promptText}
                   </div>
-                )}
-                <div className={`${promptExpanded ? 'max-h-44 overflow-y-auto' : 'line-clamp-4'} break-words`}>
-                  {promptText}
+                  {promptText.length > 140 && (
+                    <button
+                      type="button"
+                      onClick={() => setPromptExpanded((p) => !p)}
+                      className="text-[11px] font-bold text-[#0ea5ad] hover:underline cursor-pointer"
+                    >
+                      {promptExpanded ? 'Thu gọn ^' : 'Xem tất cả ⌄'}
+                    </button>
+                  )}
                 </div>
-                {promptText.length > 140 && (
-                  <button
-                    type="button"
-                    onClick={() => setPromptExpanded((p) => !p)}
-                    className="text-[11px] font-bold text-[#0ea5ad] hover:underline cursor-pointer"
-                  >
-                    {promptExpanded ? 'Thu gọn ^' : 'Xem tất cả ⌄'}
-                  </button>
-                )}
-              </div>
+              )}
             </div>
 
             {/* Collapsible Metadata Table */}

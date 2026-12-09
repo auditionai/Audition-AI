@@ -100,6 +100,30 @@ export const PromptMentionEditor: React.FC<PromptMentionEditorProps> = ({
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeQueryRangeRef = useRef<{ node: Text; startOffset: number; endOffset: number } | null>(null);
+  const [editorHeight, setEditorHeight] = useState<number | null>(null);
+
+  const handleResizeStart = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startY = e.clientY;
+      const startH = editorRef.current?.getBoundingClientRect().height || editorHeight || 110;
+
+      const onMove = (moveEv: PointerEvent) => {
+        const nextH = Math.min(620, Math.max(96, Math.round(startH + (moveEv.clientY - startY))));
+        setEditorHeight(nextH);
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    },
+    [editorHeight],
+  );
 
   const mentionMap = useMemo(() => {
     const map = new Map<string, PromptMentionItem>();
@@ -280,31 +304,50 @@ export const PromptMentionEditor: React.FC<PromptMentionEditorProps> = ({
   return (
     <div className="relative w-full flex-1 flex flex-col">
       <div className="relative w-full flex-1 flex flex-col rounded-2xl bg-[#fcfdfe] border border-[#b8c6d2] focus-within:border-[#22d3ee] overflow-hidden transition-colors">
-        {!value && placeholder && (
-          <div className="pointer-events-none absolute inset-0 p-3.5 text-sm text-[#8a98a9] select-none leading-relaxed">
-            {placeholder}
+        <div className="relative w-full flex-1 flex flex-col">
+          {!value && placeholder && (
+            <div className="pointer-events-none absolute inset-0 p-3.5 text-sm text-[#8a98a9] select-none leading-relaxed">
+              {placeholder}
+            </div>
+          )}
+          <div
+            ref={editorRef}
+            contentEditable
+            suppressContentEditableWarning
+            role="textbox"
+            aria-multiline="true"
+            onInput={() => {
+              syncFromDom();
+              detectMentionQueryAtCaret();
+            }}
+            onKeyUp={() => detectMentionQueryAtCaret()}
+            onClick={() => detectMentionQueryAtCaret()}
+            onKeyDown={handleKeyDown}
+            onPaste={(e) => {
+              e.preventDefault();
+              const text = e.clipboardData.getData('text/plain');
+              document.execCommand('insertText', false, text);
+            }}
+            style={editorHeight ? { height: `${editorHeight}px` } : undefined}
+            className="relative z-10 w-full flex-1 min-h-[96px] max-h-[620px] overflow-y-auto bg-transparent p-3.5 pb-5 text-sm text-[#263043] outline-none leading-relaxed break-words whitespace-pre-wrap"
+          />
+
+          {/* Drag-to-resize handle (supports both mouse & mobile touch; double-click to reset) */}
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Kéo để mở rộng chiều cao ô nhập mô tả"
+            title="Kéo xuống để mở rộng ô nhập (nhấp đúp để đặt lại)"
+            onPointerDown={handleResizeStart}
+            onDoubleClick={() => setEditorHeight(null)}
+            className="absolute bottom-0 right-0 z-20 w-7 h-5 flex items-end justify-end p-1.5 cursor-ns-resize touch-none text-[#8a98a9] hover:text-[#0ea5ad] transition-colors select-none"
+          >
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <line x1="3" y1="11" x2="11" y2="3" />
+              <line x1="7" y1="11" x2="11" y2="7" />
+            </svg>
           </div>
-        )}
-        <div
-          ref={editorRef}
-          contentEditable
-          suppressContentEditableWarning
-          role="textbox"
-          aria-multiline="true"
-          onInput={() => {
-            syncFromDom();
-            detectMentionQueryAtCaret();
-          }}
-          onKeyUp={() => detectMentionQueryAtCaret()}
-          onClick={() => detectMentionQueryAtCaret()}
-          onKeyDown={handleKeyDown}
-          onPaste={(e) => {
-            e.preventDefault();
-            const text = e.clipboardData.getData('text/plain');
-            document.execCommand('insertText', false, text);
-          }}
-          className="relative z-10 w-full flex-1 min-h-[92px] max-h-[220px] overflow-y-auto bg-transparent p-3.5 text-sm text-[#263043] outline-none leading-relaxed break-words whitespace-pre-wrap"
-        />
+        </div>
 
         {mentions.length > 0 && (
           <div className="px-3 py-2 border-t border-[#e2e8f0] bg-[var(--pv-panel,#f8fafc)] flex flex-wrap items-center justify-between gap-1.5">

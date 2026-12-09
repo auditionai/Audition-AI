@@ -133,11 +133,16 @@ const MOTION_TEMPLATES = [
   },
 ];
 
+const MAX_MOTION_IMAGES = 9;
+const MAX_MOTION_VIDEOS = 1;
+const MAX_MOTION_FILES = MAX_MOTION_IMAGES + MAX_MOTION_VIDEOS;
+const MAX_MOTION_VIDEO_SECONDS = 15;
+
 const measureVideoDuration = (src: string): Promise<number> =>
   new Promise((resolve) => {
     const v = document.createElement('video');
     v.preload = 'metadata';
-    v.onloadedmetadata = () => resolve(Number.isFinite(v.duration) ? Math.max(1, Math.round(v.duration)) : 5);
+    v.onloadedmetadata = () => resolve(Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 5);
     v.onerror = () => resolve(5);
     v.src = src;
   });
@@ -155,7 +160,6 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
   const [prompt, setPrompt] = useState('');
   const [motionModel, setMotionModel] = useState<string>('minimax-h3-max');
   const [resolution, setResolution] = useState<string>('768P');
-  const [duration, setDuration] = useState<number>(5);
   const [aspectRatio, setAspectRatio] = useState<string>('9:16');
   const [promptExpansionMode, setPromptExpansionMode] = useState<'disabled' | 'balanced' | 'quality'>('disabled');
   const [speedUi, setSpeedUi] = useState<'Nhanh' | 'Tiết kiệm'>('Nhanh');
@@ -585,118 +589,52 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
     return uploadFileToR2(file, folder);
   }, []);
 
-  const handleUploadVideoOrAudioFiles = async (files: FileList) => {
-    const incoming = Array.from(files);
-    if (referenceItems.length + incoming.length > MINIMAX_H3_MAX_SPEC.maxReferenceFiles) {
-      notify(`Tối đa ${MINIMAX_H3_MAX_SPEC.maxReferenceFiles} tệp mẫu.`, 'warning');
+  const handleUploadMotionVideo = async (files: FileList) => {
+    const file = files[0];
+    if (!file) return;
+    const mime = String(file.type || '').toLowerCase();
+    const ext = String(file.name.split('.').pop() || '').toLowerCase();
+    const isVideo = mime.startsWith('video/') || ['mp4', 'mov', 'webm', 'mkv'].includes(ext);
+    if (!isVideo) {
+      notify('Chỉ hỗ trợ tải lên tệp video (MP4, MOV, WEBM). Không cần tải riêng audio vì video đã có sẵn âm thanh.', 'warning');
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      notify(`${file.name} vượt quá 100 MB.`, 'warning');
       return;
     }
 
-    let vidCount = refVideos.length;
-    let audCount = refAudios.length;
-    let imgCount = refImages.length;
-
     setUploadingMedia(true);
     try {
-      const added: ReferenceMediaItem[] = [];
-      let detectedVideoSec: number | null = null;
+      const objectUrl = URL.createObjectURL(file);
+      const rawDuration = await measureVideoDuration(objectUrl);
+      URL.revokeObjectURL(objectUrl);
 
-      for (const file of incoming) {
-        const mime = String(file.type || '').toLowerCase();
-        const ext = String(file.name.split('.').pop() || '').toLowerCase();
-        const kind: 'image' | 'video' | 'audio' =
-          mime.startsWith('video/') || ['mp4', 'mov', 'webm', 'mkv'].includes(ext)
-            ? 'video'
-            : mime.startsWith('audio/') || ['mp3', 'wav', 'm4a', 'aac', 'ogg'].includes(ext)
-              ? 'audio'
-              : 'image';
-
-        const fallbackMime =
-          kind === 'video'
-            ? ext === 'mov'
-              ? 'video/quicktime'
-              : ext === 'webm'
-                ? 'video/webm'
-                : 'video/mp4'
-            : kind === 'audio'
-              ? ext === 'wav'
-                ? 'audio/wav'
-                : ext === 'm4a'
-                  ? 'audio/mp4'
-                  : ext === 'aac'
-                    ? 'audio/aac'
-                    : ext === 'ogg'
-                      ? 'audio/ogg'
-                      : 'audio/mpeg'
-              : 'image/png';
-        const uploadTarget = file.type ? file : new File([file], file.name, { type: fallbackMime });
-
-        let durationSec: number | undefined;
-        if (kind === 'video') {
-          if (vidCount >= MINIMAX_H3_MAX_SPEC.maxReferenceVideos) {
-            notify(`Tối đa ${MINIMAX_H3_MAX_SPEC.maxReferenceVideos} video mẫu.`, 'warning');
-            continue;
-          }
-          if (file.size > 100 * 1024 * 1024) {
-            notify(`${file.name} vượt quá 100 MB.`, 'warning');
-            continue;
-          }
-          const objectUrl = URL.createObjectURL(file);
-          durationSec = await measureVideoDuration(objectUrl);
-          URL.revokeObjectURL(objectUrl);
-          if (detectedVideoSec === null) detectedVideoSec = durationSec;
-          vidCount += 1;
-        } else if (kind === 'audio') {
-          if (audCount >= MINIMAX_H3_MAX_SPEC.maxReferenceAudios) {
-            notify(`Tối đa ${MINIMAX_H3_MAX_SPEC.maxReferenceAudios} tệp âm thanh mẫu.`, 'warning');
-            continue;
-          }
-          if (file.size > 50 * 1024 * 1024) {
-            notify(`${file.name} vượt quá 50 MB.`, 'warning');
-            continue;
-          }
-          audCount += 1;
-        } else {
-          if (imgCount >= MINIMAX_H3_MAX_SPEC.maxReferenceImages) {
-            notify(`Tối đa ${MINIMAX_H3_MAX_SPEC.maxReferenceImages} ảnh mẫu.`, 'warning');
-            continue;
-          }
-          if (file.size > 25 * 1024 * 1024) {
-            notify(`${file.name} vượt quá 25 MB.`, 'warning');
-            continue;
-          }
-          imgCount += 1;
-        }
-
-        const url = await uploadFileToR2(uploadTarget, 'inputs/motion-control');
-        if (kind === 'image') {
-          setUploadedHistoryAssets((prev) => {
-            const nextItem: PickerAssetItem = {
-              id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-              url,
-              label: file.name || 'Ảnh nhân vật',
-            };
-            return [nextItem, ...prev.filter((p) => p.url !== url)].slice(0, 40);
-          });
-        }
-        added.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          kind,
-          url,
-          name: file.name,
-          durationSec,
-        });
+      if (rawDuration > MAX_MOTION_VIDEO_SECONDS) {
+        notify(
+          `Video mẫu dài ${rawDuration.toFixed(1)}s — vượt quá giới hạn tối đa ${MAX_MOTION_VIDEO_SECONDS} giây, không thể tải lên.`,
+          'warning',
+        );
+        return;
       }
 
-      if (added.length > 0) {
-        setReferenceItems((prev) => [...prev, ...added]);
-        if (detectedVideoSec !== null) {
-          setDuration(Math.min(15, Math.max(1, detectedVideoSec)));
-        }
-        notify(`Đã tải lên ${added.length} tệp mẫu.`, 'success');
-      }
+      const durationSec = Math.max(1, Math.min(MAX_MOTION_VIDEO_SECONDS, Math.round(rawDuration)));
+      const fallbackMime =
+        ext === 'mov' ? 'video/quicktime' : ext === 'webm' ? 'video/webm' : 'video/mp4';
+      const uploadTarget = file.type ? file : new File([file], file.name, { type: fallbackMime });
+      const url = await uploadFileToR2(uploadTarget, 'inputs/motion-control');
+
+      const nextVideoItem: ReferenceMediaItem = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        kind: 'video',
+        url,
+        name: file.name,
+        durationSec,
+      };
+      setReferenceItems((prev) => [...prev.filter((item) => item.kind !== 'video'), nextVideoItem]);
+      notify(`Đã tải video mẫu (${durationSec}s).`, 'success');
     } catch (err: any) {
-      notify(`Lỗi tải tệp mẫu: ${err?.message || err}`, 'error');
+      notify(`Lỗi tải video mẫu: ${err?.message || err}`, 'error');
     } finally {
       setUploadingMedia(false);
     }
@@ -726,8 +664,13 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
       return;
     }
 
-    if (!isMaxH3Selected && (primaryVideoDurationSec < 3 || primaryVideoDurationSec > 30)) {
-      notify(`Video gốc dài ${primaryVideoDurationSec}s — Motion Control TST chỉ hỗ trợ từ 3 đến 30 giây.`, 'warning');
+    if (primaryVideoDurationSec > MAX_MOTION_VIDEO_SECONDS) {
+      notify(`Video gốc dài ${primaryVideoDurationSec}s — vượt quá giới hạn tối đa ${MAX_MOTION_VIDEO_SECONDS} giây.`, 'warning');
+      return;
+    }
+
+    if (!isMaxH3Selected && (primaryVideoDurationSec < 3 || primaryVideoDurationSec > MAX_MOTION_VIDEO_SECONDS)) {
+      notify(`Video gốc dài ${primaryVideoDurationSec}s — Motion Control TST chỉ hỗ trợ từ 3 đến ${MAX_MOTION_VIDEO_SECONDS} giây.`, 'warning');
       return;
     }
 
@@ -771,7 +714,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
           mode: 'reference',
           modelId: 'minimax-h3-max',
           prompt: finalPrompt.slice(0, MINIMAX_H3_MAX_SPEC.promptMaxChars),
-          duration: String(duration),
+          duration: String(Math.max(1, Math.min(MAX_MOTION_VIDEO_SECONDS, primaryVideoDurationSec))),
           resolution,
           promptExpansionMode,
           aspectRatio,
@@ -884,11 +827,10 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
       <input
         ref={refVideoAudioInputRef}
         type="file"
-        accept="video/*,audio/*"
-        multiple
+        accept="video/*"
         className="hidden"
         onChange={(e) => {
-          if (e.target.files?.length) void handleUploadVideoOrAudioFiles(e.target.files);
+          if (e.target.files?.length) void handleUploadMotionVideo(e.target.files);
           e.target.value = '';
         }}
       />
@@ -947,22 +889,13 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
           <div className="p-4 lg:p-6 flex flex-col gap-4 overflow-y-auto flex-1 relative">
             <div className="hidden sm:block pointer-events-none absolute left-3 top-[74px] bottom-0 w-px bg-[#b8c6d2]" />
 
-            {/* Mode Header + Reset (MaxH3 reference mode style) */}
-            <div className="flex items-center justify-between gap-2 shrink-0">
-              <div className="flex-1 p-0.5 rounded-full bg-[#dce4ec]">
-                <div className="py-[3px] px-2.5 rounded-full text-[12px] font-semibold text-center tst-selected-soft inline-flex w-full items-center justify-center gap-1.5">
-                  <span className="tst-active-dot" />
-                  <span>{isMaxH3Selected ? 'Nhiều ảnh · Motion Control' : 'TST Motion Control (Dự phòng)'}</span>
-                </div>
-              </div>
-
+            <div className="flex items-center justify-end shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setPrompt('');
                   lastAutoPromptRef.current = '';
                   setReferenceItems([]);
-                  setDuration(5);
                 }}
                 className="text-xs text-[#4e687b] hover:text-[#263043] flex items-center gap-1 shrink-0 cursor-pointer"
               >
@@ -1025,7 +958,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                       2
                     </span>
                     <span className="text-sm font-medium text-[#4e687b]">
-                      Tệp mẫu ({referenceItems.length}/{MINIMAX_H3_MAX_SPEC.maxReferenceFiles})
+                      Tệp mẫu ({referenceItems.length}/{MAX_MOTION_FILES})
                     </span>
                   </div>
                   <span className="text-xs text-[#8a98a9]">Bắt buộc</span>
@@ -1034,7 +967,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                 <div className="space-y-2">
                   <button
                     type="button"
-                    disabled={uploadingMedia || referenceItems.length >= MINIMAX_H3_MAX_SPEC.maxReferenceFiles}
+                    disabled={uploadingMedia || refImages.length >= MAX_MOTION_IMAGES}
                     onClick={() => setPickerOpen(true)}
                     className="w-full min-h-[66px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50"
                   >
@@ -1043,7 +976,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                         {uploadingMedia ? 'Đang tải tệp mẫu...' : '+ Chọn / Tải ảnh nhân vật'}
                       </div>
                       <div className="text-[11px] text-[#8a98a9]">
-                        Tối đa 9 ảnh từ máy hoặc kho lịch sử (tự gắn Image 1, Image 2...)
+                        Tối đa {MAX_MOTION_IMAGES} ảnh từ máy hoặc kho lịch sử (tự gắn Image 1, Image 2...)
                       </div>
                     </div>
                     <span className="text-xl font-light text-[#4e687b]">+</span>
@@ -1051,18 +984,20 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
 
                   <button
                     type="button"
-                    disabled={uploadingMedia || referenceItems.length >= MINIMAX_H3_MAX_SPEC.maxReferenceFiles}
+                    disabled={uploadingMedia}
                     onClick={() => refVideoAudioInputRef.current?.click()}
                     className="w-full min-h-[66px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <div className="text-left">
                       <div className="text-[13px] font-medium text-[#263043]">
-                        {uploadingMedia ? 'Đang tải tệp mẫu...' : '+ Tải video chuyển động / âm thanh mẫu'}
+                        {uploadingMedia
+                          ? 'Đang tải video mẫu...'
+                          : refVideos.length > 0
+                            ? `✓ Đã tải Video 1 (${primaryVideoDurationSec}s) · Bấm để đổi`
+                            : '+ Tải video chuyển động mẫu'}
                       </div>
                       <div className="text-[11px] text-[#8a98a9]">
-                        {isMaxH3Selected
-                          ? 'Tối đa 3 video, 3 audio từ máy (tự gắn Video 1, Audio 1...)'
-                          : 'Video mẫu 3–30 giây (TST dùng Image 1 + Video 1)'}
+                        Tối đa {MAX_MOTION_VIDEOS} video (tối đa {MAX_MOTION_VIDEO_SECONDS}s, giữ sẵn âm thanh gốc · tự gắn Video 1)
                       </div>
                     </div>
                     <span className="text-xl font-light text-[#4e687b]">+</span>
@@ -1231,7 +1166,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                       <span className="text-sm font-medium text-[#4e687b]">Tỷ lệ &amp; Thời lượng</span>
                     </div>
                     <span className="px-2 py-0.5 rounded-full bg-[#e6f7f8] border border-[#0ea5ad]/25 text-[11px] font-bold text-[#076f77] pv-mono">
-                      {aspectRatio} · {duration}s
+                      {aspectRatio} · {refVideos.length > 0 ? `${primaryVideoDurationSec}s` : 'Theo video mẫu'}
                     </span>
                   </div>
 
@@ -1272,30 +1207,16 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                     </div>
                   </div>
 
-                  {/* Thời lượng slider */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between px-0.5">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
-                        Thời lượng
-                      </span>
-                      <span className="text-[11px] font-semibold text-[#076f77]">{duration} giây</span>
-                    </div>
-                    <div className="rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] px-3 py-2">
-                      <input
-                        type="range"
-                        aria-label="Thời lượng (giây)"
-                        min={MINIMAX_H3_MAX_SPEC.durationMin ?? 1}
-                        max={MINIMAX_H3_MAX_SPEC.durationMax ?? 15}
-                        step={1}
-                        value={duration}
-                        onChange={(e) => setDuration(Number(e.target.value))}
-                        className="w-full h-1.5 accent-[#22D3EE] cursor-pointer"
-                      />
-                      <div className="flex justify-between text-[10px] text-[#8a98a9] mt-1">
-                        <span>{MINIMAX_H3_MAX_SPEC.durationMin}s</span>
-                        <span>{MINIMAX_H3_MAX_SPEC.durationMax}s</span>
-                      </div>
-                    </div>
+                  {/* Thời lượng tự động theo video mẫu */}
+                  <div className="rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                      Thời lượng
+                    </span>
+                    <span className="text-[11.5px] font-semibold text-[#076f77]">
+                      {refVideos.length > 0
+                        ? `Theo video mẫu: ${primaryVideoDurationSec} giây`
+                        : `Tự động theo video mẫu (tối đa ${MAX_MOTION_VIDEO_SECONDS}s)`}
+                    </span>
                   </div>
                 </div>
               ) : (
@@ -1792,8 +1713,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
             if (selectedUrls.length === 0) return;
 
             const nonImages = referenceItems.filter((r) => r.kind !== 'image');
-            const remainingSlots = Math.max(0, MINIMAX_H3_MAX_SPEC.maxReferenceFiles - nonImages.length);
-            const targetUrls = selectedUrls.slice(0, Math.min(MINIMAX_H3_MAX_SPEC.maxReferenceImages, remainingSlots));
+            const targetUrls = selectedUrls.slice(0, MAX_MOTION_IMAGES);
             const uploadedImages = await Promise.all(
               targetUrls.map(async (u, idx) => ({
                 id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,

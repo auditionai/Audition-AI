@@ -165,9 +165,7 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
       return 'light';
     }
   });
-  const [spotlightPrompt, setSpotlightPrompt] = useState(
-    'Chụp chân dung editorial ánh sáng cửa sổ tự nhiên, tông màu film điện ảnh, độ phân giải 4K...'
-  );
+  const [spotlightPrompt, setSpotlightPrompt] = useState('');
   const [mobileIndustry, setMobileIndustry] = useState<'fashion' | 'beauty'>('fashion');
   const [activePersona, setActivePersona] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -621,40 +619,52 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           </div>
         </section>
 
-        {/* ==================== 2. SPOTLIGHT MODEL MỚI (Nano Banana 2.1) ==================== */}
-        <section id="spotlight" className="relative w-full bg-[var(--pv-bg-alt)] border-y border-[var(--pv-border)] py-20 sm:py-28 px-4 sm:px-8 overflow-hidden">
-          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] gap-10 lg:gap-12 items-center">
-            <div className="space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#22d3ee]/40 bg-[#22d3ee]/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#22d3ee]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee] animate-pulse" />
+        {/* ==================== 2. SPOTLIGHT MODEL MỚI (Nano Banana 2.1 — Exact Tramsangtao Layout) ==================== */}
+        <section id="spotlight" className="relative w-full bg-[var(--pv-bg)] py-20 sm:py-28 px-4 sm:px-8 overflow-hidden">
+          {isDark && (
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(36% 44% at 10% 56%, rgba(14,165,173,0.14) 0%, transparent 70%), radial-gradient(34% 44% at 76% 52%, rgba(34,211,238,0.1) 0%, transparent 70%)',
+              }}
+            />
+          )}
+          <div className="relative z-10 max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-10 lg:gap-12 items-center">
+            <div className="flex flex-col items-center text-center space-y-6">
+              <div className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[#22d3ee]/35 bg-[#22d3ee]/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#67e8f9]">
+                <span className="text-[#22d3ee]">✦</span>
                 <span>Vừa ra mắt · Google</span>
               </div>
 
-              <h2 className="pv-display text-[32px] sm:text-[44px] xl:text-[54px] font-extrabold leading-[1.06] tracking-[-0.02em] text-[var(--pv-text)]">
+              <h2 className="pv-display text-[36px] sm:text-[50px] xl:text-[58px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[var(--pv-text)]">
                 Trải nghiệm model mới
                 <br />
-                <span className="inline-flex items-center gap-2.5 mt-1">
-                  <BrandMark brand="Google" size={34} />
+                <span className="inline-flex items-center justify-center gap-3 mt-1.5">
+                  <BrandMark brand="Google" size={38} />
                   <span className={`italic pr-2 ${heroBrandGradient}`}>Nano Banana 2.1</span>
                 </span>
               </h2>
 
-              <p className="text-[15px] sm:text-base text-[var(--pv-muted)] max-w-xl leading-relaxed">
-                Thế hệ tạo ảnh mới nhất từ Google với ánh sáng tự nhiên, chi tiết chân thực và khả năng hiểu tiếng Việt xuất sắc.
+              <p className="text-sm sm:text-[15px] text-[var(--pv-muted)] max-w-xl mx-auto leading-relaxed">
+                Model tạo ảnh mới nhất của Google: ảnh chân thực tới 4K, kết hợp được nhiều ảnh tham chiếu trong một lần tạo · Có thể sử dụng ngay hôm nay
               </p>
 
-              <div className="rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/55 p-4 sm:p-5 backdrop-blur-md space-y-3 max-w-2xl transition-all focus-within:border-[#22d3ee]/50 focus-within:shadow-[0_0_0_1px_rgba(34,211,238,0.25)]">
+              <div className="w-full text-left rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/45 p-4 sm:p-5 backdrop-blur-md space-y-3 transition-all focus-within:border-[#22d3ee]/50 focus-within:shadow-[0_0_0_1px_rgba(34,211,238,0.25)]">
+                <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[var(--pv-dim)]">
+                  <span className="text-[#22d3ee]">✦</span>
+                  <span>Mô tả ý tưởng của bạn</span>
+                </div>
                 <textarea
                   value={spotlightPrompt}
                   onChange={(e) => setSpotlightPrompt(e.target.value)}
                   rows={3}
-                  placeholder="Mô tả ý tưởng của bạn..."
-                  className="w-full bg-transparent text-sm sm:text-[15px] text-[var(--pv-text)] placeholder:text-[var(--pv-dim)] outline-none resize-none leading-relaxed"
+                  placeholder="Ví dụ: cô gái áo dài bên hàng tre, ánh nắng giờ vàng, chất liệu lụa tự nhiên..."
+                  className="w-full bg-transparent text-sm text-[var(--pv-text)] placeholder:text-[var(--pv-dim)] outline-none resize-none leading-relaxed"
                 />
-                <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--pv-border)]">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pv-muted)]">
-                    <BrandMark brand="Google" size={14} />
-                    <span>Nano Banana 2.1</span>
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <span className="text-xs font-medium text-[var(--pv-dim)]">
+                    Nano Banana 2.1
                   </span>
                   <button
                     type="button"
@@ -667,7 +677,7 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
               </div>
             </div>
 
-            <div className="mx-auto w-full max-w-[290px] sm:max-w-[310px]">
+            <div className="mx-auto w-full max-w-[300px] sm:max-w-[320px]">
               <div className="overflow-hidden rounded-2xl border border-[#22d3ee]/30 bg-[var(--pv-surface)] shadow-[0_30px_90px_-20px_rgba(34,211,238,0.32),0_0_0_1px_rgba(34,211,238,0.22)]">
                 <img
                   src={media.spotlightPortrait}

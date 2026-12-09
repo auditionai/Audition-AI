@@ -6,6 +6,7 @@ import { getLandingMediaConfig } from '../services/economyService';
 import { Preview10Logo } from './components/Logo';
 import {
   DEFAULT_LANDING_MEDIA,
+  getLandingMediaFrame,
   LandingMediaConfig,
   normalizeLandingMediaConfig,
 } from './landingMediaConfig';
@@ -885,24 +886,38 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
 
               <div className="relative grid grid-cols-1 md:grid-cols-12 gap-4 items-center py-4">
                 <div className="md:col-span-4 flex justify-center relative z-10">
-                  <div className="rounded-2xl border border-[#22d3ee]/35 bg-[var(--pv-surface)] p-1.5 w-44 shadow-[0_20px_50px_-15px_rgba(34,211,238,0.28)]">
-                    <img
-                      src={media.personaMain}
-                      alt="Ảnh gốc"
-                      className="w-full aspect-square object-cover rounded-xl"
-                    />
-                    <div className="text-center text-[11px] font-bold text-[var(--pv-muted)] pt-1.5">Ảnh gốc</div>
-                  </div>
+                  {(() => {
+                    const frame = getLandingMediaFrame(media, 'personaMain', '9:16', 'cover', 15);
+                    return (
+                      <div className="rounded-2xl border border-[#22d3ee]/35 bg-[var(--pv-surface)] p-1.5 w-44 shadow-[0_20px_50px_-15px_rgba(34,211,238,0.28)]">
+                        <img
+                          src={media.personaMain}
+                          alt="Ảnh gốc"
+                          className={`w-full ${frame.aspectClass} ${frame.fitClass} rounded-xl`}
+                          style={frame.style}
+                        />
+                        <div className="text-center text-[11px] font-bold text-[var(--pv-muted)] pt-1.5">Ảnh gốc</div>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10">
-                  {media.personaGallery.map((imgUrl, idx) => (
-                    <div
-                      key={`${imgUrl}-${idx}`}
-                      className={`overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] transition-transform duration-300 hover:-translate-y-1 ${idx % 2 === 0 ? '-rotate-3' : 'rotate-3'}`}
-                    >
-                      <img src={imgUrl} alt={`Biến thể ${idx + 1}`} className="w-full aspect-[3/4] object-cover" />
-                    </div>
-                  ))}
+                  {media.personaGallery.map((imgUrl, idx) => {
+                    const frame = getLandingMediaFrame(media, `personaGallery-${idx}`, '3:4', 'cover', 20);
+                    return (
+                      <div
+                        key={`${imgUrl}-${idx}`}
+                        className={`overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] transition-transform duration-300 hover:-translate-y-1 ${idx % 2 === 0 ? '-rotate-3' : 'rotate-3'}`}
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`Biến thể ${idx + 1}`}
+                          className={`w-full ${frame.aspectClass} ${frame.fitClass}`}
+                          style={frame.style}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -983,13 +998,19 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                 Nhận Vcoin ngay →
               </button>
             </div>
-            <div className="overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_24px_70px_-20px_rgba(0,0,0,0.5)]">
-              <img
-                src={media.rewardsHero}
-                alt="Chương trình thưởng"
-                className="w-full aspect-video object-cover"
-              />
-            </div>
+            {(() => {
+              const frame = getLandingMediaFrame(media, 'rewardsHero', '16:9', 'cover', 50);
+              return (
+                <div className="overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_24px_70px_-20px_rgba(0,0,0,0.5)]">
+                  <img
+                    src={media.rewardsHero}
+                    alt="Chương trình thưởng"
+                    className={`w-full ${frame.aspectClass} ${frame.fitClass}`}
+                    style={frame.style}
+                  />
+                </div>
+              );
+            })()}
           </div>
         </section>
 

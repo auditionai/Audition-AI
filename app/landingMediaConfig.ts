@@ -1,3 +1,11 @@
+export type LandingMediaAspect = '9:16' | '3:4' | '1:1' | '16:9';
+
+export interface LandingMediaFrameStyle {
+  aspect?: LandingMediaAspect;
+  fit?: 'cover' | 'contain';
+  posY?: number;
+}
+
 export interface LandingBeforeAfterItem {
   title: string;
   tag: string;
@@ -38,8 +46,40 @@ export interface LandingMediaConfig {
   rewardsHero: string;
 
   beforeAfter: LandingBeforeAfterItem[];
+  frameStyles?: Record<string, LandingMediaFrameStyle>;
   updatedAt?: string;
 }
+
+export const getLandingMediaAspectClass = (aspect?: LandingMediaAspect, fallback = 'aspect-[9/16]') => {
+  if (aspect === '9:16') return 'aspect-[9/16]';
+  if (aspect === '3:4') return 'aspect-[3/4]';
+  if (aspect === '1:1') return 'aspect-square';
+  if (aspect === '16:9') return 'aspect-video';
+  return fallback;
+};
+
+export const getLandingMediaFrame = (
+  config: LandingMediaConfig,
+  slotKey: string,
+  defaultAspect: LandingMediaAspect,
+  defaultFit: 'cover' | 'contain' = 'cover',
+  defaultPosY = 20,
+) => {
+  const custom = config.frameStyles?.[slotKey];
+  const aspect = custom?.aspect || defaultAspect;
+  const fit = custom?.fit || defaultFit;
+  const posY = typeof custom?.posY === 'number' && Number.isFinite(custom.posY)
+    ? Math.max(0, Math.min(100, Math.round(custom.posY)))
+    : defaultPosY;
+  return {
+    aspect,
+    aspectClass: getLandingMediaAspectClass(aspect),
+    fit,
+    fitClass: fit === 'contain' ? 'object-contain bg-black/40' : 'object-cover',
+    posY,
+    style: fit === 'cover' ? { objectPosition: `50% ${posY}%` } : undefined,
+  };
+};
 
 export const DEFAULT_LANDING_MEDIA: LandingMediaConfig = {
   heroChar: 'https://tramsangtao.com/hero/hero-card-char.webp',
@@ -189,6 +229,23 @@ export const normalizeLandingMediaConfig = (raw?: Partial<LandingMediaConfig> | 
         afterVideo: item.afterVideo !== undefined ? strOr(item.afterVideo, def.afterVideo || '') : def.afterVideo,
       };
     }),
+    frameStyles:
+      src.frameStyles && typeof src.frameStyles === 'object'
+        ? Object.fromEntries(
+            Object.entries(src.frameStyles).map(([k, v]: [string, any]) => [
+              k,
+              {
+                ...(v?.aspect === '9:16' || v?.aspect === '3:4' || v?.aspect === '1:1' || v?.aspect === '16:9'
+                  ? { aspect: v.aspect as LandingMediaAspect }
+                  : {}),
+                ...(v?.fit === 'cover' || v?.fit === 'contain' ? { fit: v.fit as 'cover' | 'contain' } : {}),
+                ...(typeof v?.posY === 'number' && Number.isFinite(v.posY)
+                  ? { posY: Math.max(0, Math.min(100, Math.round(v.posY))) }
+                  : {}),
+              },
+            ]),
+          )
+        : {},
     updatedAt: typeof src.updatedAt === 'string' ? src.updatedAt : undefined,
   };
 };

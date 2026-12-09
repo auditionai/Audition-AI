@@ -4,8 +4,11 @@ import { getLandingMediaConfig, saveLandingMediaConfig } from '../../../services
 import { uploadFileToR2 } from '../../../services/storageService';
 import {
   DEFAULT_LANDING_MEDIA,
+  getLandingMediaAspectClass,
   LandingBeforeAfterItem,
+  LandingMediaAspect,
   LandingMediaConfig,
+  LandingMediaFrameStyle,
   normalizeLandingMediaConfig,
 } from '../../landingMediaConfig';
 
@@ -19,7 +22,12 @@ interface MediaSlotProps {
   uploading: boolean;
   onChange: (next: string) => void;
   onUpload: (file: File) => void;
+  defaultAspect?: LandingMediaAspect;
+  frameStyle?: LandingMediaFrameStyle;
+  onChangeFrameStyle?: (next: LandingMediaFrameStyle) => void;
 }
+
+const ASPECT_CHOICES: LandingMediaAspect[] = ['9:16', '3:4', '1:1', '16:9'];
 
 const MediaSlotCard: React.FC<MediaSlotProps> = ({
   label,
@@ -29,8 +37,14 @@ const MediaSlotCard: React.FC<MediaSlotProps> = ({
   uploading,
   onChange,
   onUpload,
+  defaultAspect,
+  frameStyle,
+  onChangeFrameStyle,
 }) => {
   const isCustom = value !== defaultValue;
+  const effectiveAspect = frameStyle?.aspect || defaultAspect;
+  const effectiveFit = frameStyle?.fit || 'cover';
+  const effectivePosY = typeof frameStyle?.posY === 'number' ? frameStyle.posY : 20;
 
   return (
     <div className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-3.5 space-y-2.5 flex flex-col justify-between">
@@ -43,14 +57,25 @@ const MediaSlotCard: React.FC<MediaSlotProps> = ({
               : 'bg-sky-500/15 text-sky-500'
           }`}
         >
-          {kind === 'video' ? 'Video' : 'Ảnh'}
+          {kind === 'video' ? 'Video' : effectiveAspect ? `Ảnh · ${effectiveAspect}` : 'Ảnh'}
         </span>
       </div>
 
-      <div className="rounded-lg overflow-hidden border border-[var(--pv-border)] bg-black/15 aspect-video flex items-center justify-center">
+      <div className="rounded-lg overflow-hidden border border-[var(--pv-border)] bg-black/20 h-44 flex items-center justify-center p-2">
         {value ? (
           kind === 'video' ? (
-            <video src={value} controls muted playsInline className="w-full h-full object-contain bg-black" />
+            <video src={value} controls muted playsInline className="w-full h-full object-contain bg-black rounded" />
+          ) : effectiveAspect ? (
+            <div
+              className={`h-full max-w-full overflow-hidden rounded-lg border border-white/15 bg-black/40 ${getLandingMediaAspectClass(effectiveAspect)}`}
+            >
+              <img
+                src={value}
+                alt={label}
+                className={`w-full h-full ${effectiveFit === 'contain' ? 'object-contain' : 'object-cover'}`}
+                style={effectiveFit === 'cover' ? { objectPosition: `50% ${effectivePosY}%` } : undefined}
+              />
+            </div>
           ) : (
             <img src={value} alt={label} className="w-full h-full object-contain" />
           )
@@ -58,6 +83,74 @@ const MediaSlotCard: React.FC<MediaSlotProps> = ({
           <span className="text-[11px] text-[var(--pv-muted)]">Chưa có media</span>
         )}
       </div>
+
+      {kind === 'image' && onChangeFrameStyle && (
+        <div className="rounded-lg border border-[var(--pv-border)] bg-[var(--pv-surface)] p-2 space-y-2">
+          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--pv-muted)]">
+              Khung hiển thị
+            </span>
+            <div className="flex items-center gap-1">
+              {ASPECT_CHOICES.map((ar) => {
+                const active = effectiveAspect === ar;
+                return (
+                  <button
+                    key={ar}
+                    type="button"
+                    onClick={() => onChangeFrameStyle({ ...frameStyle, aspect: ar })}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer transition ${
+                      active
+                        ? 'bg-[#22d3ee] text-[#041d24]'
+                        : 'bg-[var(--pv-panel)] text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
+                    }`}
+                  >
+                    {ar}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex rounded-md border border-[var(--pv-border)] bg-[var(--pv-panel)] p-0.5 text-[10px] font-bold">
+              <button
+                type="button"
+                onClick={() => onChangeFrameStyle({ ...frameStyle, fit: 'cover' })}
+                className={`px-2 py-0.5 rounded cursor-pointer ${
+                  effectiveFit === 'cover' ? 'bg-[var(--pv-surface)] text-[var(--pv-text)] shadow-xs' : 'text-[var(--pv-muted)]'
+                }`}
+              >
+                Lấp đầy
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeFrameStyle({ ...frameStyle, fit: 'contain' })}
+                className={`px-2 py-0.5 rounded cursor-pointer ${
+                  effectiveFit === 'contain' ? 'bg-[var(--pv-surface)] text-[var(--pv-text)] shadow-xs' : 'text-[var(--pv-muted)]'
+                }`}
+              >
+                Nguyên ảnh
+              </button>
+            </div>
+
+            {effectiveFit === 'cover' && (
+              <label className="flex-1 flex items-center gap-1.5 text-[10px] text-[var(--pv-muted)]">
+                <span className="shrink-0">Cắt dọc</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={effectivePosY}
+                  onChange={(e) => onChangeFrameStyle({ ...frameStyle, posY: Number(e.target.value) })}
+                  className="w-full h-1 accent-[#22d3ee] cursor-pointer"
+                />
+                <span className="pv-mono w-7 text-right shrink-0">{effectivePosY}%</span>
+              </label>
+            )}
+          </div>
+        </div>
+      )}
 
       <input
         type="text"
@@ -472,6 +565,14 @@ export const LandingMediaPanel: React.FC = () => {
                   uploading={uploadingSlot === 'personaMain'}
                   onChange={(v) => setField('personaMain', v)}
                   onUpload={(f) => void handleUploadSlot('personaMain', f, (u) => setField('personaMain', u))}
+                  defaultAspect="9:16"
+                  frameStyle={config.frameStyles?.personaMain}
+                  onChangeFrameStyle={(next) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      frameStyles: { ...(prev.frameStyles || {}), personaMain: next },
+                    }))
+                  }
                 />
                 {config.personaGallery.map((url, idx) => (
                   <MediaSlotCard
@@ -485,6 +586,14 @@ export const LandingMediaPanel: React.FC = () => {
                     onUpload={(f) =>
                       void handleUploadSlot(`personaGallery-${idx}`, f, (u) => updatePersonaGallery(idx, u))
                     }
+                    defaultAspect="3:4"
+                    frameStyle={config.frameStyles?.[`personaGallery-${idx}`]}
+                    onChangeFrameStyle={(next) =>
+                      setConfig((prev) => ({
+                        ...prev,
+                        frameStyles: { ...(prev.frameStyles || {}), [`personaGallery-${idx}`]: next },
+                      }))
+                    }
                   />
                 ))}
                 <MediaSlotCard
@@ -495,6 +604,14 @@ export const LandingMediaPanel: React.FC = () => {
                   uploading={uploadingSlot === 'rewardsHero'}
                   onChange={(v) => setField('rewardsHero', v)}
                   onUpload={(f) => void handleUploadSlot('rewardsHero', f, (u) => setField('rewardsHero', u))}
+                  defaultAspect="16:9"
+                  frameStyle={config.frameStyles?.rewardsHero}
+                  onChangeFrameStyle={(next) =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      frameStyles: { ...(prev.frameStyles || {}), rewardsHero: next },
+                    }))
+                  }
                 />
               </div>
             )}

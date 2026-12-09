@@ -347,8 +347,8 @@ export const LandingMediaPanel: React.FC = () => {
                   onUpload={(f) => void handleUploadSlot('mobileBeautyProduct', f, (u) => setField('mobileBeautyProduct', u))}
                 />
                 <MediaSlotCard
-                  label="Tab Video & Motion — Ảnh Studio"
-                  kind="image"
+                  label="Tab Video & Motion — Video Motion Control mẫu"
+                  kind="video"
                   value={config.mobileBeautyTryon}
                   defaultValue={DEFAULT_LANDING_MEDIA.mobileBeautyTryon}
                   uploading={uploadingSlot === 'mobileBeautyTryon'}

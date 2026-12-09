@@ -59,7 +59,7 @@ export const DEFAULT_LANDING_MEDIA: LandingMediaConfig = {
   mobileFashionVideo: 'https://tramsangtao.com/hero/hero-card-i2v.mp4',
   mobileFashionVideoPoster: 'https://tramsangtao.com/landing-mobile/video-poster.webp',
   mobileBeautyProduct: 'https://tramsangtao.com/landing-mobile/serum-phone.webp',
-  mobileBeautyTryon: 'https://tramsangtao.com/landing-mobile/serum-studio.webp',
+  mobileBeautyTryon: 'https://tramsangtao.com/hero/hero-input-video.mp4',
   mobileBeautyVideo: 'https://tramsangtao.com/landing-mobile/serum-ad.mp4',
   mobileBeautyVideoPoster: 'https://tramsangtao.com/landing-mobile/serum-ad-poster.webp',
 

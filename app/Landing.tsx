@@ -576,13 +576,24 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
               <div className="text-[10px] font-bold text-[var(--pv-text)]">Ảnh gốc</div>
             </div>
             <div className="tst-card rounded-xl p-1.5 space-y-1 text-center">
-              <img
-                src={mobileIndustry === 'fashion' ? media.mobileFashionTryon : media.mobileBeautyTryon}
-                alt="Ảnh 3D"
-                className="w-full aspect-[3/4] object-cover rounded-lg"
-              />
+              {mobileIndustry === 'beauty' && !/\.(webp|png|jpe?g|gif)(\?|$)/i.test(media.mobileBeautyTryon) ? (
+                <video
+                  src={media.mobileBeautyTryon}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full aspect-[3/4] object-cover rounded-lg"
+                />
+              ) : (
+                <img
+                  src={mobileIndustry === 'fashion' ? media.mobileFashionTryon : media.mobileBeautyTryon}
+                  alt={mobileIndustry === 'fashion' ? 'Ảnh 3D' : 'Video mẫu'}
+                  className="w-full aspect-[3/4] object-cover rounded-lg"
+                />
+              )}
               <div className="text-[10px] font-bold text-[var(--pv-text)]">
-                {mobileIndustry === 'fashion' ? 'Ảnh 3D' : 'Studio AI'}
+                {mobileIndustry === 'fashion' ? 'Ảnh 3D' : 'Video mẫu'}
               </div>
             </div>
             <div className="tst-card rounded-xl p-1.5 space-y-1 text-center">

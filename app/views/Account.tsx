@@ -121,7 +121,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
   isAdmin,
 }) => {
   const { notify, confirm } = useNotification();
-  const [activeTab, setActiveTab] = useState<'overview' | 'topup_history' | 'referral' | 'security' | 'settings'>(() =>
+  const [activeTab, setActiveTab] = useState<'overview' | 'topup_history' | 'referral' | 'settings'>(() =>
     consumeAccountTabIntent() || 'overview'
   );
   const [rewardsSummary, setRewardsSummary] = useState<RewardsSummaryResponse | null>(null);
@@ -632,7 +632,6 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
             { id: 'overview' as const, label: 'Tổng quan' },
             { id: 'topup_history' as const, label: 'Nạp tiền' },
             { id: 'referral' as const, label: 'Giới thiệu' },
-            { id: 'security' as const, label: 'Bảo mật' },
             { id: 'settings' as const, label: 'Cài đặt' },
           ].map((tab) => {
             const active = activeTab === tab.id;
@@ -1816,121 +1815,124 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
         />
       )}
 
-      {/* 3. Tab: Bảo mật */}
-      {activeTab === 'security' && (
-        <section className="tst-card rounded-2xl p-6 space-y-5 max-w-2xl">
-          <div>
-            <h2 className="pv-display text-base font-extrabold text-[var(--pv-text)]">
-              Đổi mật khẩu tài khoản
-            </h2>
-            <p className="text-xs text-[var(--pv-muted)] mt-0.5">
-              Xác minh mật khẩu hiện tại trước khi đặt mật khẩu mới (tối thiểu 6 ký tự).
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[var(--pv-text)]">Mật khẩu hiện tại</label>
-              <input
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[var(--pv-text)]">Mật khẩu mới</label>
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Ít nhất 6 ký tự"
-                className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[var(--pv-text)]">Xác nhận mật khẩu mới</label>
-              <input
-                type="password"
-                value={confirmNewPassword}
-                onChange={(e) => setConfirmNewPassword(e.target.value)}
-                placeholder="Nhập lại mật khẩu mới"
-                className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="pt-2 flex justify-end">
-            <button
-              type="button"
-              onClick={() => void handleUpdatePassword()}
-              disabled={isUpdatingPassword}
-              className="tst-btn-teal h-10 px-6 text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
-            >
-              {isUpdatingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* 5. Tab: Cài đặt */}
+      {/* 3. Tab: Cài đặt & Bảo mật */}
       {activeTab === 'settings' && (
-        <section className="tst-card rounded-2xl p-6 space-y-5 max-w-2xl">
-          <div>
-            <h2 className="pv-display text-base font-extrabold text-[var(--pv-text)]">
-              Cài đặt hồ sơ cá nhân
-            </h2>
-            <p className="text-xs text-[var(--pv-muted)] mt-0.5">
-              Cập nhật tên hiển thị và ảnh đại diện của bạn trên Audition AI.
-            </p>
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <section className="tst-card rounded-2xl p-6 flex flex-col justify-between gap-5">
+            <div className="space-y-5">
+              <div>
+                <h2 className="pv-display text-base font-extrabold text-[var(--pv-text)]">
+                  Cài đặt hồ sơ cá nhân
+                </h2>
+                <p className="text-xs text-[var(--pv-muted)] mt-0.5">
+                  Cập nhật tên hiển thị và ảnh đại diện của bạn trên Audition AI.
+                </p>
+              </div>
 
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[var(--pv-text)]">Tên hiển thị</label>
-              <input
-                type="text"
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                placeholder="Nhập tên hiển thị..."
-                className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
-              />
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[var(--pv-text)]">Tên hiển thị</label>
+                  <input
+                    type="text"
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    placeholder="Nhập tên hiển thị..."
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[var(--pv-text)]">Link ảnh đại diện (URL)</label>
+                  <input
+                    type="url"
+                    value={formAvatar}
+                    onChange={(e) => setFormAvatar(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[var(--pv-text)]">Email đăng nhập</label>
+                  <input
+                    type="email"
+                    value={userProfile.email || ''}
+                    disabled
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-sunken)] border border-[var(--pv-border)] text-sm text-[var(--pv-muted)] opacity-80 cursor-not-allowed"
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[var(--pv-text)]">Link ảnh đại diện (URL)</label>
-              <input
-                type="url"
-                value={formAvatar}
-                onChange={(e) => setFormAvatar(e.target.value)}
-                placeholder="https://..."
-                className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
-              />
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => void handleSaveProfile()}
+                disabled={isSavingProfile}
+                className="tst-btn-teal h-10 px-6 text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
+              >
+                {isSavingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </button>
+            </div>
+          </section>
+
+          <section className="tst-card rounded-2xl p-6 flex flex-col justify-between gap-5">
+            <div className="space-y-5">
+              <div>
+                <h2 className="pv-display text-base font-extrabold text-[var(--pv-text)]">
+                  Đổi mật khẩu tài khoản
+                </h2>
+                <p className="text-xs text-[var(--pv-muted)] mt-0.5">
+                  Xác minh mật khẩu hiện tại trước khi đặt mật khẩu mới (tối thiểu 6 ký tự).
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[var(--pv-text)]">Mật khẩu hiện tại</label>
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[var(--pv-text)]">Mật khẩu mới</label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Ít nhất 6 ký tự"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-[var(--pv-text)]">Xác nhận mật khẩu mới</label>
+                  <input
+                    type="password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    placeholder="Nhập lại mật khẩu mới"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-[var(--pv-text)]">Email đăng nhập</label>
-              <input
-                type="email"
-                value={userProfile.email || ''}
-                disabled
-                className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-sunken)] border border-[var(--pv-border)] text-sm text-[var(--pv-muted)] opacity-80 cursor-not-allowed"
-              />
+            <div className="pt-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => void handleUpdatePassword()}
+                disabled={isUpdatingPassword}
+                className="tst-btn-teal h-10 px-6 text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
+              >
+                {isUpdatingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
+              </button>
             </div>
-          </div>
-
-          <div className="pt-2 flex justify-end">
-            <button
-              type="button"
-              onClick={() => void handleSaveProfile()}
-              disabled={isSavingProfile}
-              className="tst-btn-teal h-10 px-6 text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
-            >
-              {isSavingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}
-            </button>
-          </div>
-        </section>
+          </section>
+        </div>
       )}
     </div>
   );

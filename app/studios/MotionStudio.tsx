@@ -138,12 +138,40 @@ const MAX_MOTION_VIDEOS = 1;
 const MAX_MOTION_FILES = MAX_MOTION_IMAGES + MAX_MOTION_VIDEOS;
 const MAX_MOTION_VIDEO_SECONDS = 15;
 
-const measureVideoDuration = (src: string): Promise<number> =>
+const SUPPORTED_RATIO_VALUES: Array<{ id: string; value: number }> = [
+  { id: '16:9', value: 16 / 9 },
+  { id: '9:16', value: 9 / 16 },
+  { id: '1:1', value: 1 },
+  { id: '4:3', value: 4 / 3 },
+  { id: '3:4', value: 3 / 4 },
+  { id: '21:9', value: 21 / 9 },
+];
+
+const detectClosestAspectRatio = (width: number, height: number): string => {
+  if (!width || !height || !Number.isFinite(width / height)) return '9:16';
+  const target = width / height;
+  let best = SUPPORTED_RATIO_VALUES[0];
+  let minDiff = Math.abs(target - best.value);
+  for (const candidate of SUPPORTED_RATIO_VALUES.slice(1)) {
+    const diff = Math.abs(target - candidate.value);
+    if (diff < minDiff) {
+      minDiff = diff;
+      best = candidate;
+    }
+  }
+  return best.id;
+};
+
+const measureVideoMetadata = (src: string): Promise<{ duration: number; aspectRatio: string }> =>
   new Promise((resolve) => {
     const v = document.createElement('video');
     v.preload = 'metadata';
-    v.onloadedmetadata = () => resolve(Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 5);
-    v.onerror = () => resolve(5);
+    v.onloadedmetadata = () =>
+      resolve({
+        duration: Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 5,
+        aspectRatio: detectClosestAspectRatio(v.videoWidth, v.videoHeight),
+      });
+    v.onerror = () => resolve({ duration: 5, aspectRatio: '9:16' });
     v.src = src;
   });
 
@@ -607,7 +635,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
     setUploadingMedia(true);
     try {
       const objectUrl = URL.createObjectURL(file);
-      const rawDuration = await measureVideoDuration(objectUrl);
+      const { duration: rawDuration, aspectRatio: detectedAspectRatio } = await measureVideoMetadata(objectUrl);
       URL.revokeObjectURL(objectUrl);
 
       if (rawDuration > MAX_MOTION_VIDEO_SECONDS) {
@@ -632,7 +660,8 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
         durationSec,
       };
       setReferenceItems((prev) => [...prev.filter((item) => item.kind !== 'video'), nextVideoItem]);
-      notify(`Đã tải video mẫu (${durationSec}s).`, 'success');
+      setAspectRatio(detectedAspectRatio);
+      notify(`Đã tải video mẫu (${durationSec}s · ${detectedAspectRatio}).`, 'success');
     } catch (err: any) {
       notify(`Lỗi tải video mẫu: ${err?.message || err}`, 'error');
     } finally {
@@ -1019,14 +1048,18 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                               Audio
                             </div>
                           )}
-                          <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/75 text-white text-[8.5px] font-bold">
+                          <span
+                            className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold leading-none shadow-sm"
+                            style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', color: '#ffffff' }}
+                          >
                             {referenceLabels[idx]}
                             {item.kind === 'video' && item.durationSec ? ` · ${item.durationSec}s` : ''}
                           </span>
                           <button
                             type="button"
                             onClick={() => setReferenceItems((prev) => prev.filter((r) => r.id !== item.id))}
-                            className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 text-white text-[10px] flex items-center justify-center cursor-pointer"
+                            className="absolute top-1 right-1 w-4.5 h-4.5 rounded-full text-[11px] font-bold leading-none flex items-center justify-center cursor-pointer shadow-sm"
+                            style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', color: '#ffffff' }}
                           >
                             ×
                           </button>

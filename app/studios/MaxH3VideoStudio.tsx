@@ -1069,13 +1069,17 @@ export const Preview10MaxH3VideoStudio: React.FC<Preview10MaxH3VideoStudioProps>
                                   Audio
                                 </div>
                               )}
-                              <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/75 text-white text-[8.5px] font-bold">
+                              <span
+                                className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold leading-none shadow-sm"
+                                style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', color: '#ffffff' }}
+                              >
                                 {referenceLabels[idx]}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setReferenceItems((prev) => prev.filter((r) => r.id !== item.id))}
-                                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 text-white text-[10px] flex items-center justify-center cursor-pointer"
+                                className="absolute top-1 right-1 w-4.5 h-4.5 rounded-full text-[11px] font-bold leading-none flex items-center justify-center cursor-pointer shadow-sm"
+                                style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', color: '#ffffff' }}
                               >
                                 ×
                               </button>

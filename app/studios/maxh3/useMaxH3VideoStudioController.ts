@@ -30,6 +30,11 @@ import { Feature, GeneratedImage, GenerationDiscountConfig, ViewId } from '../..
 import { PvIcon } from '../../../preview/shared/PreviewIcons';
 import { Preview10ModelSelector, type ModelProviderKey, type Preview10ModelOption } from '../../components/ModelSelector';
 import { Preview10AssetPickerModal, type PickerAssetItem } from '../../components/AssetPickerModal';
+import {
+  getLocalUploadHistory,
+  LOCAL_UPLOAD_HISTORY_EVENT,
+  saveLocalUploadHistoryItems,
+} from '../../../services/localUploadHistoryService';
 import { Preview10ResultDetailModal } from '../../components/ResultDetailModal';
 import { Preview10Select } from '../../components/Select';
 import { PromptMentionEditor, type PromptMentionItem } from '../../components/PromptMentionEditor';
@@ -231,6 +236,27 @@ const { notify } = useNotification();
     } catch {
       // ignore storage read error
     }
+    let active = true;
+    const syncLocal = () => {
+      void getLocalUploadHistory()
+        .then((items) => {
+          if (!active || items.length === 0) return;
+          setUploadedHistoryAssets((prev) => {
+            const seen = new Set(items.map((x) => x.url));
+            return [
+              ...items.map((it) => ({ id: it.id, url: it.url, label: it.label })),
+              ...prev.filter((p) => !seen.has(p.url)),
+            ].slice(0, 60);
+          });
+        })
+        .catch(() => {});
+    };
+    syncLocal();
+    window.addEventListener(LOCAL_UPLOAD_HISTORY_EVENT, syncLocal);
+    return () => {
+      active = false;
+      window.removeEventListener(LOCAL_UPLOAD_HISTORY_EVENT, syncLocal);
+    };
   }, [userId]);
 
   useEffect(() => {
@@ -501,11 +527,13 @@ const { notify } = useNotification();
     setUploadingMedia(true);
     try {
       const url = await uploadFileToR2(file, 'inputs/maxh3');
+      const frameLabel = file.name || (target === 'start' ? 'Ảnh bắt đầu' : 'Ảnh kết thúc');
+      void saveLocalUploadHistoryItems([{ url, label: frameLabel }]);
       setUploadedHistoryAssets((prev) => {
         const nextItem: PickerAssetItem = {
           id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           url,
-          label: file.name || (target === 'start' ? 'Ảnh bắt đầu' : 'Ảnh kết thúc'),
+          label: frameLabel,
         };
         return [nextItem, ...prev.filter((p) => p.url !== url)].slice(0, 40);
       });
@@ -597,6 +625,7 @@ const { notify } = useNotification();
 
         const url = await uploadFileToR2(uploadTarget, 'inputs/maxh3-ref');
         if (kind === 'image') {
+          void saveLocalUploadHistoryItems([{ url, label: file.name || 'Ảnh mẫu' }]);
           setUploadedHistoryAssets((prev) => {
             const nextItem: PickerAssetItem = {
               id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

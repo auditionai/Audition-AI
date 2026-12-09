@@ -105,6 +105,11 @@ import {
   groupItemsByDate,
 } from '../../components/StudioWidgets';
 import { Preview10AssetPickerModal, type PickerAssetItem } from '../../components/AssetPickerModal';
+import {
+  getLocalUploadHistory,
+  LOCAL_UPLOAD_HISTORY_EVENT,
+  saveLocalUploadHistoryItems,
+} from '../../../services/localUploadHistoryService';
 
 export interface Preview10ImageStudioProps {
   feature: Feature;
@@ -242,6 +247,30 @@ const { notify } = useNotification();
   const [pickerTarget, setPickerTarget] = useState<{ kind: 'char'; index: number } | { kind: 'pose' } | null>(null);
   const [sessionOutputAssets, setSessionOutputAssets] = useState<PickerAssetItem[]>([]);
   const [sessionHistoryAssets, setSessionHistoryAssets] = useState<PickerAssetItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const syncLocalUploads = () => {
+      void getLocalUploadHistory()
+        .then((items) => {
+          if (!active || items.length === 0) return;
+          setSessionHistoryAssets((prev) => {
+            const seen = new Set(items.map((x) => x.url));
+            return [
+              ...items.map((it) => ({ id: it.id, url: it.url, label: it.label })),
+              ...prev.filter((p) => !seen.has(p.url)),
+            ];
+          });
+        })
+        .catch(() => {});
+    };
+    syncLocalUploads();
+    window.addEventListener(LOCAL_UPLOAD_HISTORY_EVENT, syncLocalUploads);
+    return () => {
+      active = false;
+      window.removeEventListener(LOCAL_UPLOAD_HISTORY_EVENT, syncLocalUploads);
+    };
+  }, []);
   const [dbJobs, setDbJobs] = useState<GeneratedImage[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'processing' | 'failed'>('all');
   const [gridCols, setGridCols] = useState<number>(() =>
@@ -865,6 +894,9 @@ const { notify } = useNotification();
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = String(reader.result || '');
+      if (dataUrl) {
+        void saveLocalUploadHistoryItems([{ url: dataUrl, label: file.name || 'Ảnh đã tải lên' }]);
+      }
       if (uploadTargetRef.current.kind === 'pose') {
         setPoseImage(dataUrl);
       } else {

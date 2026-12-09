@@ -1,4 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  getLocalUploadHistory,
+  LOCAL_UPLOAD_HISTORY_EVENT,
+  saveLocalUploadHistoryItems,
+} from '../../services/localUploadHistoryService';
 import { Preview10ModalPortal } from './ModalPortal';
 
 export interface PickerAssetItem {
@@ -31,10 +36,30 @@ export const Preview10AssetPickerModal: React.FC<Preview10AssetPickerModalProps>
   const [activeTab, setActiveTab] = useState<'output' | 'history'>('output');
   const [selectedUrls, setSelectedUrls] = useState<string[]>([]);
   const [localUploads, setLocalUploads] = useState<PickerAssetItem[]>([]);
+  const [persistedHistory, setPersistedHistory] = useState<PickerAssetItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    const syncLocal = () => {
+      void getLocalUploadHistory()
+        .then((items) => {
+          if (!active) return;
+          setPersistedHistory(items.map((it) => ({ id: it.id, url: it.url, label: it.label })));
+        })
+        .catch(() => {});
+    };
+    syncLocal();
+    window.addEventListener(LOCAL_UPLOAD_HISTORY_EVENT, syncLocal);
+    return () => {
+      active = false;
+      window.removeEventListener(LOCAL_UPLOAD_HISTORY_EVENT, syncLocal);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
@@ -45,9 +70,19 @@ export const Preview10AssetPickerModal: React.FC<Preview10AssetPickerModalProps>
     wasOpenRef.current = isOpen;
   }, [isOpen, initialSelected, maxSelect]);
 
+  const mergedHistory = useMemo(() => {
+    const seen = new Set<string>();
+    const out: PickerAssetItem[] = [];
+    for (const item of [...localUploads, ...persistedHistory, ...historyItems]) {
+      if (!item?.url || seen.has(item.url)) continue;
+      seen.add(item.url);
+      out.push(item);
+    }
+    return out;
+  }, [localUploads, persistedHistory, historyItems]);
+
   if (!isOpen) return null;
 
-  const mergedHistory = [...localUploads, ...historyItems];
   const visibleItems = activeTab === 'output' ? outputItems : mergedHistory;
 
   const toggleSelect = (url: string) => {
@@ -82,6 +117,7 @@ export const Preview10AssetPickerModal: React.FC<Preview10AssetPickerModalProps>
           url,
           label: file.name,
         };
+        void saveLocalUploadHistoryItems([newItem]);
         setLocalUploads((prev) => [newItem, ...prev]);
         setActiveTab('history');
         setSelectedUrls((prev) => {

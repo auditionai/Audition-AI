@@ -65,6 +65,7 @@ import {
   groupItemsByDate,
 } from '../../components/StudioWidgets';
 import { measureVideoDuration, type VideoStudioController } from './useVideoStudioController';
+import { saveLocalUploadHistoryItems } from '../../../services/localUploadHistoryService';
 
 export const VideoStudioDesktop: React.FC<{ ctx: VideoStudioController }> = ({ ctx }) => {
   const {
@@ -191,7 +192,13 @@ export const VideoStudioDesktop: React.FC<{ ctx: VideoStudioController }> = ({ c
           e.target.value = '';
           if (!f) return;
           const r = new FileReader();
-          r.onload = () => setKeyframe(String(r.result || ''));
+          r.onload = () => {
+            const dataUrl = String(r.result || '');
+            setKeyframe(dataUrl);
+            if (dataUrl) {
+              void saveLocalUploadHistoryItems([{ url: dataUrl, label: f.name || 'Ảnh Keyframe' }]);
+            }
+          };
           r.readAsDataURL(f);
         }}
       />

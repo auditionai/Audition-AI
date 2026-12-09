@@ -45,6 +45,10 @@ import {
 import { getAllowedModelsForFeature } from '../../../shared/providerRouting';
 import type { MotionGenerateRecipePayload, VideoGenerateRecipePayload } from '../../../shared/queueRecipes';
 import { Preview10AssetPickerModal, type PickerAssetItem } from '../../components/AssetPickerModal';
+import {
+  getLocalUploadHistory,
+  LOCAL_UPLOAD_HISTORY_EVENT,
+} from '../../../services/localUploadHistoryService';
 import { Preview10ModelSelector, type Preview10ModelOption } from '../../components/ModelSelector';
 import { Preview10ResultDetailModal } from '../../components/ResultDetailModal';
 import { Preview10Select } from '../../components/Select';
@@ -434,6 +438,27 @@ const { notify } = useNotification();
     } catch {
       // ignore storage read error
     }
+    let active = true;
+    const syncLocal = () => {
+      void getLocalUploadHistory()
+        .then((items) => {
+          if (!active || items.length === 0) return;
+          setUploadedHistoryAssets((prev) => {
+            const seen = new Set(items.map((x) => x.url));
+            return [
+              ...items.map((it) => ({ id: it.id, url: it.url, label: it.label })),
+              ...prev.filter((p) => !seen.has(p.url)),
+            ].slice(0, 60);
+          });
+        })
+        .catch(() => {});
+    };
+    syncLocal();
+    window.addEventListener(LOCAL_UPLOAD_HISTORY_EVENT, syncLocal);
+    return () => {
+      active = false;
+      window.removeEventListener(LOCAL_UPLOAD_HISTORY_EVENT, syncLocal);
+    };
   }, [userId]);
 
   useEffect(() => {

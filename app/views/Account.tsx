@@ -27,7 +27,11 @@ import {
   deleteImageFromStorage,
   getAllImagesFromStorage,
 } from '../../services/storageService';
-import { updatePasswordWithVerification } from '../../services/supabaseClient';
+import {
+  getCurrentAuthPasswordStatus,
+  setInitialPassword,
+  updatePasswordWithVerification,
+} from '../../services/supabaseClient';
 import { GeneratedImage, HistoryItem, UserProfile, ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { Preview10Select } from '../components/Select';
@@ -202,6 +206,8 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
   const [promoConfig, setPromoConfig] = useState({ text: '', isActive: false });
 
   // Password state
+  const [hasPassword, setHasPassword] = useState(true);
+  const [isGoogleUser, setIsGoogleUser] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -239,8 +245,15 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
         setFormName(profile.username || '');
         setFormAvatar(profile.avatar || '');
 
-        const promo = await getGiftcodePromoConfig().catch(() => null);
+        const [promo, authPasswordStatus] = await Promise.all([
+          getGiftcodePromoConfig().catch(() => null),
+          getCurrentAuthPasswordStatus().catch(() => ({ hasPassword: true, isGoogleUser: false })),
+        ]);
         if (mounted && promo) setPromoConfig(promo);
+        if (mounted) {
+          setHasPassword(authPasswordStatus.hasPassword);
+          setIsGoogleUser(authPasswordStatus.isGoogleUser);
+        }
       } catch (error: any) {
         if (!mounted) return;
         setLoadError(error?.message || 'Không thể tải hồ sơ tài khoản.');
@@ -501,8 +514,12 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
   };
 
   const handleUpdatePassword = async () => {
-    if (!currentPassword || !newPassword || !confirmNewPassword) {
-      notify('Vui lòng nhập đầy đủ thông tin mật khẩu.', 'warning');
+    if (hasPassword && !currentPassword) {
+      notify('Vui lòng nhập mật khẩu hiện tại.', 'warning');
+      return;
+    }
+    if (!newPassword || !confirmNewPassword) {
+      notify('Vui lòng nhập đầy đủ mật khẩu mới và xác nhận mật khẩu.', 'warning');
       return;
     }
     if (newPassword.length < 6) {
@@ -516,16 +533,19 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
 
     setIsUpdatingPassword(true);
     try {
-      const { error } = await updatePasswordWithVerification(
-        userProfile?.email || '',
-        currentPassword,
-        newPassword
-      );
+      const { error } = hasPassword
+        ? await updatePasswordWithVerification(userProfile?.email || '', currentPassword, newPassword)
+        : await setInitialPassword(newPassword);
       if (error) throw error;
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');
-      notify('Đã cập nhật mật khẩu thành công!', 'success');
+      if (!hasPassword) {
+        setHasPassword(true);
+        notify('Đã thiết lập mật khẩu thành công! Từ giờ bạn có thể dùng mật khẩu này để đăng nhập hoặc đổi mật khẩu.', 'success');
+      } else {
+        notify('Đã cập nhật mật khẩu thành công!', 'success');
+      }
     } catch (error: any) {
       notify(error?.message || 'Không thể cập nhật mật khẩu.', 'error');
     } finally {
@@ -1879,27 +1899,40 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
           <section className="tst-card rounded-2xl p-6 flex flex-col justify-between gap-5">
             <div className="space-y-5">
               <div>
-                <h2 className="pv-display text-base font-extrabold text-[var(--pv-text)]">
-                  Đổi mật khẩu tài khoản
-                </h2>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h2 className="pv-display text-base font-extrabold text-[var(--pv-text)]">
+                    {hasPassword ? 'Đổi mật khẩu tài khoản' : 'Thiết lập mật khẩu tài khoản'}
+                  </h2>
+                  {!hasPassword && isGoogleUser && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#d6f0f3] text-[#076f77] border border-[#0ea5ad]/30">
+                      Tài khoản Google · Chưa có mật khẩu
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-[var(--pv-muted)] mt-0.5">
-                  Xác minh mật khẩu hiện tại trước khi đặt mật khẩu mới (tối thiểu 6 ký tự).
+                  {hasPassword
+                    ? 'Xác minh mật khẩu hiện tại trước khi đặt mật khẩu mới (tối thiểu 6 ký tự).'
+                    : 'Tài khoản của bạn đăng nhập bằng Google nên chưa có mật khẩu. Hãy thiết lập mật khẩu (tối thiểu 6 ký tự) trước khi sử dụng tính năng đổi mật khẩu.'}
                 </p>
               </div>
 
               <div className="space-y-4">
+                {hasPassword && (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-[var(--pv-text)]">Mật khẩu hiện tại</label>
+                    <input
+                      type="password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
+                    />
+                  </div>
+                )}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[var(--pv-text)]">Mật khẩu hiện tại</label>
-                  <input
-                    type="password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-sm text-[var(--pv-text)] outline-none"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[var(--pv-text)]">Mật khẩu mới</label>
+                  <label className="text-xs font-bold text-[var(--pv-text)]">
+                    {hasPassword ? 'Mật khẩu mới' : 'Tạo mật khẩu mới'}
+                  </label>
                   <input
                     type="password"
                     value={newPassword}
@@ -1909,7 +1942,9 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[var(--pv-text)]">Xác nhận mật khẩu mới</label>
+                  <label className="text-xs font-bold text-[var(--pv-text)]">
+                    {hasPassword ? 'Xác nhận mật khẩu mới' : 'Nhập lại mật khẩu'}
+                  </label>
                   <input
                     type="password"
                     value={confirmNewPassword}
@@ -1928,7 +1963,11 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                 disabled={isUpdatingPassword}
                 className="tst-btn-teal h-10 px-6 text-xs font-extrabold transition cursor-pointer disabled:opacity-60"
               >
-                {isUpdatingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
+                {isUpdatingPassword
+                  ? 'Đang xử lý...'
+                  : hasPassword
+                    ? 'Cập nhật mật khẩu'
+                    : 'Thiết lập mật khẩu'}
               </button>
             </div>
           </section>

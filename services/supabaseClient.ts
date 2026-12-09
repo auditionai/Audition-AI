@@ -179,6 +179,43 @@ export const signInWithEmail = async (email: string, password: string) => {
     return await supabase.auth.signInWithPassword({ email, password });
 };
 
+export const getCurrentAuthPasswordStatus = async (): Promise<{ hasPassword: boolean; isGoogleUser: boolean }> => {
+    if (!supabase) return { hasPassword: true, isGoogleUser: false };
+    try {
+        const { data, error } = await supabase.auth.getUser();
+        if (error || !data?.user) return { hasPassword: true, isGoogleUser: false };
+        const user = data.user;
+        const providers = Array.isArray(user.app_metadata?.providers)
+            ? user.app_metadata.providers.map((p: unknown) => String(p || '').toLowerCase())
+            : [];
+        const identities = Array.isArray(user.identities) ? user.identities : [];
+        const hasEmailProvider =
+            providers.includes('email') ||
+            identities.some((identity: any) => String(identity?.provider || '').toLowerCase() === 'email') ||
+            String(user.app_metadata?.provider || '').toLowerCase() === 'email';
+        const isGoogleUser =
+            providers.includes('google') ||
+            identities.some((identity: any) => String(identity?.provider || '').toLowerCase() === 'google') ||
+            String(user.app_metadata?.provider || '').toLowerCase() === 'google';
+        const hasPassword = Boolean(user.user_metadata?.has_password === true || hasEmailProvider);
+        return { hasPassword, isGoogleUser };
+    } catch {
+        return { hasPassword: true, isGoogleUser: false };
+    }
+};
+
+export const setInitialPassword = async (newPassword: string) => {
+    if (!supabase) {
+        return { error: { message: "Chức năng yêu cầu kết nối Database." } };
+    }
+    const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+        data: { has_password: true },
+    });
+    clearSupabaseSessionCache();
+    return { error };
+};
+
 export const updatePasswordWithVerification = async (
     email: string,
     currentPassword: string,
@@ -196,7 +233,10 @@ export const updatePasswordWithVerification = async (
         return { error: { message: "Mật khẩu hiện tại không chính xác." } };
     }
 
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+        data: { has_password: true },
+    });
     clearSupabaseSessionCache();
     return { error };
 };

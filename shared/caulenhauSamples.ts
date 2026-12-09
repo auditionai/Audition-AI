@@ -338,6 +338,31 @@ export const fetchCaulenhauSamples = async (
   return samples;
 };
 
+const createSeededRandom = (seed: number) => {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+const seededShuffle = <T,>(items: T[], seed: number): T[] => {
+  const result = [...items];
+  const rand = createSeededRandom(seed);
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
+
+const getVietnamDayNumber = (nowMs = Date.now()) => {
+  const vnOffsetMs = 7 * 60 * 60 * 1000;
+  return Math.floor((nowMs + vnOffsetMs) / 86_400_000);
+};
+
 export const fetchCaulenhauTop10 = async (client: any): Promise<CaulenhauSamplePrompt[]> => {
   if (!client) {
     throw new Error('Chưa kết nối được dữ liệu CauLenhAu.');
@@ -353,7 +378,7 @@ export const fetchCaulenhauTop10 = async (client: any): Promise<CaulenhauSampleP
     )
       .order('views', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })
-      .range(0, 29),
+      .range(0, 239),
   ]);
 
   if (imagesRes.error) {
@@ -366,23 +391,35 @@ export const fetchCaulenhauTop10 = async (client: any): Promise<CaulenhauSampleP
   const privateSet = new Set<string>(rawPrivateIds);
 
   const seen = new Set<string>();
-  const topList: CaulenhauSamplePrompt[] = [];
+  const pool: CaulenhauSamplePrompt[] = [];
   for (const row of imagesRes.data || []) {
     const idStr = String(row.id);
     if (seen.has(idStr) || privateSet.has(idStr)) continue;
     seen.add(idStr);
     const mapped = mapCaulenhauSample(row, allCategory);
     const views = Number(row.views || 0) || 0;
-    topList.push({
+    pool.push({
       ...mapped,
       views,
       external_use_count: views,
       total_use_count: views,
     });
-    if (topList.length >= 10) break;
+    if (pool.length >= 200) break;
   }
 
-  return topList;
+  if (pool.length <= 10) {
+    return pool;
+  }
+
+  // Rotate daily (00:00 GMT+7) in non-overlapping blocks of 10 so consecutive days never repeat the same samples.
+  const dayNumber = getVietnamDayNumber();
+  const daysPerCycle = Math.max(1, Math.floor(pool.length / 10));
+  const cycleIndex = Math.floor(dayNumber / daysPerCycle);
+  const slotIndex = dayNumber % daysPerCycle;
+  const shuffledPool = seededShuffle(pool, cycleIndex * 2654435761 + 1013904223);
+  const dailySlice = shuffledPool.slice(slotIndex * 10, slotIndex * 10 + 10);
+
+  return dailySlice.sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
 };
 
 export const fetchPromptLibraryUsageStats = async (client: any, sampleIds: string[]): Promise<Map<string, number>> => {

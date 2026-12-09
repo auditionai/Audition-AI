@@ -362,7 +362,13 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
   }, [feature.id]);
 
   useEffect(() => {
-    if (workspaceTab !== 'templates') return;
+    if (feature.toolType === 'editing' && workspaceTab === 'templates') {
+      setWorkspaceTab('results');
+    }
+  }, [feature.toolType, workspaceTab]);
+
+  useEffect(() => {
+    if (feature.toolType === 'editing' || workspaceTab !== 'templates') return;
     let active = true;
     const category =
       CAULENHAU_SAMPLE_CATEGORIES.find((item) => item.id === templateCategoryId) || CAULENHAU_SAMPLE_CATEGORIES[0];
@@ -1168,17 +1174,19 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                     {feature.toolType === 'editing' ? 'Yêu cầu chỉnh sửa' : 'Mô tả ảnh'}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWorkspaceTab('templates');
-                    setMobileSubTab('results');
-                  }}
-                  className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <PvIcon name="sparkles" previewId="preview10" size={12} />
-                  <span>Chọn ảnh mẫu</span>
-                </button>
+                {!isEditMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorkspaceTab('templates');
+                      setMobileSubTab('results');
+                    }}
+                    className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <PvIcon name="sparkles" previewId="preview10" size={12} />
+                    <span>Chọn ảnh mẫu</span>
+                  </button>
+                )}
               </div>
 
               <PromptMentionEditor
@@ -1412,26 +1420,54 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
 
                   <div className="space-y-1.5">
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#4e687b]">
-                      Độ phân giải đầu ra
+                      Chất lượng &amp; Độ phân giải
                     </span>
-                    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2]">
+                    <div className="grid grid-cols-3 gap-2">
                       {(['1K', '2K', '4K'] as const).map((r) => {
                         const costEntry = editResolutionMap[r];
                         const disabled = !costEntry || costEntry.vcoin < 0;
                         const active = resolution === r;
+                        const presetLabel = r === '1K' ? 'Giá rẻ' : r === '2K' ? 'Cân bằng' : 'Nét nhất';
                         return (
                           <button
                             key={r}
                             type="button"
                             disabled={disabled}
                             onClick={() => !disabled && setResolution(r)}
-                            className={`h-9 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                            className={`px-2.5 py-2 rounded-xl border text-left transition cursor-pointer flex flex-col justify-center gap-0.5 disabled:opacity-40 disabled:cursor-not-allowed ${
                               active
-                                ? 'tst-selected-soft'
-                                : 'text-[#4e687b] hover:text-[#263043] border border-transparent'
+                                ? 'bg-[#d6f0f3]/80 border-[#0ea5ad] text-[#076f77] shadow-xs'
+                                : 'bg-[#fcfdfe] border-[#cfd9e2] text-[#4e687b] hover:border-[#94a3b8] hover:text-[#263043]'
                             }`}
                           >
-                            {r}
+                            <span className="flex items-center gap-1.5 text-xs font-bold leading-tight">
+                              {r === '1K' ? (
+                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <circle cx="8" cy="8" r="6" />
+                                  <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
+                                  <path d="M7 6h1v4" />
+                                  <path d="m16.71 13.88.7.71-2.82 2.82" />
+                                </svg>
+                              ) : r === '2K' ? (
+                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                                  <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                                  <path d="M7 21h10" />
+                                  <path d="M12 3v18" />
+                                  <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
+                                </svg>
+                              ) : (
+                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M6 3h12l4 6-10 13L2 9Z" />
+                                  <path d="M11 3 8 9l4 13 4-13-3-6" />
+                                  <path d="M2 9h20" />
+                                </svg>
+                              )}
+                              <span>{presetLabel}</span>
+                            </span>
+                            <span className={`text-[11px] font-semibold pv-mono pl-5 ${active ? 'text-[#076f77]' : 'text-[#64748b]'}`}>
+                              {r}
+                            </span>
                           </button>
                         );
                       })}
@@ -1708,7 +1744,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
 
         {/* Single-Row Top Toolbar (matching tramsangtao.com) */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          {workspaceTab === 'templates' && (
+          {!isEditMode && workspaceTab === 'templates' && (
             <div className="lg:hidden w-full flex items-center justify-between gap-2 pb-1">
               <span className="text-sm font-extrabold text-[var(--pv-text)]">Chọn ảnh mẫu</span>
               <button
@@ -1723,10 +1759,10 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
               </button>
             </div>
           )}
-          <div className={`${workspaceTab === 'templates' ? 'hidden lg:flex' : 'flex'} flex-wrap items-center gap-2.5`}>
+          <div className={`${!isEditMode && workspaceTab === 'templates' ? 'hidden lg:flex' : 'flex'} flex-wrap items-center gap-2.5`}>
             <div className="inline-flex p-0.5 gap-0.5 rounded-full bg-[#fcfdfe] border border-[#cfd9e2] shrink-0">
               {[
-                { id: 'templates' as const, label: 'Xem mẫu' },
+                ...(!isEditMode ? [{ id: 'templates' as const, label: 'Xem mẫu' }] : []),
                 { id: 'results' as const, label: 'Kết quả' },
                 { id: 'uploads' as const, label: 'Tải lên' },
               ].map((tab) => (
@@ -1845,7 +1881,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
         </div>
 
         {/* Main Stage Content */}
-        {workspaceTab === 'templates' ? (
+        {!isEditMode && workspaceTab === 'templates' ? (
           <div className="flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-1">
             {templatesLoading ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5">
@@ -2014,13 +2050,15 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
                       <PvIcon name="play" previewId="preview10" size={12} />
                       <span>Xem video · 1:30</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setWorkspaceTab('templates')}
-                      className="text-[#4e687b] hover:text-[#263043]"
-                    >
-                      Xem mẫu
-                    </button>
+                    {!isEditMode && (
+                      <button
+                        type="button"
+                        onClick={() => setWorkspaceTab('templates')}
+                        className="text-[#4e687b] hover:text-[#263043]"
+                      >
+                        Xem mẫu
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

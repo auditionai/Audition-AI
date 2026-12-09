@@ -285,15 +285,17 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = ({
             <h1 className="pv-display text-lg font-bold tracking-[-0.01em] text-[var(--pv-text)] truncate">
               {activeNavTitle}
             </h1>
-            <button
-              type="button"
-              onClick={() => setGuideVideoOpen(true)}
-              className="ml-3 h-7 px-2.5 rounded-full border border-[#076f77]/45 bg-transparent text-[#076f77] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#d6f0f3]/50 shrink-0"
-            >
-              <PvIcon name="play" previewId="preview10" size={12} />
-              <span>Xem cách làm</span>
-              <span className="font-normal opacity-80">· 1:30</span>
-            </button>
+            {currentView === 'tool_workspace' && (
+              <button
+                type="button"
+                onClick={() => setGuideVideoOpen(true)}
+                className="ml-3 h-7 px-2.5 rounded-full border border-[#076f77]/45 bg-transparent text-[#076f77] text-xs font-semibold flex items-center gap-1.5 hover:bg-[#d6f0f3]/50 shrink-0"
+              >
+                <PvIcon name="play" previewId="preview10" size={12} />
+                <span>Xem cách làm</span>
+                <span className="font-normal opacity-80">· 1:30</span>
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">

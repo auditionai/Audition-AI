@@ -10,18 +10,110 @@ import {
   normalizeLandingMediaConfig,
 } from './landingMediaConfig';
 
+const BrandMark: React.FC<{ brand: string; size?: number }> = ({ brand, size = 18 }) => {
+  switch (brand) {
+    case 'Google':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <path d="M21.8 12.23c0-.72-.06-1.41-.18-2.08H12v3.94h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.5Z" fill="#4285F4" />
+          <path d="M12 22c2.76 0 5.07-.91 6.76-2.47l-3.3-2.56c-.91.61-2.08.98-3.46.98-2.66 0-4.91-1.8-5.72-4.21H2.87v2.64A10.2 10.2 0 0 0 12 22Z" fill="#34A853" />
+          <path d="M6.28 13.74A6.14 6.14 0 0 1 5.96 12c0-.6.11-1.19.32-1.74V7.62H2.87A10.2 10.2 0 0 0 1.8 12c0 1.65.4 3.21 1.07 4.38l3.41-2.64Z" fill="#FBBC05" />
+          <path d="M12 6.05c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.06 2.99 14.75 2 12 2 8.01 2 4.56 4.29 2.87 7.62l3.41 2.64c.81-2.41 3.06-4.21 5.72-4.21Z" fill="#EA4335" />
+        </svg>
+      );
+    case 'OpenAI':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="4.5" />
+          <path d="M12 3a4.5 4.5 0 0 1 4.5 4.5M21 12a4.5 4.5 0 0 1-4.5 4.5M12 21a4.5 4.5 0 0 1-4.5-4.5M3 12a4.5 4.5 0 0 1 4.5-4.5" />
+        </svg>
+      );
+    case 'Kling':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8.5" stroke="url(#klingGrad)" strokeWidth="2.8" />
+          <circle cx="12" cy="12" r="3" fill="#22d3ee" />
+          <defs>
+            <linearGradient id="klingGrad" x1="3" y1="3" x2="21" y2="21">
+              <stop stopColor="#4ade80" />
+              <stop offset="1" stopColor="#22d3ee" />
+            </linearGradient>
+          </defs>
+        </svg>
+      );
+    case 'ByteDance':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="6" width="3" height="12" rx="1.5" fill="#38bdf8" />
+          <rect x="9" y="10" width="3" height="8" rx="1.5" fill="#22d3ee" />
+          <rect x="14" y="7" width="3" height="10" rx="1.5" fill="#60a5fa" />
+          <rect x="19" y="4" width="3" height="14" rx="1.5" fill="#3b82f6" />
+        </svg>
+      );
+    case 'Minimax':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <path d="M4 15c1.5-5 3.5-7 5-7s2.5 8 4 8 2.5-9 4-9 2 4 3 8" stroke="#f43f5e" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'Luma':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <path d="M12 3 20 8.5v7L12 21l-8-5.5v-7L12 3Z" fill="url(#lumaGrad)" />
+          <defs>
+            <linearGradient id="lumaGrad" x1="4" y1="3" x2="20" y2="21">
+              <stop stopColor="#38bdf8" />
+              <stop offset="1" stopColor="#818cf8" />
+            </linearGradient>
+          </defs>
+        </svg>
+      );
+    case 'xAI':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M4 4h3.5l5.1 6.9L17.8 4H20l-6.3 8.4L20.5 20H17l-5.5-7.4L5.9 20H3.7l6.6-8.8L4 4Z" />
+        </svg>
+      );
+    case 'Anthropic':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M14.6 5h2.7l5.2 14h-2.8l-1.1-3.1h-4.7L12.8 19H10l4.6-14Zm.1 8.5h3.1L16.3 9l-1.6 4.5ZM6.7 5h2.6l5.1 14h-2.8L6.7 5Z" />
+        </svg>
+      );
+    case 'Runway':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="4" y="4" width="16" height="16" rx="4" />
+          <path d="M9 16V8h4a2.5 2.5 0 0 1 0 5H9m3.5 0 3 3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'Midjourney':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 17c3-2 13-2 16 0M7 15c1-4 4-8 8-10-1 4-1 7 0 10M12 15c.5-3 2-6 4-8" />
+        </svg>
+      );
+    default:
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 4 20 19H4L12 4Z" />
+        </svg>
+      );
+  }
+};
+
 const PARTNER_LOGOS = [
-  { name: 'Midjourney', mark: 'M' },
-  { name: 'Black Forest', mark: '▲' },
-  { name: 'Google', mark: 'G' },
-  { name: 'OpenAI', mark: '◎' },
-  { name: 'Anthropic', mark: 'A\\' },
-  { name: 'Kling', mark: '◈' },
-  { name: 'ByteDance', mark: '|||' },
-  { name: 'xAI', mark: 'X' },
-  { name: 'Luma', mark: '◆' },
-  { name: 'Minimax', mark: '≋' },
-  { name: 'Runway', mark: 'R' },
+  { name: 'Luma' },
+  { name: 'Minimax' },
+  { name: 'Runway' },
+  { name: 'Midjourney' },
+  { name: 'Black Forest' },
+  { name: 'Google' },
+  { name: 'OpenAI' },
+  { name: 'Anthropic' },
+  { name: 'Kling' },
+  { name: 'ByteDance' },
+  { name: 'xAI' },
 ];
 
 const TST_FAQ = [
@@ -43,7 +135,7 @@ const TST_FAQ = [
   },
   {
     q: 'Tính năng Motion Control hoạt động như thế nào?',
-    a: 'Chỉ cần tải lên 1 video chuyển động mẫu (3–30 giây) và 1 ảnh nhân vật Audition, AI sẽ đồng bộ vũ đạo, biểu cảm và chuyển động sang nhân vật của bạn.',
+    a: 'Chỉ cần tải lên 1 video chuyển động mẫu (tối đa 15 giây) và ảnh nhân vật Audition, AI sẽ đồng bộ vũ đạo, biểu cảm và chuyển động sang nhân vật của bạn.',
   },
   {
     q: 'Tôi có mất phí khi sử dụng không?',
@@ -106,6 +198,11 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
   };
 
   const goStudio = () => (isAuthenticated ? onEnterStudio() : onLogin('login'));
+  const isDark = themeMode === 'dark';
+
+  const heroBrandGradient = isDark
+    ? 'bg-gradient-to-r from-white via-[#67e8f9] to-[#22d3ee] bg-clip-text text-transparent'
+    : 'bg-gradient-to-r from-[#076f77] via-[#0ea5ad] to-[#22d3ee] bg-clip-text text-transparent';
 
   return (
     <div
@@ -113,46 +210,63 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
       data-pv-mode={themeMode}
       className="pv-root pv-theme-10 min-h-screen w-full relative overflow-x-hidden pb-16 md:pb-0"
     >
-      {/* ==================== DESKTOP HEADER (80px) ==================== */}
-      <header className="hidden md:flex sticky top-0 z-40 h-20 w-full bg-[var(--pv-bg)]/85 backdrop-blur-xl border-b border-[var(--pv-border)]/70 px-6 xl:px-10 items-center justify-between gap-4">
-        <div className="flex items-center gap-3 shrink-0">
-          <Preview10Logo className="w-11 h-11 rounded-[14px] shadow-sm" />
-          <span className="pv-display text-lg font-extrabold text-[var(--pv-text)]">Audition AI</span>
-        </div>
+      {/* ==================== DESKTOP FLOATING HEADER (80px, transparent over hero) ==================== */}
+      <header className="hidden md:block absolute inset-x-0 top-0 z-40">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 xl:px-8 gap-4">
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="w-11 h-11 rounded-[14px] border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/40 p-1 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.9)] backdrop-blur-sm flex items-center justify-center">
+              <Preview10Logo className="w-full h-full rounded-[10px]" />
+            </div>
+            <span className="pv-display text-lg md:text-xl font-bold tracking-tight text-[var(--pv-text)]">
+              Audition AI
+            </span>
+          </div>
 
-        <nav className="flex items-center gap-1 text-sm font-semibold text-[var(--pv-muted)]">
-          <a href="#apps" className="px-3.5 py-2 rounded-full hover:bg-[var(--pv-surface)] hover:text-[var(--pv-text)] transition-colors">
-            AI Apps
-          </a>
-          <a href="#spotlight" className="px-3.5 py-2 rounded-full hover:bg-[var(--pv-surface)] hover:text-[var(--pv-text)] transition-colors">
-            Tạo ảnh
-          </a>
-          <a href="#video-ai" className="px-3.5 py-2 rounded-full hover:bg-[var(--pv-surface)] hover:text-[var(--pv-text)] transition-colors">
-            Tạo video
-          </a>
-          <a href="#pricing" className="px-3.5 py-2 rounded-full hover:bg-[var(--pv-surface)] hover:text-[var(--pv-text)] transition-colors">
-            Bảng giá
-          </a>
-        </nav>
+          <nav className="flex items-center gap-1 text-sm font-medium text-[var(--pv-muted)]">
+            <a href="#apps" className="rounded-full px-3.5 py-2 transition-colors hover:text-[var(--pv-text)]">
+              AI Apps
+            </a>
+            <a href="#spotlight" className="rounded-full px-3.5 py-2 transition-colors hover:text-[var(--pv-text)]">
+              Tạo ảnh
+            </a>
+            <a href="#video-ai" className="rounded-full px-3.5 py-2 transition-colors hover:text-[var(--pv-text)]">
+              Tạo video
+            </a>
+            <a href="#persona" className="rounded-full px-3.5 py-2 transition-colors hover:text-[var(--pv-text)]">
+              Workflow
+            </a>
+            <a href="#pricing" className="rounded-full px-3.5 py-2 transition-colors hover:text-[var(--pv-text)]">
+              Bảng giá
+            </a>
+          </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => toggleTheme(themeMode === 'light' ? 'dark' : 'light')}
-            title="Chuyển Sáng / Tối"
-            className="w-10 h-10 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] text-[var(--pv-text)] flex items-center justify-center hover:border-[var(--pv-accent)]"
-          >
-            <PvIcon name={themeMode === 'light' ? 'moon' : 'sun'} previewId="preview10" size={16} />
-          </button>
-
-          {!isAuthenticated && (
-            <button type="button" onClick={() => onLogin('login')} className="text-sm font-bold text-[var(--pv-text)] hover:text-[var(--pv-accent-deep)] px-2">
-              Đăng nhập
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => toggleTheme(isDark ? 'light' : 'dark')}
+              title="Chuyển Sáng / Tối"
+              className="w-10 h-10 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/60 text-[var(--pv-muted)] hover:text-[var(--pv-text)] hover:border-[#22d3ee]/50 backdrop-blur-sm flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <PvIcon name={isDark ? 'sun' : 'moon'} previewId="preview10" size={16} />
             </button>
-          )}
-          <button type="button" onClick={goStudio} className="tst-btn-cyan px-5 py-2.5 text-sm">
-            {isAuthenticated ? 'Truy cập Studio' : 'Truy cập app'}
-          </button>
+
+            {!isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => onLogin('login')}
+                className="px-3.5 py-2 text-sm font-medium text-[var(--pv-muted)] hover:text-[var(--pv-text)] transition-colors cursor-pointer"
+              >
+                Đăng nhập
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={goStudio}
+              className="rounded-full bg-[#22d3ee] hover:bg-[#38e0f7] px-5 py-2.5 text-[14.5px] font-bold text-[#041d24] transition-all hover:shadow-[0_0_28px_rgba(34,211,238,0.45)] active:scale-[0.97] cursor-pointer"
+            >
+              {isAuthenticated ? 'Mở app' : 'Truy cập app'}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -165,10 +279,10 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => toggleTheme(themeMode === 'light' ? 'dark' : 'light')}
+            onClick={() => toggleTheme(isDark ? 'light' : 'dark')}
             className="w-9 h-9 rounded-full border border-[var(--pv-border)] bg-[var(--pv-panel)] text-[var(--pv-text)] flex items-center justify-center"
           >
-            <PvIcon name={themeMode === 'light' ? 'moon' : 'sun'} previewId="preview10" size={15} />
+            <PvIcon name={isDark ? 'sun' : 'moon'} previewId="preview10" size={15} />
           </button>
           <button type="button" onClick={goStudio} className="tst-btn-teal px-4 py-2 text-xs">
             {isAuthenticated ? 'Vào App' : 'Đăng nhập'}
@@ -177,77 +291,106 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
       </header>
 
       <main className="w-full">
-        {/* ==================== 1. DESKTOP HERO (Exact 7-Node Flow around Centered Copy + Partner Marquee) ==================== */}
-        <section className="hidden md:flex relative min-h-[calc(100vh-80px)] w-full tst-bg-grid flex-col items-center justify-between pt-6 pb-5 overflow-hidden">
-          <div className="tst-hero-glow absolute inset-0 pointer-events-none" />
+        {/* ==================== 1. DESKTOP HERO (Tramsangtao-polished 7-Node Portrait Canvas + Glow + Marquee) ==================== */}
+        <section className="hidden md:flex relative min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-[var(--pv-bg)] pt-20 pb-4">
+          {/* Smooth ambient cyan radial glow (no heavy dark-mode grid) */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: isDark
+                ? 'radial-gradient(50% 42% at 50% 58%, rgba(34,211,238,0.16) 0%, transparent 66%), radial-gradient(30% 30% at 8% 42%, rgba(14,165,173,0.12) 0%, transparent 70%)'
+                : 'radial-gradient(45% 34% at 50% 58%, rgba(34,211,238,0.13) 0%, transparent 70%)',
+            }}
+          />
+          {!isDark && (
+            <div
+              className="pointer-events-none absolute inset-0 opacity-75"
+              style={{
+                backgroundImage: 'radial-gradient(rgba(38,48,67,0.16) 1px, transparent 1.3px)',
+                backgroundSize: '22px 22px',
+              }}
+            />
+          )}
 
-          <div className="relative w-full max-w-[1320px] mx-auto px-6 flex-1 flex flex-col justify-center">
-            {/* SVG Bezier Wires connecting all 7 nodes */}
-            <svg
-              viewBox="0 0 1320 620"
-              className="absolute inset-0 w-full h-full pointer-events-none hidden lg:block"
-              preserveAspectRatio="none"
-            >
-              <path d="M 190 120 C 260 120, 275 95, 345 95" className="tst-wire" />
-              <path d="M 185 450 C 275 450, 310 185, 385 185" className="tst-wire" />
-              <path d="M 480 95 C 535 95, 550 85, 600 85" className="tst-wire" />
-              <path d="M 730 85 C 790 85, 815 110, 875 110" className="tst-wire" />
-              <path d="M 1110 155 C 1065 155, 1045 140, 1005 140" className="tst-wire" />
-              <path d="M 1005 180 C 1085 180, 1110 325, 1125 360" className="tst-wire" />
-            </svg>
+          {/* Floating Workflow Canvas Layer (behind centered Hero Copy) */}
+          <div className="relative mx-auto w-full max-w-[1340px] flex-1 flex flex-col justify-end px-6">
+            <div className="pointer-events-none absolute inset-x-0 top-0 bottom-4 hidden lg:block">
+              {/* Thin smooth solid bezier connector wires */}
+              <svg
+                viewBox="0 0 1320 680"
+                className="absolute inset-0 w-full h-full"
+                preserveAspectRatio="none"
+              >
+                <g
+                  fill="none"
+                  stroke={isDark ? 'rgba(255,255,255,0.22)' : 'rgba(120,144,168,0.48)'}
+                  strokeWidth="1.25"
+                >
+                  {/* Prompt -> Nhân vật */}
+                  <path d="M 218 148 C 275 148, 285 130, 340 130" />
+                  {/* Ảnh tham chiếu -> Ảnh 3D */}
+                  <path d="M 232 415 C 365 415, 420 180, 560 175" />
+                  {/* Nhân vật -> Ảnh 3D */}
+                  <path d="M 462 128 C 508 128, 520 132, 562 132" />
+                  {/* Ảnh 3D -> Motion Control */}
+                  <path d="M 692 142 C 755 142, 775 162, 835 162" />
+                  {/* Motion Control -> Video mẫu */}
+                  <path d="M 982 175 C 1030 175, 1052 162, 1098 162" />
+                  {/* Motion Control -> Tạo video */}
+                  <path d="M 976 230 C 1045 230, 1058 430, 1098 445" />
+                </g>
+              </svg>
 
-            {/* Top 5 Nodes Row */}
-            <div className="relative z-10 w-full grid grid-cols-12 gap-3 items-start">
-              {/* Node 1: Prompt */}
-              <div className="col-span-2 pt-14">
-                <div className="tst-card rounded-2xl p-2.5 space-y-1.5 -rotate-2">
-                  <div className="flex items-center justify-between text-[10px] text-[var(--pv-muted)]">
-                    <span className="font-bold text-[var(--pv-text)]">Prompt</span>
-                    <span>text</span>
-                  </div>
-                  <div className="rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] px-2.5 py-2 text-[11px] text-[var(--pv-muted)]">
-                    Create a girl model...
-                  </div>
+              {/* Node 1: Prompt Pill (top-left) */}
+              <div className="pointer-events-auto absolute left-[4.5%] top-[16%] w-[178px]">
+                <div className="mb-1.5 flex items-center justify-between px-1 text-[11px]">
+                  <span className="font-medium text-[var(--pv-muted)]">Prompt</span>
+                  <span className="text-[var(--pv-dim)]">text</span>
+                </div>
+                <div className="rounded-full border border-[#22d3ee]/30 bg-[var(--pv-surface)]/65 px-3.5 py-2 text-[12px] italic text-[var(--pv-muted)] backdrop-blur-md shadow-[0_12px_32px_-12px_rgba(0,0,0,0.45)] flex items-center">
+                  <span className="truncate">Create a girl model..</span>
+                  <span className="ml-0.5 inline-block h-3.5 w-[1.5px] animate-pulse bg-[#22d3ee] shrink-0" />
                 </div>
               </div>
 
-              {/* Node 2: Người mẫu */}
-              <div className="col-span-2">
-                <div className="tst-card rounded-2xl p-1.5 -rotate-1">
-                  <div className="flex items-center justify-between px-1.5 pb-1 text-[10px] text-[var(--pv-muted)]">
-                    <span className="font-bold text-[var(--pv-text)]">Nhân vật</span>
+              {/* Node 2: Nhân vật · Nano Banana (portrait 9:16, borderless label above) */}
+              <div className="pointer-events-auto group absolute left-[24%] top-[2%] w-[132px] xl:w-[144px] rotate-[2deg]">
+                <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5 text-[10.5px]">
+                  <span className="font-medium text-[var(--pv-muted)] truncate">Nhân vật</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-[var(--pv-text)]/80 shrink-0">
                     <span>Nano Banana</span>
-                  </div>
-                  <img
-                    src={media.heroChar}
-                    alt="Nhân vật"
-                    className="w-full h-36 object-cover rounded-xl"
-                  />
+                    <BrandMark brand="Google" size={11} />
+                  </span>
+                </div>
+                <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
+                  <img src={media.heroChar} alt="Nhân vật" className="w-full h-full object-cover" />
                 </div>
               </div>
 
-              {/* Node 3: Trang phục / Style */}
-              <div className="col-span-3 flex justify-center">
-                <div className="tst-card rounded-2xl p-1.5 w-44">
-                  <div className="flex items-center justify-between px-1.5 pb-1 text-[10px] text-[var(--pv-muted)]">
-                    <span className="font-bold text-[var(--pv-text)]">Ảnh 3D</span>
+              {/* Node 3: Ảnh 3D · GPT Image 2.6 (portrait 9:16) */}
+              <div className="pointer-events-auto group absolute left-[42%] top-[3%] w-[140px] xl:w-[152px] rotate-[1deg]">
+                <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5 text-[10.5px]">
+                  <span className="font-medium text-[var(--pv-muted)] truncate">Ảnh 3D</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-[var(--pv-text)]/80 shrink-0">
                     <span>GPT Image 2.6</span>
-                  </div>
-                  <img
-                    src={media.heroTryon}
-                    alt="Ảnh 3D"
-                    className="w-full h-40 object-cover rounded-xl"
-                  />
+                    <BrandMark brand="OpenAI" size={11} />
+                  </span>
+                </div>
+                <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
+                  <img src={media.heroTryon} alt="Ảnh 3D" className="w-full h-full object-cover" />
                 </div>
               </div>
 
-              {/* Node 4: Motion Control (Real Video) */}
-              <div className="col-span-3 flex justify-center pt-2">
-                <div className="tst-card rounded-2xl p-1.5 w-44 rotate-1">
-                  <div className="flex items-center justify-between px-1.5 pb-1 text-[10px] text-[var(--pv-muted)]">
-                    <span className="font-bold text-[var(--pv-text)]">Motion Control</span>
+              {/* Node 4: Motion Control · Kling 3.0 (highlighted cyan halo, portrait 9:16) */}
+              <div className="pointer-events-auto group absolute left-[62%] top-[4%] w-[158px] xl:w-[174px] -rotate-[2deg]">
+                <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5 text-[10.5px]">
+                  <span className="font-medium text-[var(--pv-muted)] truncate">Motion Control</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-[var(--pv-text)]/85 shrink-0">
                     <span>Kling 3.0</span>
-                  </div>
+                    <BrandMark brand="Kling" size={11} />
+                  </span>
+                </div>
+                <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl border border-[#22d3ee]/35 bg-[var(--pv-surface)] shadow-[0_30px_90px_-20px_rgba(34,211,238,0.28),0_0_0_1px_rgba(34,211,238,0.22)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
                   <video
                     src={media.heroMotionVideo}
                     poster={media.heroMotionPoster}
@@ -255,18 +398,18 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                     loop
                     muted
                     playsInline
-                    className="w-full h-40 object-cover rounded-xl"
+                    className="w-full h-full object-cover"
                   />
                 </div>
               </div>
 
-              {/* Node 5: Video tham chiếu (Real Video) */}
-              <div className="col-span-2 pt-8">
-                <div className="tst-card rounded-2xl p-1.5 rotate-2">
-                  <div className="flex items-center justify-between px-1.5 pb-1 text-[10px] text-[var(--pv-muted)]">
-                    <span className="font-bold text-[var(--pv-text)]">Video mẫu</span>
-                    <span>Upload</span>
-                  </div>
+              {/* Node 5: Video mẫu · Upload (top-right, portrait 9:16) */}
+              <div className="pointer-events-auto group absolute right-[4.5%] top-[5%] w-[124px] xl:w-[134px] -rotate-[2deg]">
+                <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5 text-[10.5px]">
+                  <span className="font-medium text-[var(--pv-muted)] truncate">Video mẫu</span>
+                  <span className="text-[var(--pv-dim)] shrink-0">Upload</span>
+                </div>
+                <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
                   <video
                     src={media.heroInputVideo}
                     poster={media.heroInputVideoPoster}
@@ -274,69 +417,32 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                     loop
                     muted
                     playsInline
-                    className="w-full h-32 object-cover rounded-xl"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Middle Row: Node 6 (Bottom-Left) + Centered H1 & CTA + Node 7 (Bottom-Right) */}
-            <div className="relative z-20 w-full grid grid-cols-12 gap-4 items-center -mt-4">
-              {/* Node 6: Ảnh tham chiếu */}
-              <div className="col-span-2 hidden lg:block">
-                <div className="tst-card rounded-2xl p-1.5 -rotate-3">
-                  <div className="flex items-center justify-between px-1.5 pb-1 text-[10px] text-[var(--pv-muted)]">
-                    <span className="font-bold text-[var(--pv-text)]">Ảnh tham chiếu</span>
-                    <span>Upload</span>
-                  </div>
-                  <img
-                    src={media.heroProduct}
-                    alt="Ảnh tham chiếu"
-                    className="w-full h-40 object-cover rounded-xl"
+                    className="w-full h-full object-cover"
                   />
                 </div>
               </div>
 
-              {/* Center Copy */}
-              <div className="col-span-12 lg:col-span-8 text-center space-y-5 py-4">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full tst-card text-xs font-semibold text-[var(--pv-muted)]">
-                  <span className="w-2 h-2 rounded-full bg-[var(--pv-accent)]" />
-                  <span>Studio AI all in one · 36+ model AI</span>
+              {/* Node 6: Ảnh tham chiếu · Upload (bottom-left, portrait 9:16) */}
+              <div className="pointer-events-auto group absolute left-[5.5%] bottom-[6%] w-[144px] xl:w-[162px] rotate-[2deg]">
+                <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5 text-[10.5px]">
+                  <span className="font-medium text-[var(--pv-muted)] truncate">Ảnh tham chiếu</span>
+                  <span className="text-[var(--pv-dim)] shrink-0">Upload</span>
                 </div>
-
-                <h1 className="pv-display text-[50px] lg:text-[64px] xl:text-[74px] font-extrabold leading-[1.03] tracking-[-0.03em] text-[var(--pv-text)]">
-                  Tạo ảnh, video AI
-                  <br />
-                  <span className="italic pr-3 inline-block bg-gradient-to-r from-[#076f77] via-[#0ea5ad] to-[#22d3ee] bg-clip-text text-transparent">
-                    chỉ cần Audition AI
-                  </span>
-                </h1>
-
-                <p className="text-base text-[var(--pv-muted)] max-w-2xl mx-auto leading-relaxed">
-                  Audition AI là nền tảng tạo ảnh 3D, video AI và Motion Control dành riêng cho cộng đồng Audition Việt Nam — tích hợp GPT Image 2.6, Nano Banana, Seedance 2.0, Kling và Grok trong một tài khoản.
-                </p>
-
-                <div className="flex items-center justify-center gap-3 pt-1">
-                  <button type="button" onClick={goStudio} className="tst-btn-cyan px-7 py-3.5 text-sm shadow-lg">
-                    Trải nghiệm ngay →
-                  </button>
-                  <a
-                    href="#video-ai"
-                    className="px-6 py-3.5 rounded-full tst-card text-sm font-bold text-[var(--pv-text)] hover:border-[var(--pv-accent)] flex items-center gap-2"
-                  >
-                    <PvIcon name="play" previewId="preview10" size={14} />
-                    <span>Xem Demo</span>
-                  </a>
+                <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
+                  <img src={media.heroProduct} alt="Ảnh tham chiếu" className="w-full h-full object-cover" />
                 </div>
               </div>
 
-              {/* Node 7: Tạo video Output (Real Video) */}
-              <div className="col-span-2 hidden lg:block">
-                <div className="tst-card rounded-2xl p-1.5 rotate-2">
-                  <div className="flex items-center justify-between px-1.5 pb-1 text-[10px] text-[var(--pv-muted)]">
-                    <span className="font-bold text-[var(--pv-text)]">Tạo video</span>
+              {/* Node 7: Tạo video · Seedance 2.0 (bottom-right, portrait 9:16) */}
+              <div className="pointer-events-auto group absolute right-[4.5%] bottom-[3%] w-[144px] xl:w-[162px] -rotate-[2deg]">
+                <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5 text-[10.5px]">
+                  <span className="font-medium text-[var(--pv-muted)] truncate">Tạo video</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-[var(--pv-text)]/85 shrink-0">
                     <span>Seedance 2.0</span>
-                  </div>
+                    <BrandMark brand="ByteDance" size={11} />
+                  </span>
+                </div>
+                <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.65)] transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
                   <video
                     src={media.heroOutputVideo}
                     poster={media.heroOutputVideoPoster}
@@ -344,32 +450,84 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                     loop
                     muted
                     playsInline
-                    className="w-full h-44 object-cover rounded-xl"
+                    className="w-full h-full object-cover"
                   />
                 </div>
               </div>
             </div>
+
+            {/* Centered Hero Copy & CTAs (overlapping cleanly in lower center like Tramsangtao) */}
+            <div className="relative z-30 mx-auto flex w-full max-w-4xl flex-col items-center text-center pt-[34vh] xl:pt-[33vh] pb-6">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 px-3.5 py-1.5 text-xs font-medium text-[var(--pv-muted)] backdrop-blur-md">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee] animate-pulse" />
+                <span>Studio AI all in one · 36+ model AI</span>
+              </div>
+
+              <h1 className="pv-display text-[48px] lg:text-[64px] xl:text-[78px] font-extrabold leading-[1.04] tracking-[-0.03em] text-[var(--pv-text)]">
+                Tạo ảnh, video AI
+                <br />
+                <span className="italic">chỉ cần </span>
+                <span className={`italic inline-block pr-2 pb-1 ${heroBrandGradient}`}>
+                  Audition AI
+                </span>
+              </h1>
+
+              <p className="mt-5 max-w-2xl text-sm sm:text-base lg:text-[17px] leading-relaxed text-[var(--pv-muted)]">
+                Audition AI là nền tảng tạo ảnh 3D, video AI và Motion Control all-in-one cho cộng đồng Audition Việt Nam — GPT Image 2.6, Nano Banana, MiniMax H3 Max, Kling và Seedance trong một tài khoản.
+              </p>
+
+              <div className="mt-8 flex items-center justify-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={goStudio}
+                  className="rounded-full bg-[#22d3ee] hover:bg-[#38e0f7] px-7 py-3.5 text-[15px] font-bold text-[#041d24] transition-all hover:shadow-[0_0_40px_rgba(34,211,238,0.45)] active:scale-[0.97] inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span>Trải nghiệm ngay</span>
+                  <span>→</span>
+                </button>
+                <a
+                  href="#video-ai"
+                  className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/45 hover:bg-[var(--pv-surface)]/75 hover:border-[#22d3ee]/40 px-7 py-3.5 text-[15px] font-semibold text-[var(--pv-text)] backdrop-blur-md transition-all inline-flex items-center gap-2"
+                >
+                  <span className="w-5 h-5 rounded-full border border-[#22d3ee]/60 text-[#22d3ee] inline-flex items-center justify-center text-[10px]">
+                    ▶
+                  </span>
+                  <span>Xem Demo</span>
+                </a>
+              </div>
+            </div>
           </div>
 
-          {/* Bottom Infinite Partner Marquee with SVG Marks */}
-          <div className="relative z-10 w-full border-t border-[var(--pv-border)]/70 pt-4 mt-4 overflow-hidden">
-            <div className="text-center text-[11px] font-bold tracking-[0.18em] text-[var(--pv-dim)] uppercase mb-3">
+          {/* Bottom Infinite Partner Logo Marquee with Colored Brand Marks & Edge Fade Masks */}
+          <div className="relative z-20 mt-auto w-full overflow-hidden pt-4 pb-2">
+            <div className="mb-3.5 text-center text-[11px] font-medium uppercase tracking-[0.24em] text-[var(--pv-dim)]">
               TÍCH HỢP VỚI CÁC MODEL AI HÀNG ĐẦU
             </div>
-            <div className="tst-marquee-track flex items-center gap-10 px-6">
-              {[...PARTNER_LOGOS, ...PARTNER_LOGOS].map((logo, idx) => (
-                <div key={`${logo.name}-${idx}`} className="flex items-center gap-2 text-[var(--pv-muted)] whitespace-nowrap opacity-85">
-                  <span className="w-6 h-6 rounded-md bg-[var(--pv-surface)] border border-[var(--pv-border)] flex items-center justify-center text-[11px] font-extrabold text-[var(--pv-text)]">
-                    {logo.mark}
-                  </span>
-                  <span className="pv-display text-sm font-extrabold">{logo.name}</span>
-                </div>
-              ))}
+            <div className="relative">
+              <div
+                className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24"
+                style={{ background: 'linear-gradient(to right, var(--pv-bg), transparent)' }}
+              />
+              <div
+                className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24"
+                style={{ background: 'linear-gradient(to left, var(--pv-bg), transparent)' }}
+              />
+              <div className="tst-marquee-track flex w-max items-center gap-10 whitespace-nowrap px-6">
+                {[...PARTNER_LOGOS, ...PARTNER_LOGOS, ...PARTNER_LOGOS].map((logo, idx) => (
+                  <div
+                    key={`${logo.name}-${idx}`}
+                    className="inline-flex items-center gap-2 text-sm font-medium tracking-tight text-[var(--pv-muted)] opacity-80 hover:opacity-100 transition-opacity"
+                  >
+                    <BrandMark brand={logo.name} size={18} />
+                    <span>{logo.name}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* ==================== 1B. MOBILE-FIRST HERO (390x844 — Exact tramsangtao.com mobile) ==================== */}
+        {/* ==================== 1B. MOBILE-FIRST HERO (390x844) ==================== */}
         <section className="md:hidden px-4 pt-4 pb-8 space-y-4 tst-bg-grid">
           <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--pv-accent-deep)]">
             Từ ảnh tới cinematic video
@@ -388,10 +546,9 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           </div>
 
           <h1 className="pv-display text-[26px] font-extrabold leading-[1.12] text-[var(--pv-text)]">
-            Tạo ảnh 3D & video Audition chỉ trong vài giây
+            Tạo ảnh 3D &amp; video Audition chỉ trong vài giây
           </h1>
 
-          {/* Mode Toggle: Ảnh 3D | Video AI */}
           <div className="grid grid-cols-2 gap-2 p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
             <button
               type="button"
@@ -405,11 +562,10 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
               onClick={() => setMobileIndustry('beauty')}
               className={`py-2 rounded-full text-xs font-bold ${mobileIndustry === 'beauty' ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'}`}
             >
-              Video & Motion
+              Video &amp; Motion
             </button>
           </div>
 
-          {/* 3-Step Pipeline Cards */}
           <div className="grid grid-cols-3 gap-2">
             <div className="tst-card rounded-xl p-1.5 space-y-1 text-center">
               <img
@@ -448,127 +604,162 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           </button>
 
           <div className="flex items-center justify-between text-[11px] text-[var(--pv-muted)] px-1">
-            <span>✓ Trả bằng QR · Lỗi được hoàn credit</span>
+            <span>✓ Trả bằng QR · Lỗi được hoàn Vcoin</span>
             <a href="#pricing" className="font-bold text-[var(--pv-accent-deep)]">Xem bảng giá</a>
           </div>
         </section>
 
-        {/* ==================== 2. SPOTLIGHT MODEL MỚI ==================== */}
-        <section id="spotlight" className="w-full bg-[var(--pv-bg-alt)] border-y border-[var(--pv-border)] py-14 sm:py-20 px-4 sm:px-8">
-          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 items-center">
-            <div className="space-y-5">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-xs font-bold">
+        {/* ==================== 2. SPOTLIGHT MODEL MỚI (Nano Banana 2.1) ==================== */}
+        <section id="spotlight" className="relative w-full bg-[var(--pv-bg-alt)] border-y border-[var(--pv-border)] py-20 sm:py-28 px-4 sm:px-8 overflow-hidden">
+          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_310px] gap-10 lg:gap-12 items-center">
+            <div className="space-y-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#22d3ee]/40 bg-[#22d3ee]/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#22d3ee]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee] animate-pulse" />
                 <span>Vừa ra mắt · Google</span>
               </div>
 
-              <h2 className="pv-display text-3xl sm:text-5xl font-extrabold leading-[1.08] text-[var(--pv-text)]">
+              <h2 className="pv-display text-[32px] sm:text-[44px] xl:text-[54px] font-extrabold leading-[1.06] tracking-[-0.02em] text-[var(--pv-text)]">
                 Trải nghiệm model mới
                 <br />
-                <span className="text-[var(--pv-accent-deep)]">G Nano Banana 2.1</span>
+                <span className="inline-flex items-center gap-2.5 mt-1">
+                  <BrandMark brand="Google" size={34} />
+                  <span className={`italic pr-2 ${heroBrandGradient}`}>Nano Banana 2.1</span>
+                </span>
               </h2>
 
-              <p className="text-sm sm:text-base text-[var(--pv-muted)] max-w-xl">
+              <p className="text-[15px] sm:text-base text-[var(--pv-muted)] max-w-xl leading-relaxed">
                 Thế hệ tạo ảnh mới nhất từ Google với ánh sáng tự nhiên, chi tiết chân thực và khả năng hiểu tiếng Việt xuất sắc.
               </p>
 
-              <div className="tst-card rounded-2xl p-4 space-y-3 max-w-2xl">
-                <div className="text-xs font-bold text-[var(--pv-muted)]">Mô tả ý tưởng của bạn</div>
+              <div className="rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/55 p-4 sm:p-5 backdrop-blur-md space-y-3 max-w-2xl transition-all focus-within:border-[#22d3ee]/50 focus-within:shadow-[0_0_0_1px_rgba(34,211,238,0.25)]">
                 <textarea
                   value={spotlightPrompt}
                   onChange={(e) => setSpotlightPrompt(e.target.value)}
-                  rows={2}
-                  className="w-full bg-[var(--pv-panel)] border border-[var(--pv-border)] rounded-xl p-3 text-sm text-[var(--pv-text)] outline-none resize-none"
+                  rows={3}
+                  placeholder="Mô tả ý tưởng của bạn..."
+                  className="w-full bg-transparent text-sm sm:text-[15px] text-[var(--pv-text)] placeholder:text-[var(--pv-dim)] outline-none resize-none leading-relaxed"
                 />
-                <div className="flex justify-end">
-                  <button type="button" onClick={goStudio} className="tst-btn-cyan px-6 py-2.5 text-xs">
+                <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--pv-border)]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pv-muted)]">
+                    <BrandMark brand="Google" size={14} />
+                    <span>Nano Banana 2.1</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={goStudio}
+                    className="rounded-full bg-[#22d3ee] hover:bg-[#38e0f7] px-5 py-2 text-xs font-bold text-[#041d24] transition-all hover:shadow-[0_0_24px_rgba(34,211,238,0.45)] active:scale-[0.97] cursor-pointer"
+                  >
                     Tạo ngay →
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="mx-auto w-full max-w-[320px]">
-              <div className="tst-card rounded-3xl p-2 shadow-[0_20px_50px_rgba(34,211,238,0.22)]">
+            <div className="mx-auto w-full max-w-[290px] sm:max-w-[310px]">
+              <div className="overflow-hidden rounded-2xl border border-[#22d3ee]/30 bg-[var(--pv-surface)] shadow-[0_30px_90px_-20px_rgba(34,211,238,0.32),0_0_0_1px_rgba(34,211,238,0.22)]">
                 <img
                   src={media.spotlightPortrait}
                   alt="Model AI mới"
-                  className="w-full aspect-[9/16] object-cover rounded-2xl"
+                  className="w-full aspect-[9/16] object-cover"
                 />
               </div>
             </div>
           </div>
         </section>
 
-        {/* ==================== 3. DIVIDER "HOẶC" + AI APPS SHOWCASE (Before/After Split Marquee) ==================== */}
-        <section id="apps" className="w-full py-14 sm:py-20 space-y-12 overflow-hidden">
+        {/* ==================== 3. DIVIDER "HOẶC" + AI APPS SHOWCASE (Before/After Portrait Marquee) ==================== */}
+        <section id="apps" className="w-full py-20 sm:py-28 space-y-14 overflow-hidden">
           <div className="text-center px-4">
-            <div className="pv-display italic font-extrabold text-6xl sm:text-8xl lg:text-[124px] leading-none bg-gradient-to-r from-[#076f77] via-[#0ea5ad] to-[#22d3ee] bg-clip-text text-transparent select-none">
+            <div className={`pv-display italic font-extrabold text-[64px] sm:text-[104px] lg:text-[140px] leading-none tracking-[-0.04em] select-none pr-4 ${heroBrandGradient}`}>
               HOẶC
             </div>
           </div>
 
-          <div className="max-w-6xl mx-auto px-4 relative text-center space-y-6">
-            {/* 6 Floating Tilted Pills */}
-            <div className="hidden lg:flex justify-between items-center pointer-events-none">
+          <div className="max-w-5xl mx-auto px-4 relative text-center space-y-6">
+            {/* 6 Floating Tilted Glass Pill Chips */}
+            <div className="hidden lg:flex justify-between items-center pointer-events-none pb-2">
               <div className="flex gap-3">
-                <span className="tst-card px-4 py-2 rounded-full text-xs font-bold text-[var(--pv-text)] -rotate-6">Tạo Ảnh Đơn 3D</span>
-                <span className="tst-card px-4 py-2 rounded-full text-xs font-bold text-[var(--pv-text)] rotate-3 translate-y-4">Tạo Ảnh Đôi</span>
-                <span className="tst-card px-4 py-2 rounded-full text-xs font-bold text-[var(--pv-text)] -rotate-3">Motion Control</span>
+                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] -rotate-6">
+                  Tạo Ảnh Đơn 3D
+                </span>
+                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] rotate-3 translate-y-4">
+                  Tạo Ảnh Đôi
+                </span>
+                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] -rotate-3">
+                  Motion Control
+                </span>
               </div>
               <div className="flex gap-3">
-                <span className="tst-card px-4 py-2 rounded-full text-xs font-bold text-[var(--pv-text)] rotate-6">Tách Nền Ảnh</span>
-                <span className="tst-card px-4 py-2 rounded-full text-xs font-bold text-[var(--pv-text)] -rotate-3 translate-y-4">Làm Nét 4K</span>
-                <span className="tst-card px-4 py-2 rounded-full text-xs font-bold text-[var(--pv-text)] rotate-3">Chỉnh Sửa Ảnh AI</span>
+                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] rotate-6">
+                  Tách Nền Ảnh
+                </span>
+                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] -rotate-3 translate-y-4">
+                  Làm Nét 4K
+                </span>
+                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] rotate-3">
+                  Chỉnh Sửa Ảnh AI
+                </span>
               </div>
             </div>
 
-            <h2 className="pv-display text-3xl sm:text-5xl font-extrabold text-[var(--pv-text)]">
+            <h2 className="pv-display text-[32px] sm:text-[46px] xl:text-[56px] font-extrabold leading-[1.06] tracking-[-0.02em] text-[var(--pv-text)]">
               Đậm chất Audition
               <br />
-              <span className="text-[var(--pv-accent-deep)]">chọn chế độ - tạo ngay</span>
+              <span className={`italic pr-2 ${heroBrandGradient}`}>chọn chế độ — tạo ngay</span>
             </h2>
-            <p className="text-sm text-[var(--pv-muted)] max-w-xl mx-auto">
+            <p className="text-sm sm:text-base text-[var(--pv-muted)] max-w-xl mx-auto leading-relaxed">
               Đầy đủ công cụ tạo ảnh 3D đơn/đôi/nhóm, làm nét 4K, tách nền và tạo video chuyển động — chỉ cần tải ảnh nhân vật lên và nhận kết quả.
             </p>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-3xl mx-auto pt-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-3xl mx-auto pt-3">
               {[
-                { num: '8+', label: 'CHẾ ĐỘ ẢNH 3D' },
-                { num: '1.400+', label: 'VIDEO MẪU' },
-                { num: '10+', label: 'MODEL ẢNH & VIDEO' },
-                { num: '100%', label: 'HOÀN VC KHI LỖI' },
+                { num: '8', suffix: '+', label: 'CHẾ ĐỘ ẢNH 3D' },
+                { num: '1.400', suffix: '+', label: 'VIDEO MẪU' },
+                { num: '10', suffix: '+', label: 'MODEL ẢNH & VIDEO' },
+                { num: '100', suffix: '%', label: 'HOÀN VC KHI LỖI' },
               ].map((stat) => (
                 <div key={stat.label}>
-                  <div className="pv-display text-3xl font-extrabold text-[var(--pv-accent-deep)]">{stat.num}</div>
-                  <div className="text-[11px] font-bold tracking-wider text-[var(--pv-muted)] mt-1">{stat.label}</div>
+                  <div className="pv-display text-[30px] sm:text-[36px] font-extrabold text-[var(--pv-text)] leading-none">
+                    {stat.num}
+                    <span className="text-[#22d3ee]">{stat.suffix}</span>
+                  </div>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--pv-muted)] mt-2">
+                    {stat.label}
+                  </div>
                 </div>
               ))}
             </div>
 
             <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <button type="button" onClick={goStudio} className="tst-btn-cyan px-6 py-3 text-sm">
+              <button
+                type="button"
+                onClick={goStudio}
+                className="rounded-full bg-[#22d3ee] hover:bg-[#38e0f7] px-6 py-3 text-sm font-bold text-[#041d24] transition-all hover:shadow-[0_0_32px_rgba(34,211,238,0.4)] active:scale-[0.97] cursor-pointer"
+              >
                 Khám phá Studio →
               </button>
-              <button type="button" onClick={goStudio} className="px-6 py-3 rounded-full tst-card text-sm font-bold text-[var(--pv-text)]">
+              <button
+                type="button"
+                onClick={goStudio}
+                className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/50 hover:bg-[var(--pv-surface)]/80 px-6 py-3 text-sm font-semibold text-[var(--pv-text)] backdrop-blur-sm transition-all cursor-pointer"
+              >
                 Xem Kho Video Mẫu
               </button>
             </div>
           </div>
 
-          <div className="w-full overflow-hidden py-2">
-            <div className="tst-marquee-track flex items-stretch gap-4 px-4">
+          {/* Portrait 3:4 Split Before/After Marquee Cards (Tramsangtao-style dark overlay) */}
+          <div className="w-full overflow-hidden py-3">
+            <div className="tst-marquee-track flex items-stretch gap-5 px-4">
               {[...media.beforeAfter, ...media.beforeAfter].map((item, idx) => (
                 <button
                   key={`${item.title}-${idx}`}
                   type="button"
                   onClick={goStudio}
-                  className="tst-card rounded-2xl w-72 shrink-0 overflow-hidden text-left group"
+                  className="group relative w-[272px] aspect-[3/4] shrink-0 overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[#0f141e] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.6)] transition-transform duration-300 ease-out hover:-translate-y-1.5 text-left cursor-pointer"
                 >
-                  <div className="h-44 grid grid-cols-2 gap-0.5 bg-[var(--pv-border)] relative">
-                    <div className="relative overflow-hidden">
-                      <span className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] font-bold">
-                        Before
-                      </span>
+                  <div className="absolute inset-0 grid grid-cols-2">
+                    <div className="relative overflow-hidden border-r border-black/50">
                       {item.type === 'video' ? (
                         <video src={item.beforeVideo} autoPlay loop muted playsInline className="w-full h-full object-cover" />
                       ) : (
@@ -576,9 +767,6 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                       )}
                     </div>
                     <div className="relative overflow-hidden">
-                      <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded bg-[#0ea5ad] text-white text-[9px] font-bold">
-                        After
-                      </span>
                       {item.type === 'image' ? (
                         <img src={item.after} alt={`${item.title} after`} className="w-full h-full object-cover" />
                       ) : (
@@ -586,12 +774,37 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                       )}
                     </div>
                   </div>
-                  <div className="p-3.5 flex items-center justify-between">
-                    <div>
-                      <div className="text-[10px] font-bold text-[var(--pv-accent-deep)]">{item.tag}</div>
-                      <div className="pv-display text-sm font-bold text-[var(--pv-text)]">{item.title}</div>
+
+                  {/* Top badges */}
+                  <span
+                    className="absolute top-2.5 left-2.5 z-10 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md"
+                    style={{ backgroundColor: 'rgba(0, 0, 0, 0.58)', color: '#ffffff' }}
+                  >
+                    {item.tag}
+                  </span>
+                  <span
+                    className="absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase"
+                    style={{ backgroundColor: '#22d3ee', color: '#041d24' }}
+                  >
+                    AI
+                  </span>
+
+                  {/* Bottom dark gradient caption overlay */}
+                  <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/55 to-transparent p-4 pt-12 flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="pv-display text-sm font-bold truncate" style={{ color: '#ffffff' }}>
+                        {item.title}
+                      </div>
+                      <div className="text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.72)' }}>
+                        Before → After 3D AI
+                      </div>
                     </div>
-                    <span className="text-xs font-bold text-[var(--pv-muted)] group-hover:text-[var(--pv-accent-deep)]">→</span>
+                    <span
+                      className="text-sm font-bold transition-transform group-hover:translate-x-1"
+                      style={{ color: '#22d3ee' }}
+                    >
+                      →
+                    </span>
                   </div>
                 </button>
               ))}
@@ -599,19 +812,21 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           </div>
         </section>
 
-        {/* ==================== 4. VIDEO AI CINEMA (Real Video Player) ==================== */}
-        <section id="video-ai" className="w-full bg-[var(--pv-bg-alt)] border-y border-[var(--pv-border)] py-14 sm:py-20 px-4 sm:px-8">
-          <div className="max-w-5xl mx-auto text-center space-y-8">
-            <div className="space-y-3">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-xs font-bold">
-                Video AI · 20+ models
-              </span>
-              <h2 className="pv-display text-3xl sm:text-5xl font-extrabold text-[var(--pv-text)]">
-                Từ ảnh tới cinematic video
+        {/* ==================== 4. VIDEO AI CINEMA ==================== */}
+        <section id="video-ai" className="w-full bg-[var(--pv-bg-alt)] border-y border-[var(--pv-border)] py-20 sm:py-28 px-4 sm:px-8">
+          <div className="max-w-5xl mx-auto text-center space-y-10">
+            <div className="space-y-4">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/60 px-3.5 py-1.5 text-xs font-medium text-[var(--pv-muted)] backdrop-blur-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]" />
+                <span>Video AI · 20+ models</span>
+              </div>
+              <h2 className="pv-display text-[32px] sm:text-[46px] xl:text-[54px] font-extrabold leading-[1.06] tracking-[-0.02em] text-[var(--pv-text)]">
+                Từ ảnh tới{' '}
+                <span className={`italic pr-2 ${heroBrandGradient}`}>cinematic video</span>
               </h2>
             </div>
 
-            <div className="tst-card rounded-3xl p-2 max-w-4xl mx-auto">
+            <div className="overflow-hidden rounded-2xl border border-[#22d3ee]/30 bg-[var(--pv-surface)] max-w-4xl mx-auto shadow-[0_30px_90px_-20px_rgba(34,211,238,0.24),0_0_0_1px_rgba(34,211,238,0.2)]">
               <video
                 src={media.videoStudioDemoVideo}
                 poster={media.videoStudioDemoPoster}
@@ -620,45 +835,46 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                 muted
                 playsInline
                 controls
-                className="w-full aspect-video object-cover rounded-2xl"
+                className="w-full aspect-video object-cover"
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+            <div className="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6 text-left">
               {[
-                { title: 'Text → Video / Image → Video', desc: 'Tạo video mượt mà từ kịch bản văn bản hoặc ảnh sản phẩm tĩnh.' },
-                { title: '20+ model: Kling 3.0, Veo 3.1, Seedance 2.0', desc: 'Chuyển đổi linh hoạt giữa các engine video mạnh nhất hiện nay.' },
-                { title: 'Chất lượng video lên tới 4K - có audio', desc: 'Hỗ trợ đồng bộ âm thanh và Motion Control giữ trọn chuyển động.' },
+                { title: 'Text → Video / Image → Video', desc: 'Tạo video mượt mà từ kịch bản văn bản hoặc ảnh nhân vật tĩnh.' },
+                { title: 'MiniMax H3 Max, Kling 3.0, Seedance 2.0', desc: 'Chuyển đổi linh hoạt giữa các engine video mạnh nhất hiện nay.' },
+                { title: 'Chất lượng cao lên tới 4K · có audio', desc: 'Hỗ trợ đồng bộ âm thanh và Motion Control giữ trọn chuyển động.' },
               ].map((item) => (
-                <div key={item.title} className="tst-card rounded-2xl p-5 space-y-1.5">
-                  <div className="w-8 h-8 rounded-xl bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] flex items-center justify-center mb-2">
-                    <PvIcon name="video" previewId="preview10" size={16} />
+                <div key={item.title} className="rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/45 backdrop-blur-sm p-5 space-y-2">
+                  <div className="w-7 h-7 rounded-md border border-[#22d3ee]/35 bg-[#22d3ee]/10 text-[#22d3ee] flex items-center justify-center mb-2">
+                    <PvIcon name="video" previewId="preview10" size={14} />
                   </div>
                   <div className="pv-display text-sm font-extrabold text-[var(--pv-text)]">{item.title}</div>
-                  <p className="text-xs text-[var(--pv-muted)] leading-relaxed">{item.desc}</p>
+                  <p className="text-[13px] text-[var(--pv-muted)] leading-relaxed">{item.desc}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ==================== 5. PERSONA CASE STUDY (Center Product + 4 Orbiting Cards + 3 Personas) ==================== */}
-        <section id="persona" className="w-full py-14 sm:py-20 px-4 sm:px-8">
-          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Left 8 Cols: Orbit Graphic */}
-            <div className="lg:col-span-8 tst-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+        {/* ==================== 5. PERSONA CASE STUDY ==================== */}
+        <section id="persona" className="w-full py-20 sm:py-28 px-4 sm:px-8">
+          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+            {/* Left 8 Cols: Featured Fan-out Card with Cyan Halo */}
+            <div className="lg:col-span-8 rounded-2xl border border-[#22d3ee]/25 bg-[var(--pv-surface)]/55 backdrop-blur-md p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-[0_30px_90px_-20px_rgba(34,211,238,0.18),0_0_0_1px_rgba(34,211,238,0.14)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="px-3 py-1 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-xs font-bold">
-                  Phong cách #{activePersona + 1} · {activePersona === 0 ? 'Game thủ Audition' : activePersona === 1 ? 'Content Creator' : 'Designer & Cộng đồng'}
+                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-panel)] px-3 py-1 text-xs font-semibold text-[var(--pv-muted)]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]" />
+                  <span>Phong cách #{activePersona + 1} · {activePersona === 0 ? 'Game thủ Audition' : activePersona === 1 ? 'Content Creator' : 'Designer & Cộng đồng'}</span>
                 </span>
-                <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
-                  4K · Siêu nét
+                <span className="px-3 py-1 rounded-full bg-[#22d3ee]/15 border border-[#22d3ee]/35 text-[#22d3ee] text-[11px] font-bold">
+                  Featured · 4K Siêu nét
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center py-2">
-                <div className="md:col-span-4 flex justify-center">
-                  <div className="tst-card rounded-2xl p-2 w-44">
+              <div className="relative grid grid-cols-1 md:grid-cols-12 gap-4 items-center py-4">
+                <div className="md:col-span-4 flex justify-center relative z-10">
+                  <div className="rounded-2xl border border-[#22d3ee]/35 bg-[var(--pv-surface)] p-1.5 w-44 shadow-[0_20px_50px_-15px_rgba(34,211,238,0.28)]">
                     <img
                       src={media.personaMain}
                       alt="Ảnh gốc"
@@ -667,25 +883,25 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                     <div className="text-center text-[11px] font-bold text-[var(--pv-muted)] pt-1.5">Ảnh gốc</div>
                   </div>
                 </div>
-                <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10">
                   {media.personaGallery.map((imgUrl, idx) => (
                     <div
                       key={`${imgUrl}-${idx}`}
-                      className={`tst-card rounded-2xl p-1.5 ${idx % 2 === 0 ? '-rotate-2' : 'rotate-2'}`}
+                      className={`overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] transition-transform duration-300 hover:-translate-y-1 ${idx % 2 === 0 ? '-rotate-3' : 'rotate-3'}`}
                     >
-                      <img src={imgUrl} alt={`Biến thể ${idx + 1}`} className="w-full aspect-[3/4] object-cover rounded-xl" />
+                      <img src={imgUrl} alt={`Biến thể ${idx + 1}`} className="w-full aspect-[3/4] object-cover" />
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <h3 className="pv-display text-2xl sm:text-3xl font-extrabold text-[var(--pv-text)]">
                   1 ảnh nhân vật — Biến hóa vô hạn phong cách
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {['Ảnh Đơn 3D', 'Couple Mode', 'Nhóm 3–8 người', 'Motion Control'].map((tag) => (
-                    <span key={tag} className="px-3 py-1 rounded-full bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs font-semibold text-[var(--pv-muted)]">
+                    <span key={tag} className="px-3 py-1 rounded-full bg-[var(--pv-panel)] border border-[var(--pv-border-strong)] text-xs font-medium text-[var(--pv-muted)]">
                       {tag}
                     </span>
                   ))}
@@ -694,7 +910,7 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
             </div>
 
             {/* Right 4 Cols: 3 Persona Selector Cards */}
-            <div className="lg:col-span-4 flex flex-col gap-3.5">
+            <div className="lg:col-span-4 flex flex-col gap-4">
               {[
                 {
                   badge: 'Game thủ Audition',
@@ -704,7 +920,7 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                 {
                   badge: 'Phổ biến nhất · Content Creator',
                   title: 'Sáng tạo video dance & trend',
-                  desc: 'Dựng video chuyển động từ ảnh nhân vật với Seedance 2.0, Kling và Motion Control 2.6 / 3.0.',
+                  desc: 'Dựng video chuyển động từ ảnh nhân vật với MiniMax H3 Max, Seedance 2.0 và Motion Control.',
                 },
                 {
                   badge: 'Designer & Cộng đồng',
@@ -716,11 +932,13 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                   key={p.badge}
                   type="button"
                   onClick={() => setActivePersona(idx)}
-                  className={`tst-card rounded-3xl p-5 text-left flex-1 space-y-1.5 transition-all ${
-                    activePersona === idx ? 'border-2 border-[var(--pv-accent)]' : 'hover:border-[var(--pv-accent)]/60'
+                  className={`rounded-2xl p-5 text-left flex-1 space-y-2 backdrop-blur-sm transition-all cursor-pointer ${
+                    activePersona === idx
+                      ? 'border border-[#22d3ee]/50 bg-[var(--pv-surface)]/80 shadow-[0_20px_50px_-20px_rgba(34,211,238,0.28)]'
+                      : 'border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/45 hover:border-[#22d3ee]/30 hover:bg-[var(--pv-surface)]/65'
                   }`}
                 >
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)] text-[10px] font-bold">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#22d3ee]/12 border border-[#22d3ee]/30 text-[#22d3ee] text-[10.5px] font-bold">
                     {p.badge}
                   </span>
                   <div className="pv-display text-base font-extrabold text-[var(--pv-text)]">{p.title}</div>
@@ -731,134 +949,208 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           </div>
         </section>
 
-        {/* ==================== 7. CHƯƠNG TRÌNH THƯỞNG VCOIN ==================== */}
-        <section className="w-full py-14 sm:py-20 px-4 sm:px-8">
-          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+        {/* ==================== 6. CHƯƠNG TRÌNH THƯỞNG VCOIN ==================== */}
+        <section className="w-full py-20 sm:py-24 px-4 sm:px-8">
+          <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-10 lg:gap-14 items-center">
             <div className="space-y-5">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                Điểm danh & Nhiệm vụ
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#22d3ee]/35 bg-[#22d3ee]/10 px-3.5 py-1.5 text-xs font-bold text-[#22d3ee]">
+                <PvIcon name="gift" previewId="preview10" size={14} />
+                <span>Chương trình thưởng</span>
               </span>
-              <h2 className="pv-display text-3xl sm:text-5xl font-extrabold leading-tight text-[var(--pv-text)]">
-                Nhận thưởng <span className="text-[var(--pv-accent-deep)]">Vcoin miễn phí</span> mỗi ngày
+              <h2 className="pv-display text-[32px] sm:text-[46px] font-extrabold leading-[1.08] tracking-[-0.02em] text-[var(--pv-text)]">
+                Nhận thưởng{' '}
+                <span className={`italic pr-2 ${heroBrandGradient}`}>Vcoin miễn phí</span> mỗi ngày
               </h2>
-              <p className="text-sm sm:text-base text-[var(--pv-muted)]">
-                Điểm danh hằng ngày, hoàn thành nhiệm vụ tạo ảnh/video theo chuỗi ngày và sử dụng giftcode ưu đãi để tích lũy Vcoin miễn phí.
+              <p className="text-sm sm:text-base text-[var(--pv-muted)] leading-relaxed">
+                Điểm danh hằng ngày, hoàn thành nhiệm vụ tạo ảnh/video theo chuỗi ngày, mời bạn bè nhận hoa hồng 10% trọn đời và mở khóa mốc thưởng nạp lớn.
               </p>
-              <button type="button" onClick={goStudio} className="tst-btn-cyan px-7 py-3.5 text-sm">
+              <button
+                type="button"
+                onClick={goStudio}
+                className="rounded-full bg-[#22d3ee] hover:bg-[#38e0f7] px-7 py-3.5 text-sm font-bold text-[#041d24] transition-all hover:shadow-[0_0_32px_rgba(34,211,238,0.45)] active:scale-[0.97] cursor-pointer"
+              >
                 Nhận Vcoin ngay →
               </button>
             </div>
-            <div className="tst-card rounded-3xl p-2">
+            <div className="overflow-hidden rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)] shadow-[0_24px_70px_-20px_rgba(0,0,0,0.5)]">
               <img
                 src={media.rewardsHero}
                 alt="Chương trình thưởng"
-                className="w-full aspect-video object-cover rounded-2xl"
+                className="w-full aspect-video object-cover"
               />
             </div>
           </div>
         </section>
 
-        {/* ==================== 8. BẢNG GIÁ 3 CỘT ==================== */}
-        <section id="pricing" className="w-full bg-[var(--pv-bg-alt)] border-y border-[var(--pv-border)] py-14 sm:py-20 px-4 sm:px-8">
-          <div className="max-w-5xl mx-auto space-y-8">
-            <div className="text-center space-y-2">
-              <h2 className="pv-display text-3xl sm:text-5xl font-extrabold text-[var(--pv-text)]">
-                Bảng giá Vcoin minh bạch
+        {/* ==================== 7. BẢNG GIÁ 3 CỘT (Tramsangtao-polished 3-tier cards with top accent bar & ambient glow) ==================== */}
+        <section id="pricing" className="w-full bg-[var(--pv-bg-alt)] border-y border-[var(--pv-border)] py-20 sm:py-28 px-4 sm:px-8">
+          <div className="max-w-5xl mx-auto space-y-10">
+            <div className="text-center space-y-3">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/60 px-3.5 py-1.5 text-xs font-medium text-[var(--pv-muted)]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]" />
+                <span>Minh bạch · Không hết hạn</span>
+              </div>
+              <h2 className="pv-display text-[32px] sm:text-[48px] font-extrabold leading-[1.06] tracking-[-0.02em] text-[var(--pv-text)]">
+                Bảng giá Vcoin{' '}
+                <span className={`italic pr-2 ${heroBrandGradient}`}>linh hoạt</span>
               </h2>
-              <p className="text-sm text-[var(--pv-muted)]">1 Vcoin = 1.000đ — Nạp tự động qua QR SePay 24/7, Vcoin không giới hạn thời hạn.</p>
+              <p className="text-sm text-[var(--pv-muted)]">
+                1 Vcoin = 1.000đ — Nạp tự động qua QR SePay 24/7, Vcoin không giới hạn thời hạn.
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-5 lg:gap-6 items-stretch">
               {[
                 {
                   name: 'Gói Starter',
                   price: '10.000đ',
-                  popular: false,
+                  tier: 'neutral' as const,
+                  badge: 'Khởi động',
                   perks: ['Nhận 10 Vcoin sử dụng ngay', 'Tạo ảnh 3D GPT Image 2.6 / Nano Banana', 'Đầy đủ công cụ làm nét 4K & tách nền', 'Thanh toán QR SePay 24/7'],
                   cta: 'Nạp gói Starter →',
                 },
                 {
                   name: 'Gói Pro',
                   price: '50.000đ',
-                  popular: true,
-                  perks: ['Nhận 50 Vcoin (không hết hạn)', 'Tạo ảnh 3D 4K & Video AI (Seedance / Kling / Grok)', 'Hỗ trợ Motion Control 2.6 / 3.0', 'Hoàn 100% Vcoin ngay nếu render lỗi'],
+                  tier: 'cyan' as const,
+                  badge: 'Phổ biến nhất',
+                  perks: ['Nhận 50 Vcoin (không hết hạn)', 'Tạo ảnh 3D 4K & Video AI (MiniMax H3 / Seedance / Kling)', 'Hỗ trợ Motion Control thế hệ mới', 'Hoàn 100% Vcoin ngay nếu render lỗi'],
                   cta: 'Nạp gói Pro →',
                 },
                 {
                   name: 'Business / Enterprise',
-                  price: '100.000đ – 500.000đ',
-                  popular: false,
-                  perks: ['Nhận 100 – 500 Vcoin cho nhu cầu lớn', 'Áp dụng mã giảm giá trực tiếp 10% – 20%', 'Lưu trữ ảnh/video kết quả 7 ngày trên R2', 'Hỗ trợ kỹ thuật trực tiếp 24/7'],
+                  price: 'Từ 100.000đ',
+                  tier: 'violet' as const,
+                  badge: 'Tối ưu chi phí',
+                  perks: ['Nhận 100 – 500 Vcoin cho nhu cầu lớn', 'Áp dụng mã giảm giá trực tiếp 10% – 20%', 'Mở khóa mốc thưởng nạp lên tới 2.000 VC', 'Hỗ trợ kỹ thuật trực tiếp 24/7'],
                   cta: 'Xem tất cả gói nạp →',
                 },
               ].map((plan) => (
-                <div
-                  key={plan.name}
-                  className={`tst-card rounded-3xl p-6 flex flex-col justify-between gap-6 relative ${
-                    plan.popular ? 'border-2 border-[var(--pv-accent)]' : ''
-                  }`}
-                >
-                  {plan.popular && (
-                    <span className="absolute -top-3 left-6 px-3 py-0.5 rounded-full bg-[var(--pv-accent)] text-[#03151c] text-[10px] font-extrabold uppercase">
-                      PHỔ BIẾN NHẤT
-                    </span>
+                <div key={plan.name} className="relative flex">
+                  {plan.tier === 'cyan' && (
+                    <div
+                      className="pointer-events-none absolute -inset-2 rounded-3xl blur-2xl opacity-60"
+                      style={{ background: 'radial-gradient(ellipse at center, rgba(34,211,238,0.28), transparent 70%)' }}
+                    />
                   )}
-                  <div className="space-y-4">
-                    <div>
-                      <div className="text-sm font-bold text-[var(--pv-muted)]">{plan.name}</div>
-                      <div className="pv-display text-3xl font-extrabold text-[var(--pv-text)] mt-1">{plan.price}</div>
-                    </div>
-                    <ul className="space-y-2 text-xs text-[var(--pv-muted)]">
-                      {plan.perks.map((perk) => (
-                        <li key={perk} className="flex items-center gap-2">
-                          <span className="text-[var(--pv-accent-deep)] font-bold">✓</span>
-                          <span>{perk}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={goStudio}
-                    className={plan.popular ? 'tst-btn-cyan w-full py-3 text-xs' : 'w-full py-3 rounded-full border border-[var(--pv-border-strong)] text-xs font-bold text-[var(--pv-text)]'}
+                  <div
+                    className={`relative flex-1 rounded-2xl bg-[var(--pv-surface)]/65 backdrop-blur-md p-6 sm:p-7 flex flex-col justify-between gap-6 transition-all duration-300 hover:-translate-y-1.5 overflow-hidden ${
+                      plan.tier === 'cyan'
+                        ? 'border border-[#22d3ee]/45 ring-1 ring-[#22d3ee]/30 shadow-[0_30px_90px_-20px_rgba(34,211,238,0.35)]'
+                        : plan.tier === 'violet'
+                          ? 'border border-violet-400/35 shadow-[0_24px_70px_-20px_rgba(167,139,250,0.22)]'
+                          : 'border border-[var(--pv-border-strong)]'
+                    }`}
                   >
-                    {plan.cta}
-                  </button>
+                    {/* Top 3px gradient accent bar */}
+                    <div
+                      className={`absolute inset-x-0 top-0 h-[3px] ${
+                        plan.tier === 'cyan'
+                          ? 'bg-gradient-to-r from-transparent via-[#22d3ee] to-transparent'
+                          : plan.tier === 'violet'
+                            ? 'bg-gradient-to-r from-transparent via-violet-400 to-transparent'
+                            : 'bg-gradient-to-r from-transparent via-[var(--pv-border-strong)] to-transparent'
+                      }`}
+                    />
+
+                    <div className="space-y-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--pv-muted)]">
+                          {plan.name}
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                            plan.tier === 'cyan'
+                              ? 'bg-[#22d3ee] text-[#041d24]'
+                              : plan.tier === 'violet'
+                                ? 'bg-violet-500/15 border border-violet-400/35 text-violet-400'
+                                : 'bg-[#22d3ee]/10 border border-[#22d3ee]/30 text-[#22d3ee]'
+                          }`}
+                        >
+                          {plan.badge}
+                        </span>
+                      </div>
+
+                      <div className="pv-display text-3xl sm:text-4xl font-extrabold text-[var(--pv-text)] tracking-tight">
+                        {plan.price}
+                      </div>
+
+                      <ul className="space-y-2.5 text-xs sm:text-[13px] text-[var(--pv-muted)]">
+                        {plan.perks.map((perk) => (
+                          <li key={perk} className="flex items-start gap-2.5">
+                            <span className={`font-bold mt-0.5 ${plan.tier === 'violet' ? 'text-violet-400' : 'text-[#22d3ee]'}`}>✓</span>
+                            <span>{perk}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={goStudio}
+                      className={
+                        plan.tier === 'cyan'
+                          ? 'w-full rounded-full bg-[#22d3ee] hover:bg-[#38e0f7] py-3 text-xs font-extrabold text-[#041d24] transition-all hover:shadow-[0_0_28px_rgba(34,211,238,0.45)] cursor-pointer'
+                          : 'w-full rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-panel)] hover:border-[#22d3ee]/45 py-3 text-xs font-bold text-[var(--pv-text)] transition-all cursor-pointer'
+                      }
+                    >
+                      {plan.cta}
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ==================== 9. ABOUT & FAQ (8 QUESTIONS) ==================== */}
-        <section id="about" className="w-full py-14 sm:py-16 px-4 sm:px-8 border-b border-[var(--pv-border)]">
+        {/* ==================== 8. ABOUT & FAQ (8 QUESTIONS) ==================== */}
+        <section id="about" className="w-full py-20 sm:py-24 px-4 sm:px-8 border-b border-[var(--pv-border)]">
           <div className="max-w-5xl mx-auto space-y-4">
-            <h2 className="pv-display text-2xl sm:text-4xl font-extrabold text-[var(--pv-text)]">Về Audition AI</h2>
-            <p className="text-sm sm:text-base text-[var(--pv-muted)] leading-relaxed">
-              Audition AI được xây dựng và thiết kế bởi CodyCN dành riêng cho cộng đồng yêu thích phong cách Audition và sáng tạo 3D tại Việt Nam — tích hợp các model tạo ảnh, video AI hàng đầu trong một giao diện tiếng Việt trực quan, thanh toán QR nội địa nhanh chóng.
+            <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#22d3ee]">
+              Về Audition AI
+            </div>
+            <h2 className="pv-display text-[28px] sm:text-[38px] md:text-[44px] font-extrabold leading-[1.1] text-[var(--pv-text)]">
+              Studio AI chuyên biệt cho cộng đồng Audition Việt Nam
+            </h2>
+            <p className="text-sm sm:text-base md:text-lg text-[var(--pv-muted)] leading-relaxed max-w-4xl">
+              Audition AI được xây dựng và thiết kế bởi CodyCN dành riêng cho cộng đồng yêu thích phong cách Audition và sáng tạo 3D tại Việt Nam — tích hợp các model tạo ảnh, video AI và Motion Control hàng đầu trong một giao diện tiếng Việt trực quan, thanh toán QR nội địa nhanh chóng.
             </p>
           </div>
         </section>
 
-        <section className="w-full py-14 sm:py-20 px-4 sm:px-8">
-          <div className="max-w-3xl mx-auto space-y-6">
-            <h2 className="pv-display text-2xl sm:text-4xl font-extrabold text-center text-[var(--pv-text)]">
+        <section className="w-full py-20 sm:py-28 px-4 sm:px-8">
+          <div className="max-w-3xl mx-auto space-y-8">
+            <h2 className="pv-display text-[28px] sm:text-[42px] font-extrabold text-center text-[var(--pv-text)] tracking-[-0.02em]">
               Câu hỏi thường gặp
             </h2>
             <div className="space-y-3">
               {TST_FAQ.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
-                  <div key={item.q} className="tst-card rounded-2xl px-5 py-4">
+                  <div
+                    key={item.q}
+                    className={`rounded-xl border bg-[var(--pv-surface)]/45 backdrop-blur-sm transition-colors ${
+                      isOpen ? 'border-[#22d3ee]/40' : 'border-[var(--pv-border-strong)] hover:border-[#22d3ee]/25'
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="w-full text-left font-bold text-sm text-[var(--pv-text)] flex items-center justify-between gap-3"
+                      className="w-full px-5 py-4 sm:px-6 sm:py-5 text-left font-semibold text-[14px] sm:text-[15px] text-[var(--pv-text)] flex items-center justify-between gap-3 cursor-pointer"
                     >
                       <span>{item.q}</span>
-                      <span className="pv-mono text-[var(--pv-accent-deep)]">{isOpen ? '−' : '+'}</span>
+                      <PvIcon
+                        name="chevronDown"
+                        previewId="preview10"
+                        size={16}
+                        className={`text-[var(--pv-muted)] shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#22d3ee]' : ''}`}
+                      />
                     </button>
-                    {isOpen && <p className="text-xs sm:text-sm text-[var(--pv-muted)] pt-2.5 leading-relaxed">{item.a}</p>}
+                    {isOpen && (
+                      <p className="px-5 sm:px-6 pb-5 text-xs sm:text-sm text-[var(--pv-muted)] leading-relaxed">
+                        {item.a}
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -867,17 +1159,19 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
         </section>
       </main>
 
-      {/* ==================== 10. 5-COLUMN FOOTER ==================== */}
-      <footer className="w-full border-t border-[var(--pv-border)] bg-[var(--pv-surface)] py-12 px-6 sm:px-10">
-        <div className="max-w-6xl mx-auto space-y-10">
+      {/* ==================== 9. 5-COLUMN FOOTER ==================== */}
+      <footer className="w-full border-t border-[var(--pv-border)] bg-[var(--pv-bg)] py-14 sm:py-16 px-6 sm:px-10">
+        <div className="max-w-7xl mx-auto space-y-10">
           <div className="grid grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-8 text-xs">
-            <div className="col-span-2 lg:col-span-1 space-y-3">
+            <div className="col-span-2 lg:col-span-1 space-y-3.5">
               <div className="flex items-center gap-2.5">
-                <Preview10Logo className="w-8 h-8 rounded-lg" />
+                <div className="w-9 h-9 rounded-[10px] overflow-hidden shadow-[0_0_24px_rgba(34,211,238,0.35)]">
+                  <Preview10Logo className="w-full h-full" />
+                </div>
                 <span className="pv-display text-base font-extrabold text-[var(--pv-text)]">Audition AI</span>
               </div>
-              <p className="text-[var(--pv-muted)] leading-relaxed">
-                Nền tảng tạo ảnh 3D & video AI phong cách Audition hàng đầu Việt Nam.
+              <p className="text-[var(--pv-muted)] leading-relaxed max-w-xs">
+                Nền tảng tạo ảnh 3D &amp; video AI phong cách Audition hàng đầu Việt Nam.
               </p>
               <div className="space-y-0.5 text-[11px] text-[var(--pv-muted)]">
                 <div>Email: <strong className="text-[var(--pv-text)]">support@auditionai.io.vn</strong></div>
@@ -899,7 +1193,7 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                       <button
                         type="button"
                         onClick={() => setFooterInfoKey(l)}
-                        className="hover:text-[var(--pv-accent-deep)] transition-colors cursor-pointer text-left"
+                        className="hover:text-[#22d3ee] transition-colors cursor-pointer text-left"
                       >
                         {l}
                       </button>
@@ -912,18 +1206,18 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
 
           <div className="pt-6 border-t border-[var(--pv-border)] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[var(--pv-muted)]">
             <span>© 2027 AUDITION AI Photo Studio. All rights reserved. · Designed by CodyCN</span>
-            <div className="flex p-0.5 rounded-full border border-[var(--pv-border)] bg-[var(--pv-panel)]">
+            <div className="flex p-0.5 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-panel)]">
               <button
                 type="button"
                 onClick={() => toggleTheme('light')}
-                className={`px-3 py-1 rounded-full text-[11px] font-semibold ${themeMode === 'light' ? 'bg-white text-[#263043] shadow-sm' : ''}`}
+                className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${!isDark ? 'bg-white text-[#263043] shadow-sm' : ''}`}
               >
                 Sáng
               </button>
               <button
                 type="button"
                 onClick={() => toggleTheme('dark')}
-                className={`px-3 py-1 rounded-full text-[11px] font-semibold ${themeMode === 'dark' ? 'bg-[#0f1318] text-[#22d3ee]' : ''}`}
+                className={`px-3 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${isDark ? 'bg-[#0f1318] text-[#22d3ee]' : ''}`}
               >
                 Tối
               </button>
@@ -977,9 +1271,9 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           'Tạo video AI': {
             category: 'Sản phẩm',
             title: 'Tạo video AI chất lượng cao',
-            summary: 'Chuyển đổi ảnh hoặc mô tả văn bản thành video chuyển động mượt mà với Seedance 2.0, Kling 2.6 / 3.0 Omni và Grok Imagine.',
+            summary: 'Chuyển đổi ảnh hoặc mô tả văn bản thành video chuyển động mượt mà với MiniMax H3 Max, Seedance 2.0, Kling 3.0 và Grok.',
             bullets: [
-              'Hỗ trợ tạo video từ ảnh tham chiếu (Image-to-Video) và từ prompt.',
+              'Hỗ trợ tạo video từ ảnh tham chiếu (Image-to-Video) và nhiều ảnh.',
               'Tùy chỉnh tỷ lệ khung hình, thời lượng và chất lượng đầu ra.',
               'Tích hợp Đạo diễn Claude AI hỗ trợ viết kịch bản chuyển động.',
             ],
@@ -990,8 +1284,8 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
             summary: 'Đồng bộ động tác nhảy, biểu cảm và chuyển động từ video mẫu sang nhân vật 3D của bạn.',
             bullets: [
               'Giữ nguyên ngoại hình nhân vật từ ảnh gốc.',
-              'Hỗ trợ Motion 2.6 và Motion 3.0 độ mượt cao.',
-              'Tự động kiểm tra và tối ưu thời lượng video mẫu.',
+              'Hỗ trợ MiniMax H3 Max (nhiều ảnh) và Motion 2.6 / 3.0 dự phòng.',
+              'Tự động đồng bộ thời lượng và tỷ lệ khung hình theo video mẫu.',
             ],
           },
           'AI Apps': {
@@ -1037,11 +1331,11 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           'Nhận credits': {
             category: 'Hỗ trợ',
             title: 'Nhận Vcoin miễn phí mỗi ngày',
-            summary: 'Tích lũy Vcoin thưởng thông qua điểm danh hằng ngày và chuỗi nhiệm vụ sáng tạo.',
+            summary: 'Tích lũy Vcoin thưởng thông qua điểm danh hằng ngày, mời bạn bè và chuỗi nhiệm vụ sáng tạo.',
             bullets: [
               'Điểm danh hằng ngày nhận ngay Vcoin miễn phí.',
               'Hoàn thành mốc chuỗi ngày liên tiếp để nhận phần thưởng lớn.',
-              'Nhập giftcode sự kiện trực tiếp trong trang Tài khoản hoặc Nạp Vcoin.',
+              'Nhập giftcode sự kiện trực tiếp trong trang Hồ sơ.',
             ],
           },
           'Liên hệ': {
@@ -1069,7 +1363,7 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
             title: 'Blog & Cập nhật tính năng',
             summary: 'Nơi chia sẻ mẹo viết prompt, cập nhật model AI mới và các xu hướng sáng tạo nội dung 3D.',
             bullets: [
-              'Cập nhật liên tục các phiên bản model mới (GPT Image 2.6, Seedance 2.0, Kling 3.0).',
+              'Cập nhật liên tục các phiên bản model mới (GPT Image 2.6, MiniMax H3 Max, Kling 3.0).',
               'Hướng dẫn giữ nét nhân vật và phối ánh sáng điện ảnh.',
               'Thông báo các chương trình ưu đãi giờ vàng và giftcode mới.',
             ],

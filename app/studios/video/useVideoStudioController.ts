@@ -234,7 +234,14 @@ const { notify } = useNotification();
   const loadJobs = useCallback(async () => {
     try {
       const all = await getAllImagesFromStorage();
-      setVideoJobs((all || []).filter((item) => item.assetType === 'video'));
+      setVideoJobs(
+        (all || []).filter(
+          (item) =>
+            item.assetType === 'video' &&
+            item.toolId !== 'motion_control_gen' &&
+            item.toolId !== 'video_maxh3_gen',
+        ),
+      );
     } catch {
       // ignore storage load errors
     }

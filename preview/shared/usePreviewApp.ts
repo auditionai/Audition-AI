@@ -299,13 +299,7 @@ export function usePreviewApp(previewId: PreviewId) {
             notify('Thanh toán đã ghi nhận. Hệ thống đang đối soát ngân hàng.', 'info');
           } else {
             window.dispatchEvent(new Event('balance_updated'));
-            setEventPopup({
-              type: 'payment_success',
-              title: 'Nạp tiền thành công',
-              message: 'Giao dịch đã được xác nhận và cộng Vcoin vào tài khoản.',
-              actionLabel: 'Xem giao dịch',
-            });
-            notify('Thanh toán thành công! Vcoin đã được cộng tự động.', 'success');
+            notify('Thanh toán thành công! Vcoin đã được cộng tự động vào tài khoản.', 'success');
           }
         });
       }
@@ -346,31 +340,12 @@ export function usePreviewApp(previewId: PreviewId) {
 
             const label = row.asset_type === 'video' ? 'Video' : 'Ảnh';
             if (row.status === 'completed') {
-              setEventPopup({
-                type: 'generation_success',
-                title: `${label} đã tạo thành công`,
-                message: `${label} của bạn đã tạo thành công bởi AUDITION AI.`,
-                actionLabel: 'Xem kết quả',
-                jobResult: {
-                  id: String(row.id || row.job_id || Date.now()),
-                  url: String(row.image_url || row.result_url || ''),
-                  prompt: String(row.prompt || row.user_prompt || ''),
-                  assetType: row.asset_type === 'video' ? 'video' : 'image',
-                  toolId: String(row.tool_id || ''),
-                  toolName: String(row.tool_name || (row.asset_type === 'video' ? 'Video AI' : 'Ảnh AI 3D')),
-                  engine: String(row.engine || row.model_id || 'Audition AI'),
-                  timestamp: Date.now(),
-                  status: 'completed',
-                  cost: Number(row.cost_vcoin || 0),
-                },
-              });
+              notify(`${label} của bạn đã tạo thành công bởi AUDITION AI!`, 'success');
             } else {
-              setEventPopup({
-                type: 'generation_failed',
-                title: `${label} tạo thất bại`,
-                message: row.error_message || `${label} tạo thất bại. Vui lòng kiểm tra lịch sử.`,
-                actionLabel: 'Xem lịch sử',
-              });
+              notify(
+                row.error_message || `${label} tạo thất bại. Vui lòng kiểm tra lịch sử.`,
+                'error',
+              );
             }
           }
         )

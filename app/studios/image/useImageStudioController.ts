@@ -512,12 +512,12 @@ const { notify } = useNotification();
           const imgOnly = rows.filter((r) => r.assetType !== 'video');
           setDbJobs((prev) => {
             const fetchedIds = new Set(imgOnly.map((r) => r.id));
-            // Keep very recent optimistic local placeholders that haven't appeared in DB yet
+            // Keep active local placeholders (direct edit / optimistic submit) until server returns them
             const pendingLocal = prev.filter(
               (item) =>
                 !fetchedIds.has(item.id) &&
                 (item.status === 'queued' || item.status === 'processing') &&
-                Date.now() - (item.timestamp || 0) < 60_000
+                Date.now() - (item.timestamp || 0) < 180_000
             );
             return [...pendingLocal, ...imgOnly];
           });
@@ -621,7 +621,17 @@ const { notify } = useNotification();
       void getAllImagesFromStorage()
         .then((rows) => {
           if (!active || !Array.isArray(rows)) return;
-          setDbJobs(rows.filter((r) => r.assetType !== 'video'));
+          const imgOnly = rows.filter((r) => r.assetType !== 'video');
+          setDbJobs((prev) => {
+            const fetchedIds = new Set(imgOnly.map((r) => r.id));
+            const pendingLocal = prev.filter(
+              (item) =>
+                !fetchedIds.has(item.id) &&
+                (item.status === 'queued' || item.status === 'processing') &&
+                Date.now() - (item.timestamp || 0) < 180_000
+            );
+            return [...pendingLocal, ...imgOnly];
+          });
         })
         .catch(() => {});
     };
@@ -941,74 +951,112 @@ const { notify } = useNotification();
 
       if (isEditMode) {
         const sourceImg = characters[0].image!;
-        const stagedSource = sourceImg.startsWith('http')
-          ? sourceImg
-          : await uploadFileToR2(sourceImg, `inputs/editing/${feature.id}`);
-        let detectedRatio = '1:1';
-        try {
-          const imgEl = await loadImageWithTimeout(sourceImg);
-          detectedRatio = calculateAspectRatioString(imgEl.width, imgEl.height);
-        } catch {
-          // fallback 1:1
-        }
-        const instructionPrompt =
-          feature.id === 'magic_editor_pro'
-            ? prompt.trim()
+        const editJobId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `edit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const displayPrompt =
+          feature.id === 'remove_bg_pro'
+            ? prompt.trim() || 'Tách nền ảnh nhân vật'
             : feature.id === 'sharpen_upscale'
-              ? buildEnhancedVertexEditInstruction('sharpen_upscale', resolution as any)
-              : buildEnhancedVertexEditInstruction('remove_bg_pro', resolution as any);
-        const editJobId = `edit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        const editPayload: ImageEditRecipePayload = {
-          recipeType: 'image_edit_recipe_v1',
-          modelId: configuredEditModelId,
-          prompt: instructionPrompt,
-          sourceImage: stagedSource,
-          resolution: resolution as any,
-          aspectRatio: detectedRatio,
-        };
+              ? prompt.trim() || `Làm nét ảnh nhân vật ${resolution}`
+              : prompt.trim() || feature.name.vi;
         const placeholderJob: GeneratedImage = {
           id: editJobId,
+          jobId: editJobId,
           url: '',
-          prompt: prompt.trim() || feature.name.vi,
+          prompt: displayPrompt,
           timestamp: Date.now(),
+          updatedAt: Date.now(),
           assetType: 'image',
           queueKind: DIRECT_IMAGE_EDIT_QUEUE_KIND,
+          showInGenerationHistory: true,
           toolId: feature.id,
           toolName: feature.name.en,
           engine: `${configuredEditModelLabel} ${resolution}`,
           status: 'processing',
+          progress: 15,
           cost: estimatedCost,
         };
         await saveImageToLocalCache(placeholderJob).catch(() => {});
-        setDbJobs((prev) => [placeholderJob, ...prev]);
+        setDbJobs((prev) => [placeholderJob, ...prev.filter((j) => j.id !== editJobId)]);
+        setStatusFilter('all');
         setWorkspaceTab('results');
         setMobileSubTab('results');
         notify('Đang xử lý chỉnh sửa ảnh trực tiếp...', 'info');
-        const res = await runDirectImageEdit({
-          id: editJobId,
-          prompt: prompt.trim() || feature.name.vi,
-          toolId: feature.id,
-          toolName: feature.name.en,
-          engine: `${configuredEditModelLabel} ${resolution}`,
-          costVcoin: estimatedCost,
-          showInGenerationHistory: true,
-          queuePayload: editPayload,
-        });
-        if (res.imageUrl) {
-          setLatestResultUrl(res.imageUrl);
+
+        try {
+          const stagedSource = sourceImg.startsWith('http')
+            ? sourceImg
+            : await uploadFileToR2(sourceImg, `inputs/editing/${feature.id}`);
+          let detectedRatio = '1:1';
+          try {
+            const imgEl = await loadImageWithTimeout(sourceImg);
+            detectedRatio = calculateAspectRatioString(imgEl.width, imgEl.height);
+          } catch {
+            // fallback 1:1
+          }
+          const extractMimeType = (input: string) =>
+            input.startsWith('data:') ? input.substring(input.indexOf(':') + 1, input.indexOf(';')) : undefined;
+          const instructionPrompt =
+            feature.id === 'magic_editor_pro'
+              ? `Act as a professional photo editor. Perform the following edit on the image: "${prompt.trim()}".\nCRITICAL RULES:\n1. KEEP ORIGINAL IMAGE QUALITY AND SIZE. DO NOT DOWNSCALE.\n2. Maintain the original identity, face, and outfit fidelity unless explicitly requested otherwise.\n3. Preserve character stylization and do not humanize or photorealize the subject.\n4. Ensure clean compositing, coherent lighting, and high-detail render quality.\n5. Output a polished high-fidelity result without inventing unrelated elements.`
+              : feature.id === 'sharpen_upscale'
+                ? buildEnhancedVertexEditInstruction('sharpen_upscale', resolution as any)
+                : buildEnhancedVertexEditInstruction('remove_bg_pro', resolution as any);
+          const editPayload: ImageEditRecipePayload = {
+            recipeType: 'image_edit_recipe_v1',
+            modelId: configuredEditModelId,
+            prompt: instructionPrompt,
+            sourceImage: stagedSource,
+            mimeType: extractMimeType(stagedSource) || extractMimeType(sourceImg),
+            resolution: resolution as any,
+            aspectRatio: detectedRatio,
+          };
+          const res = await runDirectImageEdit({
+            id: editJobId,
+            prompt: displayPrompt,
+            toolId: feature.id,
+            toolName: feature.name.en,
+            engine: `${configuredEditModelLabel} ${resolution}`,
+            costVcoin: estimatedCost,
+            showInGenerationHistory: true,
+            queuePayload: editPayload,
+          });
+          if (res.imageUrl) {
+            setLatestResultUrl(res.imageUrl);
+            const completedJob: GeneratedImage = {
+              ...placeholderJob,
+              url: res.imageUrl,
+              status: 'completed',
+              progress: 100,
+              updatedAt: Date.now(),
+            };
+            await saveImageToLocalCache(completedJob).catch(() => {});
+            setDbJobs((prev) => {
+              const exists = prev.some((j) => j.id === editJobId);
+              return exists
+                ? prev.map((j) => (j.id === editJobId ? completedJob : j))
+                : [completedJob, ...prev];
+            });
+            notify('Đã hoàn thành chỉnh sửa ảnh!', 'success');
+          }
+          window.dispatchEvent(new Event('balance_updated'));
+          window.dispatchEvent(new Event(QUEUE_SUBMITTED_EVENT));
+          return;
+        } catch (editErr: any) {
+          const errMsg = editErr?.message || 'Không thể xử lý chỉnh sửa ảnh.';
           await saveImageToLocalCache({
             ...placeholderJob,
-            url: res.imageUrl,
-            status: 'completed',
-            progress: 100,
+            status: 'failed',
+            error: errMsg,
+            updatedAt: Date.now(),
           }).catch(() => {});
           setDbJobs((prev) =>
-            prev.map((j) => (j.id === editJobId ? { ...j, url: res.imageUrl!, status: 'completed', progress: 100 } : j))
+            prev.map((j) => (j.id === editJobId ? { ...j, status: 'failed', error: errMsg } : j))
           );
-          notify('Đã hoàn thành chỉnh sửa ảnh!', 'success');
+          throw editErr;
         }
-        window.dispatchEvent(new Event('balance_updated'));
-        return;
       }
 
       const jobId = `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -1111,6 +1159,17 @@ const { notify } = useNotification();
   };
 
   
+  const scopedDbJobs = useMemo(() => {
+    const editToolIds = new Set(['magic_editor_pro', 'remove_bg_pro', 'sharpen_upscale']);
+    return dbJobs.filter((j) => {
+      const isEditJob =
+        editToolIds.has(String(j.toolId || '')) ||
+        j.queueKind === DIRECT_IMAGE_EDIT_QUEUE_KIND ||
+        j.queueKind === 'image_edit';
+      return isEditMode ? isEditJob : !isEditJob;
+    });
+  }, [dbJobs, isEditMode]);
+
   return {
     feature,
     onNavigateToFeature,
@@ -1180,7 +1239,7 @@ const { notify } = useNotification();
     setSessionOutputAssets,
     sessionHistoryAssets,
     setSessionHistoryAssets,
-    dbJobs,
+    dbJobs: scopedDbJobs,
     setDbJobs,
     statusFilter,
     setStatusFilter,

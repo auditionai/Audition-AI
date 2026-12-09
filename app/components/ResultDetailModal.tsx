@@ -142,16 +142,8 @@ export const Preview10ResultDetailModal: React.FC<Preview10ResultDetailModalProp
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Left: Media Preview with Ambient Blurred Backdrop */}
-        <div className="lg:col-span-7 relative min-h-[260px] sm:min-h-[420px] max-h-[45vh] lg:max-h-[88vh] bg-[#090d16] flex items-center justify-center overflow-hidden">
-          {!isVideo && job.url && !mediaError && (
-            <img
-              src={job.url}
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-55 pointer-events-none"
-            />
-          )}
+        {/* Left: Media Preview on clean dark backdrop (no blurred halo behind isolated/black-bg subjects) */}
+        <div className="lg:col-span-7 relative min-h-[260px] sm:min-h-[420px] max-h-[45vh] lg:max-h-[88vh] bg-[#05070c] flex items-center justify-center overflow-hidden">
 
           {mediaError || (!job.url && !isFailed && isMediaExpiredByAge(job.timestamp)) ? (
             <img

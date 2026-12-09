@@ -1259,18 +1259,6 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
                                     </div>
                                   )}
                                 </div>
-
-                                <div className="p-3 flex items-center justify-between gap-2 border-t border-[#cfd9e2] bg-[#fcfdfe]">
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-semibold text-[#263043] truncate">
-                                      {job.prompt || 'AI Video'}
-                                    </div>
-                                    <div className="text-[10px] text-[#8a98a9]">
-                                      {new Date(job.timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-                                      {job.engine ? ` · ${job.engine}` : ''}
-                                    </div>
-                                  </div>
-                                </div>
                               </div>
                             );
                           })}

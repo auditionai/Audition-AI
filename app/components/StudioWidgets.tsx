@@ -53,51 +53,185 @@ export const Preview10ProcessingJobCard: React.FC<ProcessingCardProps> = ({
   aspectClass = 'aspect-[3/4]',
   onCancel,
 }) => {
-  const pct = parseJobProgressPct(job);
-  const statusLabel =
-    job.progress ||
-    (job.status === 'queued' ? 'Đang hàng đợi.' : 'Đang xử lý...');
+  const [elapsedSec, setElapsedSec] = useState<number>(() =>
+    Math.max(0, Math.floor((Date.now() - (job.timestamp || Date.now())) / 1000))
+  );
+
+  useEffect(() => {
+    const startTs = job.timestamp || Date.now();
+    const sync = () => setElapsedSec(Math.max(0, Math.floor((Date.now() - startTs) / 1000)));
+    sync();
+    const timer = window.setInterval(sync, 1000);
+    return () => window.clearInterval(timer);
+  }, [job.timestamp]);
+
+  const rawPct = parseJobProgressPct(job);
+  const isVideo = job.assetType === 'video';
+  // Smooth visual progress floor so the card feels alive even before the server emits granular %
+  const estimatedDurationSec = isVideo ? 90 : 35;
+  const smoothAutoPct =
+    job.status === 'queued'
+      ? Math.min(18, 4 + Math.floor(elapsedSec * 0.8))
+      : Math.min(92, Math.max(12, Math.round((1 - Math.exp(-elapsedSec / (estimatedDurationSec * 0.55))) * 94)));
+  const pct = Math.max(rawPct, smoothAutoPct);
+
+  const rawProgressValue: unknown = job.progress;
+  const serverProgressText =
+    typeof rawProgressValue === 'string' && rawProgressValue.trim() && !/^\d+%?$/.test(rawProgressValue.trim())
+      ? rawProgressValue.trim()
+      : '';
+
+  const stageLabel =
+    serverProgressText ||
+    (job.status === 'queued'
+      ? 'Đang hàng đợi...'
+      : pct < 35
+        ? 'Đang khởi tạo AI...'
+        : pct < 70
+          ? isVideo
+            ? 'Đang dựng chuyển động...'
+            : 'Đang vẽ chi tiết 3D...'
+          : 'Đang hoàn thiện...');
+
+  const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+  const secs = String(elapsedSec % 60).padStart(2, '0');
+
+  const ringRadius = 32;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - Math.max(4, pct) / 100);
+  const gradId = `pv-proc-grad-${job.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   return (
     <div
-      className={`rounded-2xl bg-[var(--pv-panel,#f1f5f9)] border border-[var(--pv-border,#e2e8f0)] ${aspectClass} relative flex flex-col items-center justify-center p-4 text-center overflow-hidden shadow-inner`}
+      className={`group rounded-2xl bg-[var(--pv-panel,#0f172a)] border border-[#0ea5ad]/35 ${aspectClass} relative flex flex-col items-center justify-between p-2.5 sm:p-3 text-center overflow-hidden shadow-[0_12px_32px_-16px_rgba(34,211,238,0.45)]`}
     >
-      {/* Top-right glowing cyan status dot */}
-      <span className="absolute top-3 right-3 w-7 h-7 rounded-full bg-[#06b6d4]/15 border border-[#06b6d4]/35 flex items-center justify-center">
-        <span className="w-2 h-2 rounded-full bg-[#06b6d4] animate-pulse shadow-[0_0_8px_#06b6d4]" />
-      </span>
-
-      <div className="text-4xl font-black text-[var(--pv-text,#163244)] tabular-nums tracking-tight">
-        {pct}
-        <span className="text-lg font-bold text-[var(--pv-muted,#64748b)] ml-0.5">%</span>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="w-28 h-1.5 rounded-full bg-[var(--pv-border,#e2e8f0)] overflow-hidden mt-3 mb-3">
-        <div
-          className="h-full rounded-full bg-[#06b6d4] transition-all duration-500"
-          style={{ width: `${Math.max(6, pct)}%` }}
-        />
-      </div>
-
-      {/* Status pill */}
-      <div className="max-w-full px-3 py-1 rounded-full bg-[var(--pv-surface,#ffffff)] border border-[var(--pv-border,#e2e8f0)] text-[11px] font-medium text-[var(--pv-text,#163244)] inline-flex items-center gap-1.5 truncate">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#06b6d4] shrink-0" />
-        <span className="truncate">{statusLabel}</span>
-      </div>
-
-      {/* Cancel button */}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onCancel(job.id);
+      {/* Ambient radial glow */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-85"
+        style={{
+          background:
+            'radial-gradient(65% 55% at 50% 42%, rgba(34,211,238,0.18) 0%, rgba(14,165,173,0.06) 48%, transparent 78%)',
         }}
-        className="mt-2.5 px-3 py-1 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-[11px] font-bold text-rose-500 inline-flex items-center gap-1 cursor-pointer transition-colors"
-      >
-        <span>⊗</span>
-        <span>Hủy</span>
-      </button>
+      />
+      {/* Subtle top glowing accent line */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#22d3ee] to-transparent opacity-80" />
+      {/* Scanning light sweep */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-30 animate-pulse"
+        style={{
+          background:
+            'linear-gradient(125deg, transparent 25%, rgba(34,211,238,0.16) 50%, transparent 75%)',
+        }}
+      />
+
+      {/* Top Bar: Type Badge + Live Elapsed Timer */}
+      <div className="relative z-10 w-full flex items-center justify-between gap-1">
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#0ea5ad]/15 border border-[#0ea5ad]/30 text-[9px] font-extrabold uppercase tracking-wider text-[#0891b2] dark:text-[#67e8f9] truncate">
+          <span className="relative flex h-1.5 w-1.5 shrink-0">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22d3ee] opacity-75" />
+            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#06b6d4]" />
+          </span>
+          <span className="truncate">{isVideo ? 'Video AI' : 'Ảnh AI'}</span>
+        </span>
+        <span className="px-1.5 py-0.5 rounded-full bg-[var(--pv-surface,#ffffff)]/80 border border-[var(--pv-border,#e2e8f0)] text-[9.5px] font-bold pv-mono text-[var(--pv-muted,#64748b)] tabular-nums shrink-0">
+          {mins}:{secs}
+        </span>
+      </div>
+
+      {/* Center: Radial Progress Ring + Spinning Orbit + Percentage */}
+      <div className="relative z-10 flex flex-col items-center justify-center my-auto py-1">
+        <div className="relative w-[78px] h-[78px] flex items-center justify-center">
+          {/* Outer slow-spinning dashed orbit */}
+          <svg
+            viewBox="0 0 84 84"
+            className="absolute inset-0 w-full h-full animate-spin"
+            style={{ animationDuration: '9s' }}
+            aria-hidden="true"
+          >
+            <circle
+              cx="42"
+              cy="42"
+              r="39"
+              fill="none"
+              stroke="#22d3ee"
+              strokeOpacity="0.28"
+              strokeWidth="1.25"
+              strokeDasharray="6 6"
+            />
+          </svg>
+
+          {/* Main SVG Radial Progress */}
+          <svg viewBox="0 0 80 80" className="w-[72px] h-[72px] -rotate-90 drop-shadow-[0_0_10px_rgba(34,211,238,0.35)]">
+            <defs>
+              <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#22d3ee" />
+                <stop offset="55%" stopColor="#06b6d4" />
+                <stop offset="100%" stopColor="#38bdf8" />
+              </linearGradient>
+            </defs>
+            <circle
+              cx="40"
+              cy="40"
+              r={ringRadius}
+              fill="none"
+              stroke="currentColor"
+              className="text-[var(--pv-border,#cbd5e1)] opacity-45"
+              strokeWidth="5"
+            />
+            <circle
+              cx="40"
+              cy="40"
+              r={ringRadius}
+              fill="none"
+              stroke={`url(#${gradId})`}
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+              style={{ transition: 'stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+            />
+          </svg>
+
+          {/* Center Numeric % */}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-[20px] font-black text-[var(--pv-text,#163244)] tabular-nums tracking-tight leading-none">
+              {pct}
+              <span className="text-[10px] font-bold text-[#0ea5ad] ml-0.5">%</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Status label */}
+        <div className="mt-1.5 max-w-full px-2 py-0.5 rounded-full bg-[var(--pv-surface,#ffffff)]/90 border border-[var(--pv-border,#e2e8f0)] text-[10px] font-semibold text-[var(--pv-text,#163244)] inline-flex items-center gap-1 truncate shadow-xs">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee] animate-pulse shrink-0" />
+          <span className="truncate">{stageLabel}</span>
+        </div>
+      </div>
+
+      {/* Bottom: Shimmer Bar + Cancel Action */}
+      <div className="relative z-10 w-full space-y-1.5">
+        <div className="w-full h-1 rounded-full bg-[var(--pv-border,#e2e8f0)]/70 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#06b6d4] via-[#22d3ee] to-[#38bdf8] shadow-[0_0_8px_rgba(34,211,238,0.65)] transition-all duration-500"
+            style={{ width: `${Math.max(6, pct)}%` }}
+          />
+        </div>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onCancel(job.id);
+          }}
+          className="w-full py-1 rounded-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[10.5px] font-bold text-rose-500 inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+          </svg>
+          <span>Hủy tác vụ</span>
+        </button>
+      </div>
     </div>
   );
 };

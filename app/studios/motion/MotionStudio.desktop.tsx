@@ -930,47 +930,6 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                                     </button>
                                   )}
                                 </div>
-
-                                <div className="p-3 flex items-center justify-between gap-2 border-t border-[#cfd9e2] bg-[#fcfdfe]">
-                                  <div className="min-w-0">
-                                    <div className="text-xs font-semibold text-[#263043] truncate">
-                                      {job.prompt || 'Motion Control'}
-                                    </div>
-                                    <div className="text-[10px] text-[#8a98a9]">
-                                      {new Date(job.timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-                                      {job.engine ? ` · ${job.engine}` : ''}
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    {job.url && (
-                                      <a
-                                        href={job.url}
-                                        download={`motion-${job.id}.mp4`}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        onClick={(e) => e.stopPropagation()}
-                                        title="Tải xuống"
-                                        className="w-7 h-7 rounded-lg border border-[#cfd9e2] bg-[#f3f6f9] hover:bg-[#d6f0f3] text-[#4e687b] hover:text-[#076f77] flex items-center justify-center"
-                                      >
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                      </a>
-                                    )}
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        void deleteImageFromStorage(job.id, userId, job.url).then(() => {
-                                          setAllJobs((prev) => prev.filter((x) => x.id !== job.id));
-                                          notify(isFailed ? 'Đã xóa job lỗi.' : 'Đã xóa video.', 'info');
-                                        });
-                                      }}
-                                      title="Xóa"
-                                      className="w-7 h-7 rounded-lg border border-[#cfd9e2] bg-[#f3f6f9] hover:bg-[#fef2f2] text-[#4e687b] hover:text-[#dc2626] flex items-center justify-center text-xs"
-                                    >
-                                      ×
-                                    </button>
-                                  </div>
-                                </div>
                               </div>
                             );
                           })}

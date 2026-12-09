@@ -242,13 +242,8 @@ function AppContent() {
     });
     const amountText = typeof meta?.amount === 'number' ? `${meta.amount.toLocaleString('vi-VN')}đ` : 'giao dịch';
     const vcoinText = typeof meta?.vcoin === 'number' ? `${meta.vcoin.toLocaleString('vi-VN')} Vcoin` : 'Vcoin';
-    setEventPopup({
-      type: 'payment_success',
-      title: 'Nạp tiền thành công',
-      message: `Bạn đã nạp thành công ${amountText}, hệ thống đã cộng ${vcoinText} vào tài khoản.`,
-      actionLabel: 'Xem giao dịch',
-    });
-  }, [readPendingPaymentMeta]);
+    notify(`Bạn đã nạp thành công ${amountText}, hệ thống đã cộng ${vcoinText} vào tài khoản.`, 'success');
+  }, [readPendingPaymentMeta, notify]);
 
   const warmupAuthenticatedData = useCallback((userId: string) => {
     if (!userId || warmedUserDataRef.current === userId) return;

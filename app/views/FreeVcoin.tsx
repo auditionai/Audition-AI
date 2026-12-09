@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { useNotification } from '../../components/NotificationSystem';
+import { supabase } from '../../services/supabaseClient';
 import { getUserStreakStatus, type UserStreakStatus, DEFAULT_CHECKIN_STREAK_CONFIG } from '../../services/economyService';
 import {
   claimBookmarkReward,
@@ -33,6 +34,11 @@ export const Preview10FreeVcoin: React.FC<Preview10FreeVcoinProps> = ({
   });
   const [loading, setLoading] = useState(true);
   const [claimingBookmark, setClaimingBookmark] = useState(false);
+  const [bookmarkStepDone, setBookmarkStepDone] = useState(false);
+
+  const isMac = typeof navigator !== 'undefined' && /mac/i.test(navigator.platform || navigator.userAgent || '');
+  const isTouchDevice = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  const homeUrl = typeof window !== 'undefined' ? `${window.location.origin}/` : 'https://audition-ai.netlify.app/';
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -52,8 +58,50 @@ export const Preview10FreeVcoin: React.FC<Preview10FreeVcoinProps> = ({
     void loadData();
     const onBalance = () => void loadData();
     window.addEventListener('balance_updated', onBalance);
-    return () => window.removeEventListener('balance_updated', onBalance);
+
+    // Re-fetch once Supabase auth session hydrates after a hard F5 reload
+    const authSub = supabase?.auth.onAuthStateChange((event: string, session: any) => {
+      if (session?.access_token && (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+        void loadData();
+      }
+    });
+
+    return () => {
+      window.removeEventListener('balance_updated', onBalance);
+      authSub?.data?.subscription?.unsubscribe();
+    };
   }, [loadData]);
+
+  // Listen for Ctrl+D / Cmd+D: temporarily swap URL to Home ("/") so browser saves the Home URL, and unlock claim button
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        const prevPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        const prevTitle = document.title;
+        if (prevPath !== '/') {
+          try {
+            window.history.replaceState(null, '', '/');
+            document.title = 'Audition AI';
+            window.setTimeout(() => {
+              try {
+                window.history.replaceState(null, '', prevPath);
+                document.title = prevTitle;
+              } catch {
+                // ignore history restore error
+              }
+            }, 1500);
+          } catch {
+            // ignore history replace error
+          }
+        }
+        setBookmarkStepDone(true);
+        notify('Đã phát hiện thao tác lưu dấu trang Trang chủ! Hãy bấm Xác nhận nhận thưởng.', 'info');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [notify]);
 
   const bookmarkReward = summary?.referralConfig.bookmarkRewardVcoin ?? 10;
   const bookmarkClaimed = Boolean(summary?.bookmarkClaimedAt);
@@ -212,23 +260,80 @@ export const Preview10FreeVcoin: React.FC<Preview10FreeVcoinProps> = ({
               </div>
 
               <p className="text-xs text-[var(--pv-muted)] leading-relaxed">
-                Nhấn <strong className="text-[var(--pv-text)]">Ctrl + D</strong> (hoặc <strong className="text-[var(--pv-text)]">⌘ + D</strong> / Thêm vào dấu trang trên điện thoại) để lưu trang web, sau đó bấm xác nhận bên dưới. Mỗi tài khoản chỉ nhận <strong className="text-[var(--pv-text)]">1 lần duy nhất</strong>.
+                {isTouchDevice ? (
+                  <>
+                    Lưu trang chủ <strong className="text-[var(--pv-text)]">Audition AI</strong> vào dấu trang / màn hình chính điện thoại rồi bấm nhận thưởng. Mỗi tài khoản nhận <strong className="text-[var(--pv-text)]">1 lần duy nhất</strong>.
+                  </>
+                ) : (
+                  <>
+                    Nhấn <strong className="text-[var(--pv-text)]">{isMac ? '⌘ + D' : 'Ctrl + D'}</strong> (tự động lưu link Trang chủ) hoặc kéo nút dưới lên thanh dấu trang để mở khóa nhận thưởng. Mỗi tài khoản chỉ nhận <strong className="text-[var(--pv-text)]">1 lần duy nhất</strong>.
+                  </>
+                )}
               </p>
+
+              {!bookmarkClaimed && !isTouchDevice && (
+                <a
+                  href={homeUrl}
+                  title="Audition AI"
+                  draggable
+                  onClick={(e) => {
+                    e.preventDefault();
+                    notify(`Hãy kéo nút này thả lên thanh dấu trang, hoặc nhấn ${isMac ? '⌘ + D' : 'Ctrl + D'} để lưu Trang chủ Audition AI!`, 'info');
+                  }}
+                  onDragEnd={() => {
+                    setBookmarkStepDone(true);
+                    notify('Đã ghi nhận thao tác kéo lưu Bookmark Trang chủ! Bạn có thể bấm nhận thưởng ngay.', 'success');
+                  }}
+                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-[#0ea5ad]/60 bg-[var(--pv-accent-soft)] text-[#076f77] dark:text-[#67e8f9] text-[11.5px] font-extrabold cursor-grab active:cursor-grabbing select-none"
+                >
+                  <span>⭐ Kéo thả &ldquo;Audition AI&rdquo; lên thanh dấu trang</span>
+                </a>
+              )}
             </div>
 
-            {bookmarkClaimed ? (
+            {loading && !summary ? (
+              <div className="h-10 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] text-[var(--pv-muted)] text-xs font-bold flex items-center justify-center">
+                Đang kiểm tra trạng thái...
+              </div>
+            ) : bookmarkClaimed ? (
               <div className="h-10 rounded-xl border border-emerald-500/35 bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
                 <PvIcon name="check" previewId="preview10" size={14} />
                 <span>Đã nhận +{bookmarkReward} Vcoin</span>
               </div>
+            ) : !bookmarkStepDone && isTouchDevice ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    if (navigator.share) {
+                      await navigator.share({ title: 'Audition AI', url: homeUrl });
+                    } else if (navigator.clipboard) {
+                      await navigator.clipboard.writeText(homeUrl);
+                    }
+                  } catch {
+                    // user dismissed share sheet
+                  }
+                  setBookmarkStepDone(true);
+                  notify('Đã sao chép link Trang chủ! Hãy thêm vào dấu trang rồi bấm Xác nhận nhận thưởng.', 'info');
+                }}
+                className="h-10 px-4 rounded-xl border border-[#0ea5ad]/50 bg-[var(--pv-accent-soft)] text-[#076f77] dark:text-[#67e8f9] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>⭐ Bước 1: Lưu trang chủ Audition AI</span>
+              </button>
             ) : (
               <button
                 type="button"
-                disabled={claimingBookmark}
+                disabled={claimingBookmark || !bookmarkStepDone}
                 onClick={() => void handleClaimBookmark()}
-                className="tst-btn-teal h-10 px-4 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="tst-btn-teal h-10 px-4 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
               >
-                <span>{claimingBookmark ? 'Đang xác nhận...' : `Tôi đã lưu (+${bookmarkReward} VC)`}</span>
+                <span>
+                  {claimingBookmark
+                    ? 'Đang xác nhận...'
+                    : !bookmarkStepDone
+                      ? `Nhấn ${isMac ? '⌘ + D' : 'Ctrl + D'} hoặc kéo thả ở trên`
+                      : `Xác nhận & Nhận +${bookmarkReward} VC`}
+                </span>
               </button>
             )}
           </div>

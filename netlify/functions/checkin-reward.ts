@@ -444,7 +444,7 @@ const handleStreakCheckin = async (
   const nextStreakDays = state.streakDays + 1;
   const refId = `${userId}:${state.today}`;
 
-  await admin.from('vcoin_transactions').insert({
+  const { error: streakInsertError } = await admin.from('vcoin_transactions').insert({
     user_id: userId,
     amount: 0,
     type: 'reward',
@@ -456,6 +456,18 @@ const handleStreakCheckin = async (
       streak_days: nextStreakDays,
     },
   });
+
+  if (streakInsertError) {
+    if (isDuplicateError(streakInsertError)) {
+      return {
+        success: false,
+        streakDays: state.streakDays,
+        milestoneReward: 0,
+        message: 'Hôm nay bạn đã điểm danh tích lũy rồi!',
+      };
+    }
+    throw streakInsertError;
+  }
 
   let milestoneReward = 0;
   const hitMilestone = config.milestones.find((m: any) => m.days === nextStreakDays);

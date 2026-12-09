@@ -9,6 +9,9 @@ import {
   normalizeReferralConfig,
   normalizeTopupMilestonesConfig,
 } from '../../shared/rewardsConfig';
+import { syncPendingReferralCommissions } from './_referral-commission';
+
+const NEW_USER_REFERRAL_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const headers = {
   'Content-Type': 'application/json',
@@ -48,77 +51,6 @@ const loadRewardsConfigs = async (admin: ReturnType<typeof getServiceRoleClient>
   };
 };
 
-const syncPendingReferralCommissions = async (
-  admin: ReturnType<typeof getServiceRoleClient>,
-  referrerId: string,
-  referredIds: string[],
-  commissionPercent: number,
-  enabled: boolean,
-) => {
-  if (!enabled || commissionPercent <= 0 || referredIds.length === 0) return;
-
-  const { data: paidTxs } = await admin
-    .from('payment_transactions')
-    .select('id, user_id, order_code, amount_vnd, vcoin_received')
-    .in('user_id', referredIds)
-    .eq('status', 'paid')
-    .order('created_at', { ascending: false })
-    .limit(100);
-
-  if (!paidTxs || paidTxs.length === 0) return;
-
-  const { data: existingRewards } = await admin
-    .from('referral_rewards')
-    .select('source_key')
-    .eq('referrer_id', referrerId)
-    .eq('reward_type', 'commission');
-
-  const creditedKeys = new Set((existingRewards || []).map((r: any) => String(r.source_key)));
-
-  for (const tx of paidTxs) {
-    const sourceKey = String(tx.id);
-    if (creditedKeys.has(sourceKey)) continue;
-    const rewardVcoin = Math.floor((Number(tx.vcoin_received || 0) * commissionPercent) / 100);
-    if (rewardVcoin <= 0) continue;
-
-    const { data: insertedReward, error: insErr } = await admin
-      .from('referral_rewards')
-      .insert({
-        referrer_id: referrerId,
-        referred_user_id: tx.user_id,
-        reward_type: 'commission',
-        source_key: sourceKey,
-        amount_vnd: Number(tx.amount_vnd || 0),
-        reward_vcoin: rewardVcoin,
-        status: 'credited',
-        note: `Hoa hồng ${commissionPercent}% từ đơn ${tx.order_code || sourceKey.slice(0, 8)}`,
-      })
-      .select('id')
-      .maybeSingle();
-
-    if (!insErr && insertedReward?.id) {
-      const { data: applied, error: rpcErr } = await admin.rpc('apply_balance_transaction', {
-        p_target_user_id: referrerId,
-        p_amount: rewardVcoin,
-        p_reason: `Hoa hồng giới thiệu (${commissionPercent}%)`,
-        p_log_type: 'bonus',
-        p_reference_type: 'referral_commission',
-        p_reference_id: `${referrerId}:${sourceKey}`,
-        p_metadata: {
-          payment_id: sourceKey,
-          referred_user_id: tx.user_id,
-          commission_percent: commissionPercent,
-          order_code: tx.order_code,
-        },
-      });
-      if (rpcErr || applied !== true) {
-        console.error('[rewards-action] Failed to credit referral commission:', rpcErr, { applied, referrerId, sourceKey });
-        await admin.from('referral_rewards').delete().eq('id', insertedReward.id);
-      }
-    }
-  }
-};
-
 export const handler: Handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 204, headers, body: '' };
@@ -141,12 +73,28 @@ export const handler: Handler = async (event) => {
 
       const { data: currentUser } = await admin
         .from('users')
-        .select('id, referred_by')
+        .select('id, referred_by, created_at')
         .eq('id', user.id)
         .maybeSingle();
 
       if (currentUser?.referred_by) {
         return { statusCode: 200, headers, body: JSON.stringify({ attached: false, reason: 'already_referred' }) };
+      }
+
+      // Only allow attaching referral to newly registered accounts (within 24h) with 0 prior paid orders
+      const createdAtMs = Date.parse(String(currentUser?.created_at || ''));
+      if (Number.isFinite(createdAtMs) && Date.now() - createdAtMs > NEW_USER_REFERRAL_WINDOW_MS) {
+        return { statusCode: 200, headers, body: JSON.stringify({ attached: false, reason: 'existing_account_too_old' }) };
+      }
+
+      const { count: priorPaidCount } = await admin
+        .from('payment_transactions')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('status', 'paid');
+
+      if ((priorPaidCount || 0) > 0) {
+        return { statusCode: 200, headers, body: JSON.stringify({ attached: false, reason: 'already_has_paid_orders' }) };
       }
 
       const { data: referrer } = await admin
@@ -508,7 +456,7 @@ export const handler: Handler = async (event) => {
         .eq('user_id', user.id),
       admin
         .from('users')
-        .select('id, display_name, email, created_at')
+        .select('id, display_name, email, created_at, referred_at')
         .eq('referred_by', user.id)
         .order('created_at', { ascending: false }),
     ]);
@@ -561,7 +509,7 @@ export const handler: Handler = async (event) => {
     await syncPendingReferralCommissions(
       admin,
       user.id,
-      referredIds,
+      referredList.map((u: any) => ({ id: String(u.id), referred_at: u.referred_at || u.created_at || null })),
       referralConfig.commissionPercent,
       referralConfig.enabled,
     );

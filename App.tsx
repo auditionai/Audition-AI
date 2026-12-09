@@ -484,12 +484,7 @@ function AppContent() {
                 asset_type: row.asset_type || 'unknown',
                 tool_id: row.tool_id,
               });
-              setEventPopup({
-                type: 'generation_success',
-                title: `${assetLabel} đã tạo thành công`,
-                message: `${assetLabel} của bạn đã tạo thành công bởi AUDITION AI.`,
-                actionLabel: 'Xem kết quả',
-              });
+              notify(`${assetLabel} đã tạo thành công bởi AUDITION AI!`, 'success');
               return;
             }
 
@@ -498,12 +493,10 @@ function AppContent() {
               tool_id: row.tool_id,
               error_message: row.error_message ? String(row.error_message).slice(0, 120) : 'unknown',
             });
-            setEventPopup({
-              type: 'generation_failed',
-              title: `${assetLabel} tạo thất bại`,
-              message: row.error_message || `${assetLabel} của bạn tạo thất bại. Vui lòng kiểm tra lịch sử tạo để xem chi tiết.`,
-              actionLabel: 'Xem lịch sử',
-            });
+            notify(
+              row.error_message || `${assetLabel} tạo thất bại. Vui lòng kiểm tra lịch sử tạo để xem chi tiết.`,
+              'error',
+            );
           },
         )
         .subscribe((status: string) => {

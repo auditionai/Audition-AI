@@ -310,6 +310,7 @@ export const fetchCaulenhauSamples = async (
   }
   const response = await queryBuilder
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .range(from, to);
 
   if (response.error) {

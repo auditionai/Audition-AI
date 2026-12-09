@@ -374,7 +374,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
       CAULENHAU_SAMPLE_CATEGORIES.find((item) => item.id === templateCategoryId) || CAULENHAU_SAMPLE_CATEGORIES[0];
     setTemplatesLoading(true);
     setTemplatesPage(0);
-    fetchCaulenhauSamples(caulenhauClient, category, 0, 24, { sortMode: 'popular' })
+    fetchCaulenhauSamples(caulenhauClient, category, 0, 24, { sortMode: 'newest' })
       .then((items) => {
         if (!active) return;
         setTemplateSamples(items);
@@ -400,7 +400,7 @@ export const Preview10ImageStudio: React.FC<Preview10ImageStudioProps> = ({
       CAULENHAU_SAMPLE_CATEGORIES.find((item) => item.id === templateCategoryId) || CAULENHAU_SAMPLE_CATEGORIES[0];
     setTemplatesLoadingMore(true);
     try {
-      const nextItems = await fetchCaulenhauSamples(caulenhauClient, category, nextPage, 24, { sortMode: 'popular' });
+      const nextItems = await fetchCaulenhauSamples(caulenhauClient, category, nextPage, 24, { sortMode: 'newest' });
       setTemplateSamples((prev) => {
         const existingIds = new Set(prev.map((item) => item.id));
         const merged = [...prev];

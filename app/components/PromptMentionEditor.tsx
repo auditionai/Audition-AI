@@ -100,17 +100,18 @@ export const PromptMentionEditor: React.FC<PromptMentionEditorProps> = ({
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const activeQueryRangeRef = useRef<{ node: Text; startOffset: number; endOffset: number } | null>(null);
-  const [editorHeight, setEditorHeight] = useState<number | null>(null);
+  const DEFAULT_EDITOR_HEIGHT = 112;
+  const [editorHeight, setEditorHeight] = useState<number>(DEFAULT_EDITOR_HEIGHT);
 
   const handleResizeStart = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       e.preventDefault();
       e.stopPropagation();
       const startY = e.clientY;
-      const startH = editorRef.current?.getBoundingClientRect().height || editorHeight || 110;
+      const startH = editorRef.current?.getBoundingClientRect().height || editorHeight;
 
       const onMove = (moveEv: PointerEvent) => {
-        const nextH = Math.min(620, Math.max(96, Math.round(startH + (moveEv.clientY - startY))));
+        const nextH = Math.min(620, Math.max(DEFAULT_EDITOR_HEIGHT, Math.round(startH + (moveEv.clientY - startY))));
         setEditorHeight(nextH);
       };
       const onUp = () => {
@@ -328,8 +329,8 @@ export const PromptMentionEditor: React.FC<PromptMentionEditorProps> = ({
               const text = e.clipboardData.getData('text/plain');
               document.execCommand('insertText', false, text);
             }}
-            style={editorHeight ? { height: `${editorHeight}px` } : undefined}
-            className="relative z-10 w-full flex-1 min-h-[96px] max-h-[620px] overflow-y-auto bg-transparent p-3.5 pb-5 text-sm text-[#263043] outline-none leading-relaxed break-words whitespace-pre-wrap"
+            style={{ height: `${editorHeight}px` }}
+            className="relative z-10 w-full overflow-y-auto bg-transparent p-3.5 pb-5 text-sm text-[#263043] outline-none leading-relaxed break-words whitespace-pre-wrap"
           />
 
           {/* Drag-to-resize handle (supports both mouse & mobile touch; double-click to reset) */}
@@ -337,9 +338,9 @@ export const PromptMentionEditor: React.FC<PromptMentionEditorProps> = ({
             role="separator"
             aria-orientation="horizontal"
             aria-label="Kéo để mở rộng chiều cao ô nhập mô tả"
-            title="Kéo xuống để mở rộng ô nhập (nhấp đúp để đặt lại)"
+            title="Kéo xuống để mở rộng ô nhập (nhấp đúp để về kích thước gốc)"
             onPointerDown={handleResizeStart}
-            onDoubleClick={() => setEditorHeight(null)}
+            onDoubleClick={() => setEditorHeight(DEFAULT_EDITOR_HEIGHT)}
             className="absolute bottom-0 right-0 z-20 w-7 h-5 flex items-end justify-end p-1.5 cursor-ns-resize touch-none text-[#8a98a9] hover:text-[#0ea5ad] transition-colors select-none"
           >
             <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">

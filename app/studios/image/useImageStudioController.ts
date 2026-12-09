@@ -274,7 +274,7 @@ const { notify } = useNotification();
   const [dbJobs, setDbJobs] = useState<GeneratedImage[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'processing' | 'failed'>('all');
   const [gridCols, setGridCols] = useState<number>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 5
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 6
   );
   const [selectMode, setSelectMode] = useState(false);
   const [selectedJobIds, setSelectedJobIds] = useState<string[]>([]);

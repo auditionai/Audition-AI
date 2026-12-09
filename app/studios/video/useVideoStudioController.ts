@@ -180,7 +180,7 @@ const { notify } = useNotification();
   const [videoJobs, setVideoJobs] = useState<GeneratedImage[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'processing' | 'failed'>('all');
   const [gridCols, setGridCols] = useState<number>(() =>
-    typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 4
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 6
   );
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);

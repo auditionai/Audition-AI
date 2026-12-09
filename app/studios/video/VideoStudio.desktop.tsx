@@ -298,45 +298,12 @@ export const VideoStudioDesktop: React.FC<{ ctx: VideoStudioController }> = ({ c
 
             {/* Numbered Timeline Steps */}
             <div className="flex flex-col gap-3.5">
-              {/* Step 1: Mô tả video */}
-              <div data-tour-id="desktop.video.prompt" className="relative flex flex-col gap-2 shrink-0">
-                <div className="flex items-center justify-between gap-2 shrink-0">
-                  <div className="flex items-center">
-                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
-                      1
-                    </span>
-                    <span className="text-sm font-medium text-[#4e687b]">Mô tả video</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setWorkspaceTab('templates');
-                      setMobileSubTab('results');
-                    }}
-                    className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <PvIcon name="sparkles" previewId="preview10" size={12} />
-                    <span>Chọn video mẫu</span>
-                  </button>
-                </div>
-                <PromptMentionEditor
-                  value={prompt}
-                  onChange={setPrompt}
-                  mentions={
-                    keyframe
-                      ? [{ token: '@image1', label: 'Image 1', kind: 'image', url: keyframe, fileName: 'Khung hình bắt đầu' }]
-                      : []
-                  }
-                  placeholder="Mô tả chuyển động nhân vật, góc máy, hiệu ứng sân khấu (có thể gõ @ hoặc bấm tag bên dưới để tham chiếu)..."
-                />
-              </div>
-
-              {/* Step 2: Khung hình bắt đầu */}
+              {/* Step 1: Khung hình bắt đầu */}
               <div data-tour-id="desktop.video.upload" className="relative space-y-2 shrink-0">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
                     <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
-                      2
+                      1
                     </span>
                     <span className="text-sm font-medium text-[#4e687b]">Khung hình bắt đầu</span>
                   </div>
@@ -374,6 +341,39 @@ export const VideoStudioDesktop: React.FC<{ ctx: VideoStudioController }> = ({ c
                   </div>
                   <span className="text-xl font-light text-[#4e687b]">+</span>
                 </button>
+              </div>
+
+              {/* Step 2: Mô tả video */}
+              <div data-tour-id="desktop.video.prompt" className="relative flex flex-col gap-2 shrink-0">
+                <div className="flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center">
+                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                      2
+                    </span>
+                    <span className="text-sm font-medium text-[#4e687b]">Mô tả video</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorkspaceTab('templates');
+                      setMobileSubTab('results');
+                    }}
+                    className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <PvIcon name="sparkles" previewId="preview10" size={12} />
+                    <span>Chọn video mẫu</span>
+                  </button>
+                </div>
+                <PromptMentionEditor
+                  value={prompt}
+                  onChange={setPrompt}
+                  mentions={
+                    keyframe
+                      ? [{ token: '@image1', label: 'Image 1', kind: 'image', url: keyframe, fileName: 'Khung hình bắt đầu' }]
+                      : []
+                  }
+                  placeholder="Mô tả chuyển động nhân vật, góc máy, hiệu ứng sân khấu (có thể gõ @ hoặc bấm tag bên dưới để tham chiếu)..."
+                />
               </div>
 
               {/* Step 3: Model AI */}

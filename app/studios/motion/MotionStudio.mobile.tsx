@@ -245,56 +245,12 @@ export const MotionStudioMobile: React.FC<{ ctx: MotionStudioController }> = ({ 
 
             {/* Numbered Timeline Steps */}
             <div className="flex flex-col gap-3.5">
-              {/* Step 1: Mô tả Motion Control */}
-              <div data-tour-id="desktop.video.prompt" className="relative flex flex-col gap-2 shrink-0">
-                <div className="flex items-center justify-between gap-2 shrink-0">
-                  <div className="flex items-center">
-                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
-                      1
-                    </span>
-                    <span className="text-sm font-medium text-[#4e687b]">Mô tả Motion Control</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWorkspaceTab('templates');
-                        setMobileSubTab('results');
-                      }}
-                      className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <PvIcon name="sparkles" previewId="preview10" size={12} />
-                      <span>Chọn mẫu</span>
-                    </button>
-                    <span className="text-[11px] pv-mono text-[#8a98a9]">
-                      {prompt.length.toLocaleString('vi-VN')} / {promptMaxChars.toLocaleString('vi-VN')}
-                    </span>
-                  </div>
-                </div>
-                <PromptMentionEditor
-                  value={prompt}
-                  onChange={setPrompt}
-                  mentions={promptMentions}
-                  maxLength={promptMaxChars}
-                  placeholder="Tải ảnh nhân vật & video mẫu ở Bước 2 — hệ thống tự gắn tag @image1, @video1 và điền mẫu Motion Control chuẩn..."
-                  extraActions={
-                    <button
-                      type="button"
-                      onClick={() => handleApplyStandardPrompt()}
-                      className="px-2.5 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
-                    >
-                      ✨ Mẫu Motion chuẩn
-                    </button>
-                  }
-                />
-              </div>
-
-              {/* Step 2: Tệp mẫu (MaxH3 reference mode UI) */}
+              {/* Step 1: Tệp mẫu (MaxH3 reference mode UI) */}
               <div data-tour-id="desktop.video.upload" className="relative space-y-2 shrink-0">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
                     <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
-                      2
+                      1
                     </span>
                     <span className="text-sm font-medium text-[#4e687b]">
                       Tệp mẫu ({referenceItems.length}/{MAX_MOTION_FILES})
@@ -384,6 +340,50 @@ export const MotionStudioMobile: React.FC<{ ctx: MotionStudioController }> = ({ 
                     </div>
                   )}
                 </div>
+              </div>
+
+              {/* Step 2: Mô tả Motion Control */}
+              <div data-tour-id="desktop.video.prompt" className="relative flex flex-col gap-2 shrink-0">
+                <div className="flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center">
+                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                      2
+                    </span>
+                    <span className="text-sm font-medium text-[#4e687b]">Mô tả Motion Control</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkspaceTab('templates');
+                        setMobileSubTab('results');
+                      }}
+                      className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <PvIcon name="sparkles" previewId="preview10" size={12} />
+                      <span>Chọn mẫu</span>
+                    </button>
+                    <span className="text-[11px] pv-mono text-[#8a98a9]">
+                      {prompt.length.toLocaleString('vi-VN')} / {promptMaxChars.toLocaleString('vi-VN')}
+                    </span>
+                  </div>
+                </div>
+                <PromptMentionEditor
+                  value={prompt}
+                  onChange={setPrompt}
+                  mentions={promptMentions}
+                  maxLength={promptMaxChars}
+                  placeholder="Tải ảnh nhân vật & video mẫu ở Bước 1 — hệ thống tự gắn tag @image1, @video1 và điền mẫu Motion Control chuẩn..."
+                  extraActions={
+                    <button
+                      type="button"
+                      onClick={() => handleApplyStandardPrompt()}
+                      className="px-2.5 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
+                    >
+                      ✨ Mẫu Motion chuẩn
+                    </button>
+                  }
+                />
               </div>
 
               {/* Step 3: Model AI + Độ phân giải + AI viết lại mô tả */}

@@ -354,68 +354,12 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
 
           {/* Numbered Timeline Steps — Step 1 flex-1 expands cleanly on taller monitors */}
           <div className="flex flex-col gap-3.5">
-            {/* Step 1: Mô tả ảnh */}
-            <div data-tour-id="desktop.generation.prompt" className="relative flex flex-col gap-2 shrink-0">
-              <div className="flex items-center justify-between gap-2 shrink-0">
-                <div className="flex items-center">
-                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
-                    1
-                  </span>
-                  <span className="text-sm font-medium text-[#4e687b]">
-                    {feature.toolType === 'editing' ? 'Yêu cầu chỉnh sửa' : 'Mô tả ảnh'}
-                  </span>
-                </div>
-                {!isEditMode && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setWorkspaceTab('templates');
-                      setMobileSubTab('results');
-                    }}
-                    className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <PvIcon name="sparkles" previewId="preview10" size={12} />
-                    <span>Chọn ảnh mẫu</span>
-                  </button>
-                )}
-              </div>
-
-              <PromptMentionEditor
-                value={prompt}
-                onChange={setPrompt}
-                mentions={promptMentions}
-                placeholder={
-                  feature.toolType === 'editing'
-                    ? feature.id === 'magic_editor_pro'
-                      ? 'Mô tả chi tiết yêu cầu chỉnh sửa (trang phục, bối cảnh, tóc, phụ kiện...)'
-                      : feature.id === 'remove_bg_pro'
-                        ? 'Tách nền AI tự động đưa về nền sạch 100% (có thể bỏ trống)...'
-                        : 'Làm nét 4K khôi phục khuôn mặt và trang phục (có thể bỏ trống)...'
-                    : 'Mô tả ý tưởng hình ảnh của bạn chi tiết ở đây (có thể gõ @ hoặc bấm tag bên dưới để chèn)...'
-                }
-                extraActions={
-                  poseImage && !isEditMode ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPrompt(buildStrictPosePrompt());
-                        notify('Đã áp dụng lệnh swap nhân vật vào @posemau', 'success');
-                      }}
-                      className="px-2 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
-                    >
-                      ✨ Lệnh Pose chuẩn
-                    </button>
-                  ) : undefined
-                }
-              />
-            </div>
-
-            {/* Step 2: Nhân vật & Pose (Tramsangtao Style) */}
+            {/* Step 1: Nhân vật & Pose (Tramsangtao Style) */}
             <div data-tour-id="desktop.generation.characters" className="relative space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
                   <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-2.5 before:h-px before:bg-[#b8c6d2]">
-                    2
+                    1
                   </span>
                   <span className="text-[13px] font-semibold text-[#4e687b]">
                     {feature.toolType === 'editing' ? 'Ảnh gốc cần chỉnh sửa' : 'Ảnh nhân vật'}
@@ -596,6 +540,62 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
                     : 'Khi tải lên ảnh Pose mẫu, AI sẽ giữ đúng nhân vật của bạn và tạo ảnh theo dáng đứng, bố cục giống ảnh Pose mẫu.'}
                 </p>
               )}
+            </div>
+
+            {/* Step 2: Mô tả ảnh */}
+            <div data-tour-id="desktop.generation.prompt" className="relative flex flex-col gap-2 shrink-0">
+              <div className="flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center">
+                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                    2
+                  </span>
+                  <span className="text-sm font-medium text-[#4e687b]">
+                    {feature.toolType === 'editing' ? 'Yêu cầu chỉnh sửa' : 'Mô tả ảnh'}
+                  </span>
+                </div>
+                {!isEditMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorkspaceTab('templates');
+                      setMobileSubTab('results');
+                    }}
+                    className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <PvIcon name="sparkles" previewId="preview10" size={12} />
+                    <span>Chọn ảnh mẫu</span>
+                  </button>
+                )}
+              </div>
+
+              <PromptMentionEditor
+                value={prompt}
+                onChange={setPrompt}
+                mentions={promptMentions}
+                placeholder={
+                  feature.toolType === 'editing'
+                    ? feature.id === 'magic_editor_pro'
+                      ? 'Mô tả chi tiết yêu cầu chỉnh sửa (trang phục, bối cảnh, tóc, phụ kiện...)'
+                      : feature.id === 'remove_bg_pro'
+                        ? 'Tách nền AI tự động đưa về nền sạch 100% (có thể bỏ trống)...'
+                        : 'Làm nét 4K khôi phục khuôn mặt và trang phục (có thể bỏ trống)...'
+                    : 'Mô tả ý tưởng hình ảnh của bạn chi tiết ở đây (có thể gõ @ hoặc bấm tag bên dưới để chèn)...'
+                }
+                extraActions={
+                  poseImage && !isEditMode ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPrompt(buildStrictPosePrompt());
+                        notify('Đã áp dụng lệnh swap nhân vật vào @posemau', 'success');
+                      }}
+                      className="px-2 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
+                    >
+                      ✨ Lệnh Pose chuẩn
+                    </button>
+                  ) : undefined
+                }
+              />
             </div>
 
             {isEditMode ? (

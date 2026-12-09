@@ -293,48 +293,13 @@ export const MaxH3VideoStudioDesktop: React.FC<{ ctx: MaxH3VideoStudioController
 
             {/* Numbered Timeline Steps */}
             <div className="flex flex-col gap-3.5">
-              {/* Step 1: Mô tả video */}
-              <div className="relative flex flex-col gap-2 shrink-0">
-                <div className="flex items-center justify-between gap-2 shrink-0">
-                  <div className="flex items-center">
-                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
-                      1
-                    </span>
-                    <span className="text-sm font-medium text-[#4e687b]">Mô tả video</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWorkspaceTab('templates');
-                        setMobileSubTab('results');
-                      }}
-                      className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <PvIcon name="sparkles" previewId="preview10" size={12} />
-                      <span>Chọn video mẫu</span>
-                    </button>
-                    <span className="text-[11px] pv-mono text-[#8a98a9]">
-                      {prompt.length.toLocaleString('vi-VN')} / {spec.promptMaxChars.toLocaleString('vi-VN')}
-                    </span>
-                  </div>
-                </div>
-                <PromptMentionEditor
-                  value={prompt}
-                  onChange={setPrompt}
-                  mentions={promptMentions}
-                  maxLength={spec.promptMaxChars}
-                  placeholder="Cận cảnh ly cà phê sữa đá trên bàn gỗ, ánh nắng sớm xiên qua cửa sổ, máy quay tiến chậm..."
-                />
-              </div>
-
-              {/* Step 2: Khung hình / Tệp mẫu (theo mode của từng model MaxH3) */}
+              {/* Step 1: Khung hình / Tệp mẫu (theo mode của từng model MaxH3) */}
               {mode !== 'text' && (
                 <div className="relative space-y-2 shrink-0">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
                       <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
-                        2
+                        1
                       </span>
                       <span className="text-sm font-medium text-[#4e687b]">
                         {mode === 'reference' ? `Tệp mẫu (${referenceItems.length}/${spec.maxReferenceFiles})` : 'Khung hình bắt đầu'}
@@ -490,6 +455,41 @@ export const MaxH3VideoStudioDesktop: React.FC<{ ctx: MaxH3VideoStudioController
                   )}
                 </div>
               )}
+
+              {/* Step 2: Mô tả video */}
+              <div className="relative flex flex-col gap-2 shrink-0">
+                <div className="flex items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center">
+                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                      {mode === 'text' ? 1 : 2}
+                    </span>
+                    <span className="text-sm font-medium text-[#4e687b]">Mô tả video</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkspaceTab('templates');
+                        setMobileSubTab('results');
+                      }}
+                      className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <PvIcon name="sparkles" previewId="preview10" size={12} />
+                      <span>Chọn video mẫu</span>
+                    </button>
+                    <span className="text-[11px] pv-mono text-[#8a98a9]">
+                      {prompt.length.toLocaleString('vi-VN')} / {spec.promptMaxChars.toLocaleString('vi-VN')}
+                    </span>
+                  </div>
+                </div>
+                <PromptMentionEditor
+                  value={prompt}
+                  onChange={setPrompt}
+                  mentions={promptMentions}
+                  maxLength={spec.promptMaxChars}
+                  placeholder="Cận cảnh ly cà phê sữa đá trên bàn gỗ, ánh nắng sớm xiên qua cửa sổ, máy quay tiến chậm..."
+                />
+              </div>
 
               {/* Step 3: Model AI */}
               <div className="relative space-y-2 shrink-0">

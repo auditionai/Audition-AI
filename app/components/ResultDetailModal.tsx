@@ -181,22 +181,12 @@ export const Preview10ResultDetailModal: React.FC<Preview10ResultDetailModalProp
             </div>
           )}
 
-          {/* Top-left Model Badge + Xem bản gốc */}
+          {/* Top-left Model Badge */}
           <div className="absolute top-3.5 left-3.5 z-20 flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#22d3ee] text-[#04212a] text-xs font-extrabold shadow-lg">
               <PvIcon name={isVideo ? 'video' : 'image'} previewId="preview10" size={13} />
               <span>{formatFriendlyModelName(job.engine || job.toolName)}</span>
             </span>
-            {job.url && !isFailed && (
-              <a
-                href={job.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center px-3 py-1 rounded-full bg-black/65 hover:bg-black/80 backdrop-blur-sm text-white text-xs font-bold border border-white/15 shadow transition"
-              >
-                Xem bản gốc
-              </a>
-            )}
           </div>
         </div>
 
@@ -382,62 +372,87 @@ export const Preview10ResultDetailModal: React.FC<Preview10ResultDetailModalProp
           </div>
 
           {/* Bottom Actions */}
-          <div className="pt-4 mt-3 space-y-2 border-t border-[var(--pv-border)]">
-            {(onRegenerate || (onCreateVideo && !isVideo)) && (
-              <div className="grid grid-cols-2 gap-2.5">
-                {onRegenerate && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onRegenerate(job);
-                      onClose();
-                    }}
-                    className="h-10 rounded-full bg-[#22d3ee] hover:bg-[#06b6d4] text-[#04212a] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <span>↻</span>
-                    <span>Tạo lại</span>
-                  </button>
-                )}
+          <div className="pt-4 mt-3 space-y-2.5 border-t border-[var(--pv-border)]">
+            {(onRegenerate || (onCreateVideo && !isVideo)) && (() => {
+              const showRegen = Boolean(onRegenerate);
+              const showCreateVideo = Boolean(onCreateVideo && !isVideo);
+              const hasTwoPrimary = showRegen && showCreateVideo;
+              return (
+                <div className={`grid gap-2.5 ${hasTwoPrimary ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  {showRegen && onRegenerate && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onRegenerate(job);
+                        onClose();
+                      }}
+                      className="w-full h-10 rounded-full bg-[#22d3ee] hover:bg-[#06b6d4] text-[#04212a] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_8px_22px_-8px_rgba(34,211,238,0.65)] hover:-translate-y-px transition-all cursor-pointer"
+                    >
+                      <span>↻</span>
+                      <span>Tạo lại</span>
+                    </button>
+                  )}
 
-                {onCreateVideo && !isVideo && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onCreateVideo(job);
-                      onClose();
-                    }}
-                    className="h-10 rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-indigo-600 hover:brightness-110 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_8px_22px_-6px_rgba(139,92,246,0.65)] hover:-translate-y-px transition-all cursor-pointer"
-                  >
-                    <PvIcon name="video" previewId="preview10" size={14} />
-                    <span>Tạo video</span>
-                  </button>
-                )}
-              </div>
-            )}
+                  {showCreateVideo && onCreateVideo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCreateVideo(job);
+                        onClose();
+                      }}
+                      className="w-full h-10 rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-indigo-600 hover:brightness-110 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_8px_22px_-6px_rgba(139,92,246,0.65)] hover:-translate-y-px transition-all cursor-pointer"
+                    >
+                      <PvIcon name="video" previewId="preview10" size={14} />
+                      <span>Tạo video</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="flex items-center gap-2">
               {job.url && !isFailed && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    void downloadAssetToBrowser(
-                      job.url,
-                      `audition-${shortId || 'result'}.${isVideo ? 'mp4' : 'png'}`
-                    )
-                  }
-                  className={`flex-1 h-10 rounded-full border text-xs font-bold inline-flex items-center justify-center gap-2 transition cursor-pointer ${
-                    isLight
-                      ? 'border-[#cbd5e1] bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a]'
-                      : 'border-white/15 bg-white/5 hover:bg-white/10 text-white'
-                  }`}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
-                  <span>Tải xuống</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void downloadAssetToBrowser(
+                        job.url,
+                        `audition-${shortId || 'result'}.${isVideo ? 'mp4' : 'png'}`
+                      )
+                    }
+                    className={`flex-1 h-10 rounded-full border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                      isLight
+                        ? 'border-[#cbd5e1] bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a]'
+                        : 'border-white/15 bg-white/5 hover:bg-white/10 text-white'
+                    }`}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="7 10 12 15 17 10" />
+                      <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                    <span>Tải xuống</span>
+                  </button>
+
+                  <a
+                    href={job.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`flex-1 h-10 rounded-full border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                      isLight
+                        ? 'border-[#cbd5e1] bg-[#f8fafc] hover:bg-[#f1f5f9] text-[#0f172a]'
+                        : 'border-white/15 bg-white/5 hover:bg-white/10 text-white'
+                    }`}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                      <polyline points="15 3 21 3 21 9" />
+                      <line x1="10" y1="14" x2="21" y2="3" />
+                    </svg>
+                    <span>Xem bản gốc</span>
+                  </a>
+                </>
               )}
 
               {onDelete && (
@@ -448,7 +463,7 @@ export const Preview10ResultDetailModal: React.FC<Preview10ResultDetailModalProp
                     onClose();
                   }}
                   title="Xóa tác vụ"
-                  className={`w-10 h-10 rounded-full border flex items-center justify-center transition cursor-pointer ${
+                  className={`w-10 h-10 shrink-0 rounded-full border flex items-center justify-center transition cursor-pointer ${
                     isLight
                       ? 'border-[#cbd5e1] bg-white text-rose-500 hover:bg-rose-50'
                       : 'border-white/15 bg-white/5 text-rose-400 hover:bg-rose-500/15'

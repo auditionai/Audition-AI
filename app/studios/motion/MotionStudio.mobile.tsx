@@ -897,13 +897,24 @@ export const MotionStudioMobile: React.FC<{ ctx: MotionStudioController }> = ({ 
                               >
                                 <div className="relative aspect-square bg-[#0f172a] flex items-center justify-center overflow-hidden">
                                   {job.url ? (
-                                    <Preview10ResilientMedia
-                                      url={job.url}
-                                      isVideo
-                                      timestamp={job.timestamp}
-                                      controls
-                                      className="w-full h-full object-cover"
-                                    />
+                                    <>
+                                      <Preview10ResilientMedia
+                                        url={job.url}
+                                        isVideo
+                                        timestamp={job.timestamp}
+                                        className="w-full h-full object-cover pointer-events-none"
+                                      />
+                                      <span
+                                        className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15"
+                                        aria-hidden="true"
+                                      >
+                                        <span className="w-10 h-10 rounded-full bg-black/55 border border-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg">
+                                          <svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff" className="ml-0.5">
+                                            <polygon points="6 4 20 12 6 20 6 4" />
+                                          </svg>
+                                        </span>
+                                      </span>
+                                    </>
                                   ) : (
                                     <div className="flex flex-col items-center gap-2 text-[#fca5a5] p-4 text-center">
                                       <span className="text-xs font-bold">Lỗi tạo video</span>

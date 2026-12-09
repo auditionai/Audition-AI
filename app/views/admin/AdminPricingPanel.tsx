@@ -27,6 +27,8 @@ import {
   fetchProviderCatalog,
   GPTI2_SERVER_ID,
   GPTI2_SERVER_LABEL,
+  MAXH3_SERVER_ID,
+  MAXH3_SERVER_LABEL,
 } from '../../../services/providerCatalog';
 import {
   canonicalGenerationModelId,
@@ -272,6 +274,8 @@ export const PricingPanel: React.FC = () => {
           const id = canonicalGenerationModelId(row.modelId);
           if (id && !models.has(id)) models.set(id, row.modelName || row.modelId);
         }
+      } else if (route.key === 'motion_control') {
+        models.set('minimax-h3-max', 'MiniMax H3 Max (MaxH3)');
       } else if (route.key === 'video_generation') {
         const labels: Record<string, string> = {
           'veo3.1-fast': 'VEO 3.1 Fast',
@@ -351,8 +355,16 @@ export const PricingPanel: React.FC = () => {
     provider: GenerationProviderMode,
     direction: -1 | 1
   ) => {
-    const isVideoRoute = featureKey === 'video_generation' || featureKey === 'motion_control';
-    const allowedProviders: GenerationProviderMode[] = isVideoRoute ? ['tst'] : ['gpti2', 'tst'];
+    const isMaxH3Route = featureKey === 'video_maxh3';
+    const isMotionRoute = featureKey === 'motion_control';
+    const isVideoRoute = featureKey === 'video_generation';
+    const allowedProviders: GenerationProviderMode[] = isMaxH3Route
+      ? ['maxh3']
+      : isMotionRoute
+        ? ['maxh3', 'tst']
+        : isVideoRoute
+          ? ['tst']
+          : ['gpti2', 'tst'];
     const current = (providerConfig.providerPriorityByFeature?.[featureKey] || allowedProviders).filter(
       (entry, index, list) => allowedProviders.includes(entry) && list.indexOf(entry) === index
     );
@@ -365,7 +377,7 @@ export const PricingPanel: React.FC = () => {
     [current[index], current[nextIndex]] = [current[nextIndex], current[index]];
     const next: GenerationProviderConfig = {
       ...providerConfig,
-      provider: current[0],
+      provider: isMotionRoute || isMaxH3Route || isVideoRoute ? providerConfig.provider : current[0],
       providerPriorityByFeature: {
         ...(providerConfig.providerPriorityByFeature || {}),
         [featureKey]: current,
@@ -800,16 +812,25 @@ export const PricingPanel: React.FC = () => {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {GENERATION_PROVIDER_ROUTE_OPTIONS.map((route) => {
             const isMaxH3Route = route.key === 'video_maxh3';
-            const isVideoRoute = route.key === 'video_generation' || route.key === 'motion_control';
-            const providerOptions: GenerationProviderMode[] = isMaxH3Route ? ['maxh3'] : isVideoRoute ? ['tst'] : ['gpti2', 'tst'];
+            const isMotionRoute = route.key === 'motion_control';
+            const isVideoRoute = route.key === 'video_generation';
+            const providerOptions: GenerationProviderMode[] = isMaxH3Route
+              ? ['maxh3']
+              : isMotionRoute
+                ? ['maxh3', 'tst']
+                : isVideoRoute
+                  ? ['tst']
+                  : ['gpti2', 'tst'];
             const configuredPriority = providerConfig.providerPriorityByFeature?.[route.key] || [];
             const defaultProvider = isMaxH3Route
               ? 'maxh3'
-              : isVideoRoute
-                ? 'tst'
-                : (providerConfig.providerByFeature?.[route.key] ||
-                    DEFAULT_PROVIDER_BY_FEATURE[route.key] ||
-                    providerConfig.provider);
+              : isMotionRoute
+                ? (providerConfig.providerByFeature?.[route.key] || DEFAULT_PROVIDER_BY_FEATURE[route.key] || 'maxh3')
+                : isVideoRoute
+                  ? 'tst'
+                  : (providerConfig.providerByFeature?.[route.key] ||
+                      DEFAULT_PROVIDER_BY_FEATURE[route.key] ||
+                      providerConfig.provider);
             const featurePriority = [
               ...configuredPriority.filter((p) => providerOptions.includes(p)),
               ...(configuredPriority.length === 0 && providerOptions.includes(defaultProvider) ? [defaultProvider] : []),
@@ -1013,11 +1034,13 @@ export const PricingPanel: React.FC = () => {
                       const serverOptions =
                         effectiveProvider === 'gpti2'
                           ? [{ id: GPTI2_SERVER_ID, label: GPTI2_SERVER_LABEL }]
-                          : effectiveProvider === 'tst'
-                            ? (tstGroup?.servers || []).map((sid) => ({ id: sid, label: tstServerToUi(sid) }))
-                            : gommoModel
-                              ? getGommoServerGroups(gommoModel).map((g) => ({ id: g.id, label: g.label }))
-                              : [];
+                          : effectiveProvider === 'maxh3'
+                            ? [{ id: MAXH3_SERVER_ID, label: MAXH3_SERVER_LABEL }]
+                            : effectiveProvider === 'tst'
+                              ? (tstGroup?.servers || []).map((sid) => ({ id: sid, label: tstServerToUi(sid) }))
+                              : gommoModel
+                                ? getGommoServerGroups(gommoModel).map((g) => ({ id: g.id, label: g.label }))
+                                : [];
                       return (
                         <div key={`${route.key}_${model.id}_srv`} className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)] p-2">
                           <div className="truncate text-[10.5px] font-bold text-[var(--pv-text)]">{model.name}</div>
@@ -1349,7 +1372,7 @@ export const PricingPanel: React.FC = () => {
                     <td className="py-2 px-3 font-bold text-[var(--pv-text)]">{r.modelName}</td>
                     <td className="py-2 px-3">
                       <span className="px-2 py-0.5 rounded bg-[var(--pv-panel)] border border-[var(--pv-border)] text-[10.5px] font-bold">
-                        {r.source === 'gpti2' ? GPTI2_SERVER_LABEL : tstServerToUi(r.server || 'fast')}
+                        {r.source === 'gpti2' ? GPTI2_SERVER_LABEL : r.source === 'maxh3' ? MAXH3_SERVER_LABEL : tstServerToUi(r.server || 'fast')}
                       </span>
                     </td>
                     <td className="py-2 px-2.5 pv-mono text-[11px]">{r.resolution || '—'}</td>

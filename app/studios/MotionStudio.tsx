@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Feature, GeneratedImage, GenerationDiscountConfig, ViewId } from '../../types';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
-import { PromptMentionEditor } from '../components/PromptMentionEditor';
+import { PromptMentionEditor, type PromptMentionItem } from '../components/PromptMentionEditor';
 import { useNotification } from '../../components/NotificationSystem';
 import {
   getGenerationDiscountConfig,
@@ -15,7 +15,6 @@ import {
 import {
   getProviderConcurrencyLimits,
   getProviderQueueStats,
-  useActiveQueueProvider,
   useConcurrency,
 } from '../../services/concurrencyService';
 import {
@@ -30,20 +29,22 @@ import {
   applyServerAvailabilityToRuntimeModels,
   fetchTstModels,
   fetchTstPricing,
-  getMotionCompatibleResolutions,
-  getMotionCompatibleServers,
-  getMotionCompatibleSpeeds,
   getMotionCostBreakdown,
-  getMotionModelSpecs,
   sanitizePricingEntriesWithRuntimeModels,
-  tstServerToUi,
   uiServerToTst,
   uiSpeedToTst,
   type AuditionPricingOverride,
   type TstPricingEntry,
   type TstRuntimeModel,
 } from '../../services/tstCatalog';
-import type { MotionGenerateRecipePayload } from '../../shared/queueRecipes';
+import {
+  buildMaxH3PricingOptionId,
+  getMaxH3ModelSpec,
+  isMaxH3VideoModel,
+} from '../../shared/maxh3Models';
+import { getAllowedModelsForFeature } from '../../shared/providerRouting';
+import type { MotionGenerateRecipePayload, VideoGenerateRecipePayload } from '../../shared/queueRecipes';
+import { Preview10AssetPickerModal, type PickerAssetItem } from '../components/AssetPickerModal';
 import { Preview10ModelSelector, type Preview10ModelOption } from '../components/ModelSelector';
 import { Preview10ResultDetailModal } from '../components/ResultDetailModal';
 import { Preview10Select } from '../components/Select';
@@ -62,51 +63,73 @@ interface Preview10MotionStudioProps {
   onNavigateView?: (view: ViewId) => void;
 }
 
-const MOTION_MODELS = [
-  { id: 'motion-control-2.6', name: 'Motion Control 2.6' },
-  { id: 'motion-control-3.0', name: 'Motion Control 3.0' },
-];
+type ReferenceMediaItem = {
+  id: string;
+  kind: 'image' | 'video' | 'audio';
+  url: string;
+  name: string;
+  durationSec?: number;
+};
 
-const MOTION_MODEL_OPTIONS: Preview10ModelOption[] = [
-  {
-    id: 'motion-control-2.6',
-    name: 'Motion Control 2.6',
-    provider: 'kling',
-    providerLabel: 'Kling',
-    tag: 'ỔN ĐỊNH',
-    costLabel: 'Từ 20 VC',
-    speedLabel: 'Nhanh',
-    resolutions: ['720P', '1080P'],
-    extraLabel: '3–30s',
-  },
-  {
-    id: 'motion-control-3.0',
-    name: 'Motion Control 3.0',
-    provider: 'kling',
-    providerLabel: 'Kling',
-    tag: 'MỚI',
-    costLabel: 'Từ 25 VC',
-    speedLabel: 'Mượt nhất',
-    resolutions: ['720P', '1080P'],
-    extraLabel: '3–30s',
-  },
-];
+const MINIMAX_H3_MAX_SPEC = getMaxH3ModelSpec('minimax-h3-max');
+
+const ASPECT_RATIO_META: Record<string, { label: string; hint: string; box: string }> = {
+  '16:9': { label: '16:9', hint: 'Khung ngang', box: 'w-4 h-2.5' },
+  '9:16': { label: '9:16', hint: 'Khung dọc', box: 'w-2.5 h-4' },
+  '1:1': { label: '1:1', hint: 'Khung vuông', box: 'w-3.5 h-3.5' },
+  '4:3': { label: '4:3', hint: 'Khung 4:3', box: 'w-3.5 h-3' },
+  '3:4': { label: '3:4', hint: 'Khung 3:4', box: 'w-3 h-3.5' },
+  '21:9': { label: '21:9', hint: 'Siêu rộng', box: 'w-4 h-2' },
+};
+
+const PROMPT_EXPANSION_LABELS: Record<'disabled' | 'balanced' | 'quality', string> = {
+  disabled: 'Giữ nguyên',
+  balanced: 'Cân bằng',
+  quality: 'Kỹ lưỡng',
+};
+
+const buildUniversalMotionPrompt = (
+  imageTokens: string[],
+  videoTokens: string[],
+  audioTokens: string[] = [],
+  extraSceneHint?: string,
+) => {
+  const imgTag = imageTokens.length > 0 ? imageTokens.join(', ') : '@image1';
+  const vidTag = videoTokens.length > 0 ? videoTokens.join(', ') : '@video1';
+  const audioLine =
+    audioTokens.length > 0
+      ? `\n- Âm thanh: đồng bộ nhịp chuyển động và khẩu hình khớp với ${audioTokens.join(', ')}.`
+      : '';
+  const extraLine = extraSceneHint?.trim() ? `\n- Phong cách & bối cảnh bổ sung: ${extraSceneHint.trim()}` : '';
+
+  return [
+    `[MOTION CONTROL & CHARACTER REPLACEMENT]`,
+    `Thay thế hoàn toàn nhân vật chính trong ${vidTag} bằng nhân vật từ ${imgTag}, tái tạo chính xác toàn bộ chuyển động, vũ đạo, tư thế, nhịp độ, biểu cảm và chuyển động camera của ${vidTag}.`,
+    `- Khóa nhận diện & phong cách (${imgTag} ưu tiên tuyệt đối): giữ nguyên 100% khuôn mặt, ngũ quan, mắt, kiểu tóc, màu da, tỷ lệ đầu-cơ thể, vóc dáng, trang phục, giày dép, phụ kiện và phong cách đồ họa nguyên bản (nếu là nhân vật 3D Game cách điệu thì giữ nguyên 3D Game, không biến thành người thật/anime/Pixar). Tuyệt đối không lấy mặt, tóc, hình thể hay trang phục từ ${vidTag}.`,
+    `- Chuyển giao chuyển động (${vidTag}): sao chép sát từng khung hình chuyển động toàn thân, đầu, vai, tay, ngón tay, chân, trọng tâm, hướng nhìn, chớp mắt và biểu cảm môi/mặt thích ứng theo tỷ lệ cơ thể gốc của ${imgTag}; không tự thêm hoặc bỏ bớt hành động.`,
+    `- Camera, bối cảnh & ánh sáng: giữ nguyên góc quay, cỡ cảnh, chuyển động camera, phối cảnh và bối cảnh gốc của ${vidTag} (không sao chép nền ảnh của ${imgTag}); hòa ánh sáng và bóng đổ tự nhiên lên nhân vật mà không làm sai lệch màu gốc.${audioLine}${extraLine}`,
+    `- Chất lượng & tránh lỗi: sắc nét cao, ổn định nhận diện xuyên suốt mọi khung hình, chuyển động tóc/vải mượt; tránh biến dạng mặt/tay/ngón tay, thừa thiếu chi, đổi phong cách, nhấp nháy, bóng ma, watermark.`,
+  ].join('\n');
+};
 
 const MOTION_TEMPLATES = [
   {
+    title: 'Motion Control Chuẩn (Đa dụng)',
+    resolution: '768P',
+    sceneHint: '',
+    summary: 'Thay nhân vật chính bằng nhân vật ảnh mẫu, khóa chặt nhận diện, trang phục, phong cách 3D Game và sao chép sát 100% chuyển động + camera từ video mẫu.',
+  },
+  {
     title: 'Vũ đạo Trend TikTok',
     resolution: '1080P',
-    prompt: 'Character performs the reference dance smoothly with crisp hand gestures, dynamic stage spotlights, stable face identity.',
+    sceneHint: 'Nhịp vũ đạo dứt khoát, động tác tay và ngón tay sắc nét, giữ biểu cảm tự nhiên cuốn hút theo từng beat nhạc.',
+    summary: 'Tối ưu cho clip nhảy trend TikTok: khóa mặt & outfit nhân vật, bám sát từng nhịp động tác nhanh.',
   },
   {
     title: 'Sân khấu Audition Neon',
     resolution: '1080P',
-    prompt: '3D dancer matches every beat of the choreography on a glowing neon dance floor, clean hair & outfit physics.',
-  },
-  {
-    title: 'Chuyển động Studio Sáng',
-    resolution: '720P',
-    prompt: 'Clean studio lighting, smooth full-body motion transfer preserving character outfit details and facial expression.',
+    sceneHint: 'Ánh đèn sân khấu neon phản chiếu hài hòa lên trang phục và mái tóc mà vẫn bảo toàn nguyên màu gốc và chất liệu 3D Game của nhân vật.',
+    summary: 'Phù hợp nhân vật Audition 3D biểu diễn trên sân khấu ánh sáng mạnh, giữ mượt tóc và phụ kiện.',
   },
 ];
 
@@ -114,7 +137,7 @@ const measureVideoDuration = (src: string): Promise<number> =>
   new Promise((resolve) => {
     const v = document.createElement('video');
     v.preload = 'metadata';
-    v.onloadedmetadata = () => resolve(Number.isFinite(v.duration) ? Math.round(v.duration) : 5);
+    v.onloadedmetadata = () => resolve(Number.isFinite(v.duration) ? Math.max(1, Math.round(v.duration)) : 5);
     v.onerror = () => resolve(5);
     v.src = src;
   });
@@ -128,19 +151,23 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
   const queueStats = getProviderQueueStats(rawQueueStats, 'tst');
   const queueLimits = getProviderConcurrencyLimits('tst');
 
-  const [keyframe, setKeyframe] = useState<string | null>(null);
-  const [motionVideo, setMotionVideo] = useState<string | null>(null);
-  const [motionDurationSec, setMotionDurationSec] = useState<number>(5);
+  const [referenceItems, setReferenceItems] = useState<ReferenceMediaItem[]>([]);
   const [prompt, setPrompt] = useState('');
-  const [motionModel, setMotionModel] = useState(MOTION_MODELS[1].id);
-  const [resolution, setResolution] = useState('1080P');
+  const [motionModel, setMotionModel] = useState<string>('minimax-h3-max');
+  const [resolution, setResolution] = useState<string>('768P');
+  const [duration, setDuration] = useState<number>(5);
+  const [aspectRatio, setAspectRatio] = useState<string>('9:16');
+  const [promptExpansionMode, setPromptExpansionMode] = useState<'disabled' | 'balanced' | 'quality'>('disabled');
   const [speedUi, setSpeedUi] = useState<'Nhanh' | 'Tiết kiệm'>('Nhanh');
   const [serverUi, setServerUi] = useState('VIP 2');
   const [settingsOpen, setSettingsOpen] = useState(true);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [userBalance, setUserBalance] = useState(0);
   const [userId, setUserId] = useState<string | undefined>(undefined);
-  const [videoJobs, setVideoJobs] = useState<GeneratedImage[]>([]);
+  const [allJobs, setAllJobs] = useState<GeneratedImage[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'processing' | 'failed'>('all');
   const [gridCols, setGridCols] = useState<number>(() =>
     typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 4
@@ -152,61 +179,142 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
   const [mobileSubTab, setMobileSubTab] = useState<'config' | 'results'>('config');
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
+  const [uploadedHistoryAssets, setUploadedHistoryAssets] = useState<PickerAssetItem[]>(() => {
+    try {
+      const raw = window.localStorage.getItem('maxh3_uploaded_assets_default');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x: any) => x && typeof x.url === 'string' && x.url.startsWith('http')) : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [runtimeModels, setRuntimeModels] = useState<TstRuntimeModel[]>([]);
   const [pricingEntries, setPricingEntries] = useState<TstPricingEntry[]>([]);
+  const [auditionPricing, setAuditionPricing] = useState<ModelPricing[]>([]);
   const [overrides, setOverrides] = useState<AuditionPricingOverride[]>([]);
   const [providerConfig, setProviderConfig] = useState<GenerationProviderConfig | null>(null);
   const [discountConfig, setDiscountConfig] = useState<GenerationDiscountConfig | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const keyframeInputRef = useRef<HTMLInputElement | null>(null);
-  const motionVideoInputRef = useRef<HTMLInputElement | null>(null);
-  const promptInputRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const buildStrictMotionPrompt = useCallback(
-    () =>
-      'Chuyển động nhân vật @image1 theo đúng vũ đạo và chuyển động của @video1. Giữ nguyên 100% gương mặt, biểu cảm, lớp hoá trang makeup, kiểu tóc, trang phục, phụ kiện và giày dép của @image1. Không lấy trang phục, gương mặt hay phụ kiện từ @video1.',
-    []
+  const refVideoAudioInputRef = useRef<HTMLInputElement | null>(null);
+  const lastAutoPromptRef = useRef<string>('');
+  const defaultModelAppliedRef = useRef<boolean>(false);
+
+  const isMaxH3Selected = isMaxH3VideoModel(motionModel);
+
+  const refImages = useMemo(() => referenceItems.filter((item) => item.kind === 'image'), [referenceItems]);
+  const refVideos = useMemo(() => referenceItems.filter((item) => item.kind === 'video'), [referenceItems]);
+  const refAudios = useMemo(() => referenceItems.filter((item) => item.kind === 'audio'), [referenceItems]);
+
+  const primaryVideoDurationSec = useMemo(() => {
+    const firstVid = refVideos[0];
+    return firstVid?.durationSec && firstVid.durationSec > 0 ? firstVid.durationSec : 5;
+  }, [refVideos]);
+
+  const referenceLabels = useMemo(() => {
+    let i = 0;
+    let v = 0;
+    let a = 0;
+    return referenceItems.map((item) => {
+      if (item.kind === 'image') return `Image ${++i}`;
+      if (item.kind === 'video') return `Video ${++v}`;
+      return `Audio ${++a}`;
+    });
+  }, [referenceItems]);
+
+  const promptMentions = useMemo<PromptMentionItem[]>(() => {
+    let i = 0;
+    let v = 0;
+    let a = 0;
+    return referenceItems.map((item) => {
+      if (item.kind === 'image') {
+        i += 1;
+        return { token: `@image${i}`, label: `Image ${i}`, kind: 'image', url: item.url, fileName: item.name };
+      }
+      if (item.kind === 'video') {
+        v += 1;
+        return { token: `@video${v}`, label: `Video ${v}`, kind: 'video', url: item.url, fileName: item.name };
+      }
+      a += 1;
+      return { token: `@audio${a}`, label: `Audio ${a}`, kind: 'audio', url: item.url, fileName: item.name };
+    });
+  }, [referenceItems]);
+
+  const imageTokens = useMemo(
+    () => promptMentions.filter((m) => m.kind === 'image').map((m) => m.token),
+    [promptMentions],
+  );
+  const videoTokens = useMemo(
+    () => promptMentions.filter((m) => m.kind === 'video').map((m) => m.token),
+    [promptMentions],
+  );
+  const audioTokens = useMemo(
+    () => promptMentions.filter((m) => m.kind === 'audio').map((m) => m.token),
+    [promptMentions],
   );
 
-  const insertReferenceTag = useCallback((tag: string) => {
-    const el = promptInputRef.current;
-    if (!el) {
-      setPrompt((prev) => {
-        const trimmed = prev.trimEnd();
-        return trimmed ? `${trimmed} ${tag} ` : `${tag} `;
-      });
-      return;
-    }
-    const start = el.selectionStart ?? prompt.length;
-    const end = el.selectionEnd ?? prompt.length;
-    const before = prompt.slice(0, start);
-    const after = prompt.slice(end);
-    const needsLeadingSpace = before.length > 0 && !/\s$/.test(before);
-    const needsTrailingSpace = after.length === 0 || !/^\s/.test(after);
-    const inserted = `${needsLeadingSpace ? ' ' : ''}${tag}${needsTrailingSpace ? ' ' : ''}`;
-    setPrompt(`${before}${inserted}${after}`);
-    window.requestAnimationFrame(() => {
-      el.focus();
-      const caret = before.length + inserted.length;
-      el.setSelectionRange(caret, caret);
+  // Auto-populate or auto-sync @image / @video / @audio tags in prompt when user uploads reference media
+  useEffect(() => {
+    if (imageTokens.length === 0 && videoTokens.length === 0) return;
+    const autoPrompt = buildUniversalMotionPrompt(imageTokens, videoTokens, audioTokens);
+    setPrompt((prev) => {
+      const trimmed = prev.trim();
+      if (!trimmed || prev === lastAutoPromptRef.current) {
+        lastAutoPromptRef.current = autoPrompt;
+        return autoPrompt;
+      }
+      return prev;
     });
-  }, [prompt]);
+  }, [audioTokens, imageTokens, videoTokens]);
+
+  // Sync resolution options cleanly when switching between MiniMax H3 Max and TST Motion Control
+  useEffect(() => {
+    if (isMaxH3Selected) {
+      if (!MINIMAX_H3_MAX_SPEC.resolutions.includes(resolution)) {
+        setResolution(MINIMAX_H3_MAX_SPEC.defaultResolution || '768P');
+      }
+    } else {
+      if (resolution !== '720P' && resolution !== '1080P') {
+        setResolution('1080P');
+      }
+    }
+  }, [isMaxH3Selected, resolution]);
 
   const loadJobs = useCallback(async () => {
     try {
       const all = await getAllImagesFromStorage();
-      const motionJobs = (all || []).filter(
+      setAllJobs(all || []);
+    } catch {
+      // ignore storage load error
+    }
+  }, []);
+
+  const videoJobs = useMemo(
+    () =>
+      allJobs.filter(
         (item) =>
           item.assetType === 'video' &&
           (item.toolId === 'motion_control_gen' ||
             String(item.engine || '').toLowerCase().includes('motion') ||
             String(item.id || '').startsWith('mc-'))
-      );
-      setVideoJobs(motionJobs);
-    } catch {
-      // ignore storage load error
-    }
-  }, []);
+      ),
+    [allJobs],
+  );
+
+  const hasActiveJobs = useMemo(
+    () => videoJobs.some((j) => j.status === 'queued' || j.status === 'processing'),
+    [videoJobs],
+  );
+
+  useEffect(() => {
+    if (!hasActiveJobs) return;
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+      void loadJobs();
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [hasActiveJobs, loadJobs]);
 
   useEffect(() => {
     let mounted = true;
@@ -239,6 +347,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
         const filteredModels: TstRuntimeModel[] = applyServerAvailabilityToRuntimeModels(models || [], availability);
         setRuntimeModels(filteredModels);
         setPricingEntries(sanitizePricingEntriesWithRuntimeModels(pricing || [], filteredModels));
+        setAuditionPricing(modelPrices || []);
         setOverrides(
           (modelPrices || []).map((mp: ModelPricing) => ({
             modelId: mp.model_id,
@@ -273,21 +382,73 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
     return () => window.clearInterval(timer);
   }, [discountConfig?.isActive]);
 
-  const costBreakdown = useMemo(
+  useEffect(() => {
+    const storageKey = `maxh3_uploaded_assets_${userId || 'default'}`;
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const valid = parsed.filter((x: any) => x && typeof x.url === 'string' && x.url.startsWith('http'));
+        if (valid.length > 0) {
+          setUploadedHistoryAssets((prev) => {
+            const seen = new Set(prev.map((p) => p.url));
+            return [...prev, ...valid.filter((v: PickerAssetItem) => !seen.has(v.url))].slice(0, 40);
+          });
+        }
+      }
+    } catch {
+      // ignore storage read error
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    const persistable = uploadedHistoryAssets.filter((item) => item.url.startsWith('http')).slice(0, 40);
+    try {
+      const jsonStr = JSON.stringify(persistable);
+      window.localStorage.setItem(`maxh3_uploaded_assets_${userId || 'default'}`, jsonStr);
+      if (userId) {
+        window.localStorage.setItem('maxh3_uploaded_assets_default', jsonStr);
+      }
+    } catch {
+      // ignore quota error
+    }
+  }, [uploadedHistoryAssets, userId]);
+
+  const getMaxH3Cost = useCallback(
+    (res?: string) => {
+      const optId = buildMaxH3PricingOptionId({ modelId: 'minimax-h3-max', resolution: res });
+      const row =
+        auditionPricing.find((p) => p.model_id === 'minimax-h3-max' && p.option_id === optId) ||
+        auditionPricing.find(
+          (p) => p.model_id === 'minimax-h3-max' && (p.option_id === 'maxh3-default' || p.option_id === 'default'),
+        );
+      return row && Number(row.audition_price_vcoin) > 0
+        ? Math.ceil(Number(row.audition_price_vcoin))
+        : MINIMAX_H3_MAX_SPEC.defaultVcoinPerVideo;
+    },
+    [auditionPricing],
+  );
+
+  const tstCostBreakdown = useMemo(
     () =>
       getMotionCostBreakdown({
-        modelId: motionModel,
+        modelId: isMaxH3Selected ? 'motion-control-3.0' : motionModel,
         resolution: resolution.toLowerCase(),
         speed: uiSpeedToTst(speedUi) || 'fast',
         serverId: uiServerToTst(serverUi) || 'vip2',
-        durationSeconds: motionDurationSec,
+        durationSeconds: primaryVideoDurationSec,
         pricingEntries,
         pricingOverrides: overrides,
       }),
-    [motionDurationSec, motionModel, overrides, pricingEntries, resolution, serverUi, speedUi]
+    [isMaxH3Selected, motionModel, overrides, pricingEntries, primaryVideoDurationSec, resolution, serverUi, speedUi],
   );
 
-  const originalCost = costBreakdown.available ? costBreakdown.vcoin : Math.max(15, motionDurationSec * 5);
+  const originalCost = isMaxH3Selected
+    ? getMaxH3Cost(resolution)
+    : tstCostBreakdown.available
+      ? tstCostBreakdown.vcoin
+      : Math.max(15, primaryVideoDurationSec * 5);
+
   const discountActive = Boolean(
     discountConfig &&
       discountConfig.isActive &&
@@ -296,47 +457,277 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
       Date.parse(discountConfig.startTime) <= nowMs &&
       Date.parse(discountConfig.endTime) > nowMs
   );
+
   const estimatedCost =
     discountActive && discountConfig
       ? Math.max(1, Math.floor((originalCost * (100 - discountConfig.discountPercent)) / 100))
       : originalCost;
 
   const liveMotionModelOptions = useMemo<Preview10ModelOption[]>(() => {
-    return MOTION_MODEL_OPTIONS.map((opt) => {
+    const allowed = getAllowedModelsForFeature(providerConfig, 'motion_control');
+    const priority = providerConfig?.providerPriorityByFeature?.motion_control || ['maxh3', 'tst'];
+    const minimaxBaseCost = getMaxH3Cost(isMaxH3Selected ? resolution : MINIMAX_H3_MAX_SPEC.defaultResolution);
+    const minimaxFinalCost =
+      discountActive && discountConfig
+        ? Math.max(1, Math.floor((minimaxBaseCost * (100 - discountConfig.discountPercent)) / 100))
+        : minimaxBaseCost;
+
+    const minimaxOpt: Preview10ModelOption = {
+      id: 'minimax-h3-max',
+      name: 'MiniMax H3 Max',
+      provider: 'minimax',
+      providerLabel: 'MiniMax',
+      tag: 'ĐA PHƯƠNG TIỆN',
+      costLabel: `${minimaxFinalCost} VC`,
+      discountBadge: discountActive && discountConfig ? `-${discountConfig.discountPercent}%` : undefined,
+      speedLabel: MINIMAX_H3_MAX_SPEC.etaLabel,
+      resolutions: MINIMAX_H3_MAX_SPEC.resolutions,
+      extraLabel: '1–15s · Nhiều ảnh',
+    };
+
+    const buildTstOpt = (id: string, name: string, speedLabel: string, fallbackCost: string): Preview10ModelOption => {
       const bd = getMotionCostBreakdown({
-        modelId: opt.id,
-        resolution: resolution.toLowerCase(),
+        modelId: id,
+        resolution: resolution === '720P' || resolution === '1080P' ? resolution.toLowerCase() : '1080p',
         speed: uiSpeedToTst(speedUi) || 'fast',
         serverId: uiServerToTst(serverUi) || 'vip2',
-        durationSeconds: motionDurationSec,
+        durationSeconds: primaryVideoDurationSec,
         pricingEntries,
         pricingOverrides: overrides,
       });
-      if (!bd.available) return opt;
       const discounted =
-        discountActive && discountConfig
+        bd.available && discountActive && discountConfig
           ? Math.max(1, Math.floor((bd.vcoin * (100 - discountConfig.discountPercent)) / 100))
           : bd.vcoin;
       return {
-        ...opt,
-        costLabel: `${discounted} VC`,
-        discountBadge: discountActive && discountConfig ? `-${discountConfig.discountPercent}%` : undefined,
+        id,
+        name,
+        provider: 'kling',
+        providerLabel: 'Kling · TST',
+        tag: 'DỰ PHÒNG',
+        costLabel: bd.available ? `${discounted} VC` : fallbackCost,
+        discountBadge: bd.available && discountActive && discountConfig ? `-${discountConfig.discountPercent}%` : undefined,
+        speedLabel,
+        resolutions: ['720P', '1080P'],
+        extraLabel: '3–30s',
       };
-    });
-  }, [discountActive, discountConfig, motionDurationSec, overrides, pricingEntries, resolution, serverUi, speedUi]);
+    };
+
+    const tstOpts: Preview10ModelOption[] = [
+      buildTstOpt('motion-control-3.0', 'Motion Control 3.0', 'Mượt nhất', 'Từ 25 VC'),
+      buildTstOpt('motion-control-2.6', 'Motion Control 2.6', 'Nhanh', 'Từ 20 VC'),
+    ];
+
+    const ordered = priority[0] === 'tst' ? [...tstOpts, minimaxOpt] : [minimaxOpt, ...tstOpts];
+    const filtered = allowed ? ordered.filter((opt) => allowed.includes(opt.id)) : ordered;
+    return filtered.length > 0 ? filtered : ordered;
+  }, [
+    discountActive,
+    discountConfig,
+    getMaxH3Cost,
+    isMaxH3Selected,
+    overrides,
+    pricingEntries,
+    primaryVideoDurationSec,
+    providerConfig,
+    resolution,
+    serverUi,
+    speedUi,
+  ]);
+
+  // Apply Admin default model for motion_control once config loads
+  useEffect(() => {
+    if (!providerConfig || defaultModelAppliedRef.current) return;
+    defaultModelAppliedRef.current = true;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
+    const surface = isMobile ? 'mobile' : 'desktop';
+    const configuredDefault = providerConfig.defaultModelByFeature?.motion_control?.[surface];
+    if (configuredDefault && liveMotionModelOptions.some((opt) => opt.id === configuredDefault)) {
+      setMotionModel(configuredDefault);
+      return;
+    }
+    if (liveMotionModelOptions[0] && !liveMotionModelOptions.some((opt) => opt.id === motionModel)) {
+      setMotionModel(liveMotionModelOptions[0].id);
+    }
+  }, [liveMotionModelOptions, motionModel, providerConfig]);
+
+  const sessionOutputAssets = useMemo<PickerAssetItem[]>(() => {
+    const seen = new Set<string>();
+    const items: PickerAssetItem[] = [];
+    for (const j of allJobs) {
+      if (j.assetType === 'image' && j.url && (j.status === 'completed' || !j.status) && !seen.has(j.url)) {
+        seen.add(j.url);
+        items.push({ id: j.id, url: j.url, label: j.prompt || 'Ảnh AI' });
+      }
+    }
+    return items.slice(0, 60);
+  }, [allJobs]);
+
+  const sessionHistoryAssets = useMemo<PickerAssetItem[]>(() => {
+    const seen = new Set<string>();
+    const merged: PickerAssetItem[] = [];
+    for (const item of [...uploadedHistoryAssets, ...sessionOutputAssets]) {
+      if (item.url && !seen.has(item.url)) {
+        seen.add(item.url);
+        merged.push(item);
+      }
+    }
+    return merged;
+  }, [sessionOutputAssets, uploadedHistoryAssets]);
+
+  const ensureR2Url = useCallback(async (url: string, folder = 'inputs/motion-control') => {
+    const trimmed = String(url || '').trim();
+    if (!trimmed.startsWith('data:')) return trimmed;
+    const res = await fetch(trimmed);
+    const blob = await res.blob();
+    const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+    const file = new File([blob], `upload-${Date.now()}.${ext}`, { type: blob.type || 'image/png' });
+    return uploadFileToR2(file, folder);
+  }, []);
+
+  const handleUploadVideoOrAudioFiles = async (files: FileList) => {
+    const incoming = Array.from(files);
+    if (referenceItems.length + incoming.length > MINIMAX_H3_MAX_SPEC.maxReferenceFiles) {
+      notify(`Tối đa ${MINIMAX_H3_MAX_SPEC.maxReferenceFiles} tệp mẫu.`, 'warning');
+      return;
+    }
+
+    let vidCount = refVideos.length;
+    let audCount = refAudios.length;
+    let imgCount = refImages.length;
+
+    setUploadingMedia(true);
+    try {
+      const added: ReferenceMediaItem[] = [];
+      let detectedVideoSec: number | null = null;
+
+      for (const file of incoming) {
+        const mime = String(file.type || '').toLowerCase();
+        const ext = String(file.name.split('.').pop() || '').toLowerCase();
+        const kind: 'image' | 'video' | 'audio' =
+          mime.startsWith('video/') || ['mp4', 'mov', 'webm', 'mkv'].includes(ext)
+            ? 'video'
+            : mime.startsWith('audio/') || ['mp3', 'wav', 'm4a', 'aac', 'ogg'].includes(ext)
+              ? 'audio'
+              : 'image';
+
+        const fallbackMime =
+          kind === 'video'
+            ? ext === 'mov'
+              ? 'video/quicktime'
+              : ext === 'webm'
+                ? 'video/webm'
+                : 'video/mp4'
+            : kind === 'audio'
+              ? ext === 'wav'
+                ? 'audio/wav'
+                : ext === 'm4a'
+                  ? 'audio/mp4'
+                  : ext === 'aac'
+                    ? 'audio/aac'
+                    : ext === 'ogg'
+                      ? 'audio/ogg'
+                      : 'audio/mpeg'
+              : 'image/png';
+        const uploadTarget = file.type ? file : new File([file], file.name, { type: fallbackMime });
+
+        let durationSec: number | undefined;
+        if (kind === 'video') {
+          if (vidCount >= MINIMAX_H3_MAX_SPEC.maxReferenceVideos) {
+            notify(`Tối đa ${MINIMAX_H3_MAX_SPEC.maxReferenceVideos} video mẫu.`, 'warning');
+            continue;
+          }
+          if (file.size > 100 * 1024 * 1024) {
+            notify(`${file.name} vượt quá 100 MB.`, 'warning');
+            continue;
+          }
+          const objectUrl = URL.createObjectURL(file);
+          durationSec = await measureVideoDuration(objectUrl);
+          URL.revokeObjectURL(objectUrl);
+          if (detectedVideoSec === null) detectedVideoSec = durationSec;
+          vidCount += 1;
+        } else if (kind === 'audio') {
+          if (audCount >= MINIMAX_H3_MAX_SPEC.maxReferenceAudios) {
+            notify(`Tối đa ${MINIMAX_H3_MAX_SPEC.maxReferenceAudios} tệp âm thanh mẫu.`, 'warning');
+            continue;
+          }
+          if (file.size > 50 * 1024 * 1024) {
+            notify(`${file.name} vượt quá 50 MB.`, 'warning');
+            continue;
+          }
+          audCount += 1;
+        } else {
+          if (imgCount >= MINIMAX_H3_MAX_SPEC.maxReferenceImages) {
+            notify(`Tối đa ${MINIMAX_H3_MAX_SPEC.maxReferenceImages} ảnh mẫu.`, 'warning');
+            continue;
+          }
+          if (file.size > 25 * 1024 * 1024) {
+            notify(`${file.name} vượt quá 25 MB.`, 'warning');
+            continue;
+          }
+          imgCount += 1;
+        }
+
+        const url = await uploadFileToR2(uploadTarget, 'inputs/motion-control');
+        if (kind === 'image') {
+          setUploadedHistoryAssets((prev) => {
+            const nextItem: PickerAssetItem = {
+              id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              url,
+              label: file.name || 'Ảnh nhân vật',
+            };
+            return [nextItem, ...prev.filter((p) => p.url !== url)].slice(0, 40);
+          });
+        }
+        added.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          kind,
+          url,
+          name: file.name,
+          durationSec,
+        });
+      }
+
+      if (added.length > 0) {
+        setReferenceItems((prev) => [...prev, ...added]);
+        if (detectedVideoSec !== null) {
+          setDuration(Math.min(15, Math.max(1, detectedVideoSec)));
+        }
+        notify(`Đã tải lên ${added.length} tệp mẫu.`, 'success');
+      }
+    } catch (err: any) {
+      notify(`Lỗi tải tệp mẫu: ${err?.message || err}`, 'error');
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleApplyStandardPrompt = useCallback(
+    (sceneHint?: string) => {
+      const generated = buildUniversalMotionPrompt(imageTokens, videoTokens, audioTokens, sceneHint);
+      lastAutoPromptRef.current = generated;
+      setPrompt(generated);
+      notify(
+        `Đã áp dụng mẫu Motion Control chuẩn (${imageTokens.join(', ') || '@image1'} + ${videoTokens.join(', ') || '@video1'}).`,
+        'success',
+      );
+    },
+    [audioTokens, imageTokens, notify, videoTokens],
+  );
 
   const handleRender = async () => {
-    if (isSubmitting) return;
-    if (!keyframe) {
-      notify('Vui lòng tải lên Ảnh nhân vật trước khi tạo Motion Control.', 'warning');
+    if (isSubmitting || uploadingMedia) return;
+    if (refImages.length === 0) {
+      notify('Vui lòng tải lên ít nhất 1 Ảnh nhân vật trước khi tạo Motion Control.', 'warning');
       return;
     }
-    if (!motionVideo) {
-      notify('Vui lòng tải lên Video gốc (3–30 giây) cho Motion Control.', 'warning');
+    if (refVideos.length === 0) {
+      notify('Vui lòng tải lên ít nhất 1 Video mẫu chuyển động.', 'warning');
       return;
     }
-    if (motionDurationSec < 3 || motionDurationSec > 30) {
-      notify(`Video gốc dài ${motionDurationSec}s — chỉ hỗ trợ từ 3 đến 30 giây.`, 'warning');
+
+    if (!isMaxH3Selected && (primaryVideoDurationSec < 3 || primaryVideoDurationSec > 30)) {
+      notify(`Video gốc dài ${primaryVideoDurationSec}s — Motion Control TST chỉ hỗ trợ từ 3 đến 30 giây.`, 'warning');
       return;
     }
 
@@ -352,70 +743,132 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
         return;
       }
 
-      if (queueStats.myVideoProcessing >= queueLimits.user.videoProcessing) {
-        notify(`Bạn đang có ${queueStats.myVideoProcessing}/${queueLimits.user.videoProcessing} video đang xử lý. Vui lòng chờ hoàn tất.`, 'warning');
-        return;
+      if (!isMaxH3Selected) {
+        if (queueStats.myVideoProcessing >= queueLimits.user.videoProcessing) {
+          notify(`Bạn đang có ${queueStats.myVideoProcessing}/${queueLimits.user.videoProcessing} video đang xử lý. Vui lòng chờ hoàn tất.`, 'warning');
+          return;
+        }
+        if (queueStats.myQueued >= queueLimits.user.queued) {
+          notify(`Hàng chờ của bạn đã đạt tối đa ${queueLimits.user.queued} job.`, 'warning');
+          return;
+        }
       }
-      if (queueStats.myQueued >= queueLimits.user.queued) {
-        notify(`Hàng chờ của bạn đã đạt tối đa ${queueLimits.user.queued} job.`, 'warning');
-        return;
-      }
+
+      const finalPrompt =
+        prompt.trim() || buildUniversalMotionPrompt(imageTokens, videoTokens, audioTokens);
 
       setWorkspaceTab('results');
       setMobileSubTab('results');
 
-      const stagedImg = await uploadFileToR2(keyframe, 'inputs/motion-control');
-      const stagedVid = await uploadFileToR2(motionVideo, 'inputs/motion-control');
-      if (!stagedImg || !stagedVid || stagedImg.startsWith('data:') || stagedVid.startsWith('data:')) {
-        throw new Error('Không thể tải tệp lên Cloudflare R2. Vui lòng thử lại.');
+      if (isMaxH3Selected) {
+        const uploadedImages = await Promise.all(refImages.map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
+        const uploadedVideos = await Promise.all(refVideos.map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
+        const uploadedAudios = await Promise.all(refAudios.map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
+
+        const recipePayload: VideoGenerateRecipePayload = {
+          recipeType: 'video_generate_recipe_v1',
+          provider: 'maxh3',
+          mode: 'reference',
+          modelId: 'minimax-h3-max',
+          prompt: finalPrompt.slice(0, MINIMAX_H3_MAX_SPEC.promptMaxChars),
+          duration: String(duration),
+          resolution,
+          promptExpansionMode,
+          aspectRatio,
+          pricingOptionId: buildMaxH3PricingOptionId({ modelId: 'minimax-h3-max', resolution }),
+          referenceImageUrls: uploadedImages,
+          referenceVideoUrls: uploadedVideos,
+          ...(uploadedAudios.length > 0 ? { referenceAudioUrls: uploadedAudios } : {}),
+        };
+
+        const jobId = `mc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const enqueueRes = await enqueueServerJob({
+          id: jobId,
+          engine: 'MiniMax H3 Max',
+          queueKind: 'video_generate',
+          assetType: 'video',
+          toolId: 'motion_control_gen',
+          toolName: 'Motion Control · MiniMax H3 Max',
+          prompt: finalPrompt,
+          queuePayload: {
+            ...recipePayload,
+            __recipePayload: recipePayload,
+          },
+          costVcoin: estimatedCost,
+        });
+
+        const resolvedJobId = String(enqueueRes?.job?.id || jobId);
+        const optimisticJob: GeneratedImage = {
+          id: resolvedJobId,
+          url: '',
+          prompt: finalPrompt,
+          timestamp: Date.now(),
+          updatedAt: Date.now(),
+          toolId: 'motion_control_gen',
+          toolName: 'Motion Control · MiniMax H3 Max',
+          engine: 'MiniMax H3 Max',
+          assetType: 'video',
+          status: 'queued',
+          userId: freshProfile?.id || userId,
+          queueKind: 'video_generate',
+        };
+        await saveImageToLocalCache(optimisticJob).catch(() => {});
+        notify(`Đã gửi lệnh Motion Control · MiniMax H3 Max (${estimatedCost} Vcoin).`, 'success');
+      } else {
+        const stagedImg = await ensureR2Url(refImages[0].url, 'inputs/motion-control');
+        const stagedVid = await ensureR2Url(refVideos[0].url, 'inputs/motion-control');
+        if (!stagedImg || !stagedVid || stagedImg.startsWith('data:') || stagedVid.startsWith('data:')) {
+          throw new Error('Không thể tải tệp lên Cloudflare R2. Vui lòng thử lại.');
+        }
+
+        const jobId = `mc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const queuePayload: MotionGenerateRecipePayload = {
+          recipeType: 'motion_generate_recipe_v1',
+          modelId: motionModel,
+          prompt: finalPrompt,
+          resolution: resolution.toLowerCase(),
+          speed: uiSpeedToTst(speedUi),
+          serverId: uiServerToTst(serverUi),
+          backgroundSource: 'input_image',
+          characterImage: stagedImg,
+          motionVideoDataUrl: stagedVid,
+          motionVideoDurationSeconds: primaryVideoDurationSec,
+        };
+        const enqueueRes = await enqueueServerJob({
+          id: jobId,
+          prompt: finalPrompt,
+          toolId: feature.id,
+          toolName: feature.name.en,
+          engine: motionModel,
+          assetType: 'video',
+          costVcoin: estimatedCost,
+          queueKind: 'motion_generate',
+          clientPlatform: 'desktop',
+          queuePayload,
+        });
+
+        const resolvedJobId = String(enqueueRes?.job?.id || jobId);
+        const optimisticJob: GeneratedImage = {
+          id: resolvedJobId,
+          url: '',
+          prompt: finalPrompt,
+          timestamp: Date.now(),
+          updatedAt: Date.now(),
+          toolId: feature.id,
+          toolName: feature.name.en,
+          engine: motionModel,
+          assetType: 'video',
+          status: 'queued',
+          userId: freshProfile?.id || userId,
+          queueKind: 'motion_generate',
+        };
+        await saveImageToLocalCache(optimisticJob).catch(() => {});
+        notify(`Đã gửi lệnh Motion Control (${estimatedCost} Vcoin).`, 'success');
       }
 
-      const jobId = `mc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const promptText = prompt.trim() || 'Character performs the reference dance smoothly';
-      const queuePayload: MotionGenerateRecipePayload = {
-        recipeType: 'motion_generate_recipe_v1',
-        modelId: motionModel,
-        prompt: promptText,
-        resolution: resolution.toLowerCase(),
-        speed: uiSpeedToTst(speedUi),
-        serverId: uiServerToTst(serverUi),
-        backgroundSource: 'input_image',
-        characterImage: stagedImg,
-        motionVideoDataUrl: stagedVid,
-        motionVideoDurationSeconds: motionDurationSec,
-      };
-      await enqueueServerJob({
-        id: jobId,
-        prompt: prompt.trim() || feature.name.vi,
-        toolId: feature.id,
-        toolName: feature.name.en,
-        engine: motionModel,
-        assetType: 'video',
-        costVcoin: estimatedCost,
-        queueKind: 'motion_generate',
-        clientPlatform: 'desktop',
-        queuePayload,
-      });
-
-      const optimisticJob: GeneratedImage = {
-        id: jobId,
-        url: '',
-        prompt: prompt.trim() || feature.name.vi,
-        timestamp: Date.now(),
-        updatedAt: Date.now(),
-        toolId: feature.id,
-        toolName: feature.name.en,
-        engine: motionModel,
-        assetType: 'video',
-        status: 'queued',
-        userId: freshProfile?.id || userId,
-        queueKind: 'motion_generate',
-      };
-      notify(`Đã gửi lệnh Motion Control (${estimatedCost} Vcoin).`, 'success');
       window.dispatchEvent(new Event('balance_updated'));
       window.dispatchEvent(new Event(QUEUE_SUBMITTED_EVENT));
-      setWorkspaceTab('results');
-      setMobileSubTab('results');
+      void loadJobs();
     } catch (err: any) {
       notify(err?.message || 'Không thể gửi lệnh Motion Control.', 'error');
     } finally {
@@ -423,42 +876,20 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
     }
   };
 
+  const activeResolutions = isMaxH3Selected ? MINIMAX_H3_MAX_SPEC.resolutions : ['720P', '1080P'];
+  const promptMaxChars = isMaxH3Selected ? MINIMAX_H3_MAX_SPEC.promptMaxChars : 2500;
+
   return (
     <div className="w-full min-h-[calc(100vh-68px)] flex flex-col">
       <input
-        ref={keyframeInputRef}
+        ref={refVideoAudioInputRef}
         type="file"
-        accept="image/*"
+        accept="video/*,audio/*"
+        multiple
         className="hidden"
         onChange={(e) => {
-          const f = e.target.files?.[0];
+          if (e.target.files?.length) void handleUploadVideoOrAudioFiles(e.target.files);
           e.target.value = '';
-          if (!f) return;
-          const r = new FileReader();
-          r.onload = () => setKeyframe(String(r.result || ''));
-          r.readAsDataURL(f);
-        }}
-      />
-      <input
-        ref={motionVideoInputRef}
-        type="file"
-        accept="video/*"
-        className="hidden"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (!f) return;
-          const r = new FileReader();
-          r.onload = async () => {
-            const dataUrl = String(r.result || '');
-            const sec = await measureVideoDuration(dataUrl);
-            setMotionDurationSec(sec);
-            setMotionVideo(dataUrl);
-            if (sec < 3 || sec > 30) {
-              notify(`Video dài ${sec}s — Motion Control yêu cầu video từ 3 đến 30 giây.`, 'warning');
-            }
-          };
-          r.readAsDataURL(f);
         }}
       />
 
@@ -496,7 +927,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
       </div>
 
       <div className="tst-studio-layout">
-        {/* LEFT CONFIG PANEL (exact ImageStudio 1:1) */}
+        {/* LEFT CONFIG PANEL (matched to MaxH3VideoStudio reference mode) */}
         <aside
           className={`tst-config-aside ${
             mobileSubTab === 'config' ? 'flex' : 'hidden lg:flex'
@@ -514,211 +945,398 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
           </button>
 
           <div className="p-4 lg:p-6 flex flex-col gap-4 overflow-y-auto flex-1 relative">
-            <div className="hidden sm:block pointer-events-none absolute left-3 top-[66px] bottom-0 w-px bg-[#b8c6d2]" />
+            <div className="hidden sm:block pointer-events-none absolute left-3 top-[74px] bottom-0 w-px bg-[#b8c6d2]" />
 
-            <div className="flex items-center justify-end shrink-0">
+            {/* Mode Header + Reset (MaxH3 reference mode style) */}
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <div className="flex-1 p-0.5 rounded-full bg-[#dce4ec]">
+                <div className="py-[3px] px-2.5 rounded-full text-[12px] font-semibold text-center tst-selected-soft inline-flex w-full items-center justify-center gap-1.5">
+                  <span className="tst-active-dot" />
+                  <span>{isMaxH3Selected ? 'Nhiều ảnh · Motion Control' : 'TST Motion Control (Dự phòng)'}</span>
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
                   setPrompt('');
-                  setKeyframe(null);
-                  setMotionVideo(null);
-                  setMotionDurationSec(5);
+                  lastAutoPromptRef.current = '';
+                  setReferenceItems([]);
+                  setDuration(5);
                 }}
-                className="text-xs text-[#4e687b] hover:text-[#263043] flex items-center gap-1"
+                className="text-xs text-[#4e687b] hover:text-[#263043] flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <span>↺</span>
                 <span>Đặt lại</span>
               </button>
             </div>
 
-            <div className="flex-1 flex flex-col justify-between gap-4 min-h-0">
-              {/* Step 1: Video gốc + Ảnh nhân vật */}
-              <div data-tour-id="desktop.video.upload" className="space-y-2 shrink-0">
-                <div className="flex items-center">
-                  <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
-                    1
-                  </span>
-                  <span className="text-sm font-medium text-[#4e687b]">Video gốc &amp; Ảnh nhân vật</span>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => motionVideoInputRef.current?.click()}
-                    className="relative min-h-[116px] rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] p-3.5 text-center space-y-2 transition-colors"
-                  >
-                    {motionVideo && (
-                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/75 text-[#c4b5fd] text-[9.5px] font-extrabold pv-mono shadow">
-                        @video1
-                      </span>
-                    )}
-                    <div className="w-10 h-10 rounded-full bg-[#dce4ec] text-[#4e687b] flex items-center justify-center mx-auto">
-                      <PvIcon name="video" previewId="preview10" size={18} />
-                    </div>
-                    <div className="text-[12.5px] font-semibold text-[#263043]">
-                      {motionVideo ? `✓ Đã chọn (${motionDurationSec}s)` : 'Video gốc'}
-                    </div>
-                    <div className="text-[11px] text-[#8a98a9]">Dài 3–30 giây</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => keyframeInputRef.current?.click()}
-                    className="relative min-h-[116px] rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] p-3.5 text-center space-y-2 transition-colors"
-                  >
-                    {keyframe ? (
-                      <>
-                        <img src={keyframe} alt="Nhân vật" className="w-12 h-12 rounded-lg object-cover mx-auto border border-[#cfd9e2]" />
-                        <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/75 text-[#22d3ee] text-[9.5px] font-extrabold pv-mono shadow">
-                          @image1
-                        </span>
-                      </>
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-[var(--pv-panel,#f1f5f9)] text-[#4e687b] flex items-center justify-center mx-auto">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21" />
-                          <path d="m14 19.5 3-3 3 3" />
-                          <path d="M17 22v-5.5" />
-                          <circle cx="9" cy="9" r="2" />
-                        </svg>
-                      </div>
-                    )}
-                    <div className="text-[12.5px] font-semibold text-[#263043]">
-                      {keyframe ? '✓ Đã chọn Ảnh' : 'Ảnh nhân vật'}
-                    </div>
-                    <div className="text-[11px] text-[#8a98a9]">Rõ mặt &amp; cơ thể</div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Step 2: Mô tả bổ sung (expands cleanly on 1920x1080) */}
-              <div data-tour-id="desktop.video.prompt" className="flex flex-col gap-2 shrink-0">
-                <div className="flex items-center justify-between gap-2">
+            {/* Numbered Timeline Steps */}
+            <div className="flex flex-col gap-3.5">
+              {/* Step 1: Mô tả Motion Control */}
+              <div data-tour-id="desktop.video.prompt" className="relative flex flex-col gap-2 shrink-0">
+                <div className="flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center">
-                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
-                      2
+                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                      1
                     </span>
-                    <span className="text-sm font-medium text-[#4e687b]">Mô tả chuyển động (Tùy chọn)</span>
+                    <span className="text-sm font-medium text-[#4e687b]">Mô tả Motion Control</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setWorkspaceTab('templates');
-                      setMobileSubTab('results');
-                    }}
-                    className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <PvIcon name="sparkles" previewId="preview10" size={12} />
-                    <span>Chọn video mẫu</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkspaceTab('templates');
+                        setMobileSubTab('results');
+                      }}
+                      className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <PvIcon name="sparkles" previewId="preview10" size={12} />
+                      <span>Chọn mẫu</span>
+                    </button>
+                    <span className="text-[11px] pv-mono text-[#8a98a9]">
+                      {prompt.length.toLocaleString('vi-VN')} / {promptMaxChars.toLocaleString('vi-VN')}
+                    </span>
+                  </div>
                 </div>
                 <PromptMentionEditor
                   value={prompt}
                   onChange={setPrompt}
-                  mentions={[
-                    ...(keyframe
-                      ? [{ token: '@image1', label: 'Image 1', kind: 'image' as const, url: keyframe, fileName: 'Ảnh nhân vật' }]
-                      : []),
-                    ...(motionVideo
-                      ? [{ token: '@video1', label: 'Video 1', kind: 'video' as const, url: motionVideo, fileName: 'Video mẫu nhảy' }]
-                      : []),
-                  ]}
-                  placeholder="Mô tả ánh sáng sân khấu, biểu cảm hoặc gõ @ để chèn Image 1 / Video 1..."
+                  mentions={promptMentions}
+                  maxLength={promptMaxChars}
+                  placeholder="Tải ảnh nhân vật & video mẫu ở Bước 2 — hệ thống tự gắn tag @image1, @video1 và điền mẫu Motion Control chuẩn..."
                   extraActions={
-                    keyframe && motionVideo ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPrompt(buildStrictMotionPrompt());
-                          notify('Đã chèn lệnh Motion Control chuẩn (@image1 + @video1)', 'success');
-                        }}
-                        className="px-2 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
-                      >
-                        ✨ Lệnh Motion chuẩn
-                      </button>
-                    ) : undefined
+                    <button
+                      type="button"
+                      onClick={() => handleApplyStandardPrompt()}
+                      className="px-2.5 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
+                    >
+                      ✨ Mẫu Motion chuẩn
+                    </button>
                   }
                 />
               </div>
 
-              {/* Step 3: Model AI + Độ phân giải */}
+              {/* Step 2: Tệp mẫu (MaxH3 reference mode UI) */}
+              <div data-tour-id="desktop.video.upload" className="relative space-y-2 shrink-0">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#b8c6d2] bg-[#f3f6f9] text-[#4e687b] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                      2
+                    </span>
+                    <span className="text-sm font-medium text-[#4e687b]">
+                      Tệp mẫu ({referenceItems.length}/{MINIMAX_H3_MAX_SPEC.maxReferenceFiles})
+                    </span>
+                  </div>
+                  <span className="text-xs text-[#8a98a9]">Bắt buộc</span>
+                </div>
+
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    disabled={uploadingMedia || referenceItems.length >= MINIMAX_H3_MAX_SPEC.maxReferenceFiles}
+                    onClick={() => setPickerOpen(true)}
+                    className="w-full min-h-[66px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <div className="text-left">
+                      <div className="text-[13px] font-medium text-[#263043]">
+                        {uploadingMedia ? 'Đang tải tệp mẫu...' : '+ Chọn / Tải ảnh nhân vật'}
+                      </div>
+                      <div className="text-[11px] text-[#8a98a9]">
+                        Tối đa 9 ảnh từ máy hoặc kho lịch sử (tự gắn Image 1, Image 2...)
+                      </div>
+                    </div>
+                    <span className="text-xl font-light text-[#4e687b]">+</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={uploadingMedia || referenceItems.length >= MINIMAX_H3_MAX_SPEC.maxReferenceFiles}
+                    onClick={() => refVideoAudioInputRef.current?.click()}
+                    className="w-full min-h-[66px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <div className="text-left">
+                      <div className="text-[13px] font-medium text-[#263043]">
+                        {uploadingMedia ? 'Đang tải tệp mẫu...' : '+ Tải video chuyển động / âm thanh mẫu'}
+                      </div>
+                      <div className="text-[11px] text-[#8a98a9]">
+                        {isMaxH3Selected
+                          ? 'Tối đa 3 video, 3 audio từ máy (tự gắn Video 1, Audio 1...)'
+                          : 'Video mẫu 3–30 giây (TST dùng Image 1 + Video 1)'}
+                      </div>
+                    </div>
+                    <span className="text-xl font-light text-[#4e687b]">+</span>
+                  </button>
+
+                  {referenceItems.length > 0 && (
+                    <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                      {referenceItems.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className="relative rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] overflow-hidden aspect-square"
+                        >
+                          {item.kind === 'image' ? (
+                            <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
+                          ) : item.kind === 'video' ? (
+                            <video src={item.url} className="w-full h-full object-cover" muted />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#076f77]">
+                              Audio
+                            </div>
+                          )}
+                          <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/75 text-white text-[8.5px] font-bold">
+                            {referenceLabels[idx]}
+                            {item.kind === 'video' && item.durationSec ? ` · ${item.durationSec}s` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setReferenceItems((prev) => prev.filter((r) => r.id !== item.id))}
+                            className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 text-white text-[10px] flex items-center justify-center cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {!isMaxH3Selected && (refImages.length > 1 || refVideos.length > 1) && (
+                    <div className="rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                      Model TST dự phòng chỉ sử dụng <b>Image 1</b> làm ảnh nhân vật và <b>Video 1</b> làm video chuyển động.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Step 3: Model AI + Độ phân giải + AI viết lại mô tả */}
               <div data-tour-id="desktop.video.model" className="relative space-y-2 shrink-0">
-                <div className="flex items-center gap-2">
-                  <span className="relative w-5 h-5 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="relative w-5 h-5 mr-0.5 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
                     3
                   </span>
                   <span className="text-sm font-medium text-[#4e687b]">Model AI</span>
+                  {isMaxH3Selected && (
+                    <span className="h-6 px-2.5 rounded-full bg-[#e0f2fe] border border-[#bae6fd] text-[#0369a1] text-[11px] font-bold inline-flex items-center">
+                      Tạo video trong {MINIMAX_H3_MAX_SPEC.etaLabel}
+                    </span>
+                  )}
                   {discountActive && discountConfig && (
                     <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#92400e] text-[11px] font-bold inline-flex items-center gap-1">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 shrink-0">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M9 15 15 9" />
-                        <circle cx="9.5" cy="9.5" r="0.8" fill="currentColor" />
-                        <circle cx="14.5" cy="14.5" r="0.8" fill="currentColor" />
-                      </svg>
-                      <span>Giảm đến {discountConfig.discountPercent}%</span>
+                      Giảm đến {discountConfig.discountPercent}%
+                    </span>
+                  )}
+                  {isMaxH3Selected && MINIMAX_H3_MAX_SPEC.hasAudio && (
+                    <span className="h-6 px-2.5 rounded-full bg-[#fef3c7] border border-[#f0c36b] text-[#a54b08] text-[11px] font-bold inline-flex items-center">
+                      Có Audio
                     </span>
                   )}
                 </div>
+
                 <Preview10ModelSelector
                   value={motionModel}
                   options={liveMotionModelOptions}
                   onChange={setMotionModel}
                 />
-                <div className="grid grid-cols-3 p-1 gap-1 rounded-lg bg-[#dce4ec]">
-                  {['480P', '720P', '1080P'].map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setResolution(r)}
-                      className={`py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                        resolution === r ? 'bg-[#d6f0f3] text-[#263043]' : 'text-[#4e687b] hover:text-[#263043]'
-                      }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-              </div>
 
-              {/* Tùy chỉnh thêm */}
-              <div className="border-t border-[#cfd9e2] pt-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen((p) => !p)}
-                  className="w-full flex items-center justify-between text-[13px] font-medium text-[#263043]"
-                >
-                  <span className="flex items-center gap-2">
-                    <PvIcon name="settings" previewId="preview10" size={15} className="text-[#4e687b]" />
-                    <span>Tùy chỉnh thêm</span>
-                  </span>
-                  <PvIcon name="chevronDown" previewId="preview10" size={15} className={settingsOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
-                </button>
-                {settingsOpen && (
-                  <div className="grid grid-cols-2 gap-2.5 pt-2.5">
-                    <Preview10Select
-                      label="Máy chủ"
-                      value={serverUi}
-                      placement="up"
-                      onChange={setServerUi}
-                      options={[
-                        { value: 'VIP 2', label: 'VIP 2', badge: 'Ổn định' },
-                        { value: 'VIP 1', label: 'VIP 1', badge: 'Nhanh' },
-                      ]}
-                    />
-                    <Preview10Select
-                      label="Tốc độ"
-                      value={speedUi}
-                      placement="up"
-                      onChange={(val) => setSpeedUi(val as any)}
-                      options={[
-                        { value: 'Nhanh', label: 'Nhanh', badge: 'Ưu tiên' },
-                        { value: 'Tiết kiệm', label: 'Tiết kiệm', badge: 'Giá rẻ' },
-                      ]}
-                    />
+                {/* Độ phân giải (MaxH3 style) */}
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="flex items-center justify-between px-0.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                      Độ phân giải
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#076f77] pv-mono">
+                      {resolution === '1080P'
+                        ? 'Full HD'
+                        : resolution === '768P' || resolution === '720P'
+                          ? 'HD'
+                          : resolution === '480P'
+                            ? 'SD'
+                            : resolution}
+                    </span>
+                  </div>
+                  <div
+                    className={`grid gap-1.5 p-1 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] ${
+                      activeResolutions.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+                    }`}
+                  >
+                    {activeResolutions.map((r) => {
+                      const active = resolution === r;
+                      const qualityHint =
+                        r === '1080P' ? 'Full HD' : r === '768P' || r === '720P' ? 'HD' : r === '480P' ? 'Tiêu chuẩn' : '';
+                      return (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setResolution(r)}
+                          className={`py-1.5 px-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center justify-center leading-tight ${
+                            active
+                              ? 'bg-[#d6f0f3] border-[#0ea5ad]/45 text-[#076f77] shadow-xs'
+                              : 'bg-transparent border-transparent text-[#4e687b] hover:bg-[#f1f5f9] hover:text-[#263043]'
+                          }`}
+                        >
+                          <span className="text-xs font-bold">{r}</span>
+                          {qualityHint && (
+                            <span className={`text-[9.5px] font-medium mt-0.5 ${active ? 'text-[#076f77]/85' : 'text-[#8a98a9]'}`}>
+                              {qualityHint}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* AI viết lại mô tả (MiniMax H3 Max only) */}
+                {isMaxH3Selected && MINIMAX_H3_MAX_SPEC.promptExpansionModes && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                        AI viết lại mô tả
+                      </span>
+                      <span className="text-[11px] font-medium text-[#64748b]">
+                        {PROMPT_EXPANSION_LABELS[promptExpansionMode]}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe]">
+                      {MINIMAX_H3_MAX_SPEC.promptExpansionModes.map((opt) => {
+                        const active = promptExpansionMode === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setPromptExpansionMode(opt)}
+                            className={`py-1.5 px-2 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                              active
+                                ? 'bg-[#d6f0f3] border-[#0ea5ad]/45 text-[#076f77] shadow-xs'
+                                : 'bg-transparent border-transparent text-[#4e687b] hover:bg-[#f1f5f9] hover:text-[#263043]'
+                            }`}
+                          >
+                            {PROMPT_EXPANSION_LABELS[opt]}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </div>
+
+              {/* Step 4: Tỷ lệ & Thời lượng (MiniMax H3 Max) OR Tùy chỉnh TST (Fallback) */}
+              {isMaxH3Selected ? (
+                <div className="relative space-y-2.5 shrink-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center">
+                      <span className="relative w-5 h-5 mr-2 rounded-full border-[1.5px] border-[#076f77]/55 bg-[#f3f6f9] text-[#076f77] text-[11px] font-bold flex items-center justify-center shrink-0 before:content-[''] before:hidden sm:before:block before:absolute before:right-full before:mr-[1.5px] before:w-3 before:h-px before:bg-[#b8c6d2]">
+                        4
+                      </span>
+                      <span className="text-sm font-medium text-[#4e687b]">Tỷ lệ &amp; Thời lượng</span>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-[#e6f7f8] border border-[#0ea5ad]/25 text-[11px] font-bold text-[#076f77] pv-mono">
+                      {aspectRatio} · {duration}s
+                    </span>
+                  </div>
+
+                  {/* Tỷ lệ khung hình */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                        Tỷ lệ khung hình
+                      </span>
+                      <span className="text-[11px] font-medium text-[#64748b]">
+                        {ASPECT_RATIO_META[aspectRatio]?.hint || aspectRatio}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 p-1 rounded-xl border border-[#cfd9e2] bg-[#fcfdfe]">
+                      {MINIMAX_H3_MAX_SPEC.aspectRatios.map((ar) => {
+                        const active = aspectRatio === ar;
+                        const meta = ASPECT_RATIO_META[ar] || { label: ar, hint: ar, box: 'w-3.5 h-3.5' };
+                        return (
+                          <button
+                            key={ar}
+                            type="button"
+                            onClick={() => setAspectRatio(ar)}
+                            className={`py-1.5 px-1.5 rounded-lg border transition-all cursor-pointer flex flex-col gap-1 items-center justify-center ${
+                              active
+                                ? 'bg-[#d6f0f3] border-[#0ea5ad]/45 text-[#076f77] shadow-xs'
+                                : 'bg-transparent border-transparent text-[#4e687b] hover:bg-[#f1f5f9] hover:text-[#263043]'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block rounded-[2px] border-[1.5px] shrink-0 ${meta.box} ${
+                                active ? 'border-[#076f77] bg-[#0ea5ad]/15' : 'border-[#8a98a9]'
+                              }`}
+                            />
+                            <span className="text-[11.5px] font-bold whitespace-nowrap">{meta.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Thời lượng slider */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                        Thời lượng
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#076f77]">{duration} giây</span>
+                    </div>
+                    <div className="rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] px-3 py-2">
+                      <input
+                        type="range"
+                        aria-label="Thời lượng (giây)"
+                        min={MINIMAX_H3_MAX_SPEC.durationMin ?? 1}
+                        max={MINIMAX_H3_MAX_SPEC.durationMax ?? 15}
+                        step={1}
+                        value={duration}
+                        onChange={(e) => setDuration(Number(e.target.value))}
+                        className="w-full h-1.5 accent-[#22D3EE] cursor-pointer"
+                      />
+                      <div className="flex justify-between text-[10px] text-[#8a98a9] mt-1">
+                        <span>{MINIMAX_H3_MAX_SPEC.durationMin}s</span>
+                        <span>{MINIMAX_H3_MAX_SPEC.durationMax}s</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="border-t border-[#cfd9e2] pt-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen((p) => !p)}
+                    className="w-full flex items-center justify-between text-[13px] font-medium text-[#263043]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <PvIcon name="settings" previewId="preview10" size={15} className="text-[#4e687b]" />
+                      <span>Tùy chỉnh thêm (TST)</span>
+                    </span>
+                    <PvIcon name="chevronDown" previewId="preview10" size={15} className={settingsOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
+                  </button>
+                  {settingsOpen && (
+                    <div className="grid grid-cols-2 gap-2.5 pt-2.5">
+                      <Preview10Select
+                        label="Máy chủ"
+                        value={serverUi}
+                        placement="up"
+                        onChange={setServerUi}
+                        options={[
+                          { value: 'VIP 2', label: 'VIP 2', badge: 'Ổn định' },
+                          { value: 'VIP 1', label: 'VIP 1', badge: 'Nhanh' },
+                        ]}
+                      />
+                      <Preview10Select
+                        label="Tốc độ"
+                        value={speedUi}
+                        placement="up"
+                        onChange={(val) => setSpeedUi(val as any)}
+                        options={[
+                          { value: 'Nhanh', label: 'Nhanh', badge: 'Ưu tiên' },
+                          { value: 'Tiết kiệm', label: 'Tiết kiệm', badge: 'Giá rẻ' },
+                        ]}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -737,15 +1355,19 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
 
             <button
               type="button"
-              disabled={isSubmitting}
+              disabled={isSubmitting || uploadingMedia}
               onClick={() => void handleRender()}
-              className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2"
+              className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
             >
               <PvIcon name="film" previewId="preview10" size={18} />
               <span>
-                {isSubmitting ? 'Đang gửi lệnh Motion Control...' : 'Tạo video'}
+                {uploadingMedia
+                  ? 'Đang tải tệp mẫu...'
+                  : isSubmitting
+                    ? 'Đang gửi lệnh Motion Control...'
+                    : 'Tạo video'}
               </span>
-              {!isSubmitting && (
+              {!isSubmitting && !uploadingMedia && (
                 <span className="px-2.5 py-0.5 rounded-full bg-white/40 text-xs font-semibold text-[#04212A]">
                   {estimatedCost} Vcoin
                 </span>
@@ -754,7 +1376,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
           </div>
         </aside>
 
-        {/* RIGHT WORKSPACE AREA (exact ImageStudio 1:1) */}
+        {/* RIGHT WORKSPACE AREA */}
         <section className={`${mobileSubTab === 'results' ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 min-h-0 overflow-y-auto flex-col p-4 lg:p-6 gap-4 bg-[#e5ebf1]`}>
           {panelCollapsed && (
             <button
@@ -785,7 +1407,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                 const target = videoJobs.find((j) => j.id === id);
                 await deleteImageFromStorage(id, userId, target?.url);
               }
-              setVideoJobs((prev) => prev.filter((j) => !selectedIds.includes(j.id)));
+              setAllJobs((prev) => prev.filter((j) => !selectedIds.includes(j.id)));
               setSelectedIds([]);
               setSelectMode(false);
               notify(`Đã xóa ${selectedIds.length} video đã chọn.`, 'info');
@@ -797,11 +1419,10 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
 
             return (
               <>
-                {/* Single-Row Top Toolbar (exact ImageStudio & VideoStudio 1:1) */}
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
                   {workspaceTab === 'templates' && (
                     <div className="lg:hidden w-full flex items-center justify-between gap-2 pb-1">
-                      <span className="text-sm font-extrabold text-[var(--pv-text)]">Chọn video mẫu</span>
+                      <span className="text-sm font-extrabold text-[var(--pv-text)]">Chọn mẫu Motion Control</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -925,18 +1546,19 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                               {tpl.resolution}
                             </span>
                           </div>
-                          <p className="text-xs text-[#4e687b] leading-relaxed">{tpl.prompt}</p>
+                          <p className="text-xs text-[#4e687b] leading-relaxed">{tpl.summary}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => {
-                            setPrompt(tpl.prompt);
-                            setResolution(tpl.resolution);
+                            handleApplyStandardPrompt(tpl.sceneHint);
+                            if (activeResolutions.includes(tpl.resolution)) {
+                              setResolution(tpl.resolution);
+                            }
                             setWorkspaceTab('results');
                             setMobileSubTab('config');
-                            notify(`Đã áp dụng mẫu "${tpl.title}"`, 'success');
                           }}
-                          className="w-full py-2 rounded-xl bg-[#d6f0f3] hover:bg-[#bae6fd] text-[#076f77] text-xs font-bold transition-colors"
+                          className="w-full py-2 rounded-xl bg-[#d6f0f3] hover:bg-[#bae6fd] text-[#076f77] text-xs font-bold transition-colors cursor-pointer"
                         >
                           Dùng kịch bản này
                         </button>
@@ -946,20 +1568,17 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                 ) : workspaceTab === 'uploads' ? (
                   <Preview10UploadedAssetsGrid
                     gridCols={gridCols}
-                    onUploadClick={() => motionVideoInputRef.current?.click()}
-                    items={[
-                      ...(motionVideo
-                        ? [{ id: 'mv-current', url: motionVideo, label: `Video mẫu (${motionDurationSec}s)`, kind: 'video' as const, timestamp: Date.now() }]
-                        : []),
-                      ...(keyframe
-                        ? [{ id: 'kf-current', url: keyframe, label: 'Ảnh nhân vật', kind: 'image' as const, timestamp: Date.now() }]
-                        : []),
-                    ]}
-                    onUse={(item) => {
-                      if (item.kind === 'video') setMotionVideo(item.url);
-                      else setKeyframe(item.url);
+                    onUploadClick={() => setPickerOpen(true)}
+                    items={referenceItems.map((item, idx) => ({
+                      id: item.id,
+                      url: item.url,
+                      label: `${referenceLabels[idx]}${item.durationSec ? ` (${item.durationSec}s)` : ''}`,
+                      kind: item.kind === 'video' ? ('video' as const) : ('image' as const),
+                      timestamp: Date.now(),
+                    }))}
+                    onUse={() => {
                       setMobileSubTab('config');
-                      notify('Đã chọn tệp vào bảng cấu hình!', 'success');
+                      notify('Tệp đang sẵn sàng trong bảng cấu hình!', 'success');
                     }}
                   />
                 ) : visibleJobs.length > 0 ? (
@@ -1031,11 +1650,12 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                                   {selectMode && (
                                     <button
                                       type="button"
-                                      onClick={() =>
+                                      onClick={(e) => {
+                                        e.stopPropagation();
                                         setSelectedIds((prev) =>
                                           prev.includes(job.id) ? prev.filter((x) => x !== job.id) : [...prev, job.id]
-                                        )
-                                      }
+                                        );
+                                      }}
                                       className={`absolute top-2.5 left-2.5 w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold ${
                                         isSelected
                                           ? 'bg-[#076f77] border-[#076f77] text-white'
@@ -1064,6 +1684,7 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                                         download={`motion-${job.id}.mp4`}
                                         target="_blank"
                                         rel="noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
                                         title="Tải xuống"
                                         className="w-7 h-7 rounded-lg border border-[#cfd9e2] bg-[#f3f6f9] hover:bg-[#d6f0f3] text-[#4e687b] hover:text-[#076f77] flex items-center justify-center"
                                       >
@@ -1072,9 +1693,10 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                                     )}
                                     <button
                                       type="button"
-                                      onClick={() => {
+                                      onClick={(e) => {
+                                        e.stopPropagation();
                                         void deleteImageFromStorage(job.id, userId, job.url).then(() => {
-                                          setVideoJobs((prev) => prev.filter((x) => x.id !== job.id));
+                                          setAllJobs((prev) => prev.filter((x) => x.id !== job.id));
                                           notify(isFailed ? 'Đã xóa job lỗi.' : 'Đã xóa video.', 'info');
                                         });
                                       }}
@@ -1099,12 +1721,12 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
                     </div>
                     <h3 className="pv-display text-base font-semibold text-[#263043] mb-2">Chưa có video nào</h3>
                     <p className="text-sm text-[#4e687b]">
-                      Tải lên 1 video chuyển động mẫu (3–30s) và 1 ảnh nhân vật ở bên trái rồi bấm Tạo video.
+                      Tải lên ảnh nhân vật và video chuyển động mẫu ở bên trái — hệ thống sẽ tự gắn tag @image1, @video1 vào prompt Motion Control chuẩn.
                     </p>
                     <div className="w-[384px] max-w-full px-3.5 py-3 mt-6 rounded-xl border border-dashed border-[#b8c6d2] bg-[#d6f0f3]/40 text-left space-y-1.5">
                       <div className="text-[13.5px] font-bold text-[#263043]">Mới dùng? Xem 1 phút</div>
                       <p className="text-[12.5px] leading-5 text-[#4e687b]">
-                        Dán một video trend TikTok, thêm một ảnh nhân vật để AI chuyển vũ đạo khớp từng nhịp.
+                        Chọn <b>MiniMax H3 Max</b> (chế độ nhiều ảnh) để khóa nhận diện 3D Game &amp; giữ âm thanh gốc, hoặc chọn <b>TST Motion Control</b> dự phòng.
                       </p>
                       <div className="flex items-center gap-4 pt-1 text-xs">
                         <button
@@ -1135,8 +1757,58 @@ export const Preview10MotionStudio: React.FC<Preview10MotionStudioProps> = ({
         }}
         onDelete={async (job) => {
           await deleteImageFromStorage(job.id, userId, job.url).catch(() => {});
-          setVideoJobs((prev) => prev.filter((x) => x.id !== job.id));
+          setAllJobs((prev) => prev.filter((x) => x.id !== job.id));
           notify('Đã xóa video.', 'info');
+        }}
+      />
+
+      <Preview10AssetPickerModal
+        isOpen={pickerOpen}
+        title="Chọn ảnh nhân vật (tối đa 9 ảnh)"
+        maxSelect={MINIMAX_H3_MAX_SPEC.maxReferenceImages}
+        outputItems={sessionOutputAssets}
+        historyItems={sessionHistoryAssets}
+        initialSelected={refImages.map((r) => r.url)}
+        onClose={() => setPickerOpen(false)}
+        onConfirm={async (selectedUrls, newlyUploaded) => {
+          setPickerOpen(false);
+          setUploadingMedia(true);
+          try {
+            const uploadedUrlMap = new Map<string, string>();
+            if (newlyUploaded.length > 0) {
+              const syncedItems = await Promise.all(
+                newlyUploaded.map(async (item) => {
+                  const r2Url = await ensureR2Url(item.url, 'inputs/motion-control');
+                  uploadedUrlMap.set(item.url, r2Url);
+                  return { ...item, url: r2Url };
+                }),
+              );
+              setUploadedHistoryAssets((prev) => {
+                const existingUrls = new Set(syncedItems.map((s) => s.url));
+                return [...syncedItems, ...prev.filter((p) => !existingUrls.has(p.url))].slice(0, 40);
+              });
+            }
+
+            if (selectedUrls.length === 0) return;
+
+            const nonImages = referenceItems.filter((r) => r.kind !== 'image');
+            const remainingSlots = Math.max(0, MINIMAX_H3_MAX_SPEC.maxReferenceFiles - nonImages.length);
+            const targetUrls = selectedUrls.slice(0, Math.min(MINIMAX_H3_MAX_SPEC.maxReferenceImages, remainingSlots));
+            const uploadedImages = await Promise.all(
+              targetUrls.map(async (u, idx) => ({
+                id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+                kind: 'image' as const,
+                url: uploadedUrlMap.get(u) || (await ensureR2Url(u, 'inputs/motion-control')),
+                name: `Image ${idx + 1}`,
+              })),
+            );
+            setReferenceItems([...uploadedImages, ...nonImages]);
+            notify(`Đã chọn ${uploadedImages.length} ảnh nhân vật.`, 'success');
+          } catch (err: any) {
+            notify(`Lỗi tải ảnh lên: ${err?.message || err}`, 'error');
+          } finally {
+            setUploadingMedia(false);
+          }
         }}
       />
     </div>

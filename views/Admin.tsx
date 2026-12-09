@@ -127,6 +127,8 @@ import {
     getGommoPriceComparison,
     GPTI2_SERVER_ID,
     GPTI2_SERVER_LABEL,
+    MAXH3_SERVER_ID,
+    MAXH3_SERVER_LABEL,
     type GommoProviderCatalog,
 } from '../services/providerCatalog';
 import { getGommoServerGroups } from '../shared/gommoServerRouting';
@@ -4927,6 +4929,8 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                                    const gommoModel = gommoCatalog?.models.find((entry) => entry.auditionModelId.trim().toLowerCase() === model.id);
                                                    const serverOptions = effectiveProvider === 'gpti2'
                                                        ? [{ id: GPTI2_SERVER_ID, label: GPTI2_SERVER_LABEL, subtitle: 'Server mặc định của API GPTi2', modeTypes: [] as string[] }]
+                                                        : effectiveProvider === 'maxh3'
+                                                        ? [{ id: MAXH3_SERVER_ID, label: MAXH3_SERVER_LABEL, subtitle: 'Server mặc định của API MaxH3', modeTypes: [] as string[] }]
                                                        : effectiveProvider === 'tst'
                                                        ? (tstGroup?.servers || []).map((serverId) => ({
                                                            id: serverId,
@@ -5204,7 +5208,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                                   </td>
                                                   <td className="px-4 py-3 text-white">
                                                       <div className="flex items-center gap-2">
-                                                          <span>{row.provider === 'gpti2' ? GPTI2_SERVER_LABEL : row.server === 'gommo' ? row.providerServerLabel || 'AI Gateway' : tstServerToUi(row.server) || '-'}</span>
+                                                          <span>{row.provider === 'gpti2' ? GPTI2_SERVER_LABEL : row.server === 'maxh3' ? MAXH3_SERVER_LABEL : row.server === 'gommo' ? row.providerServerLabel || 'AI Gateway' : tstServerToUi(row.server) || '-'}</span>
                                                           {row.provider !== 'gpti2' && !isProviderServerEnabledForModel(
                                                               serverAvailabilityConfig,
                                                               row.server === 'gommo' ? 'gommo' : 'tst',

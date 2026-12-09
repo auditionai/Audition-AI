@@ -117,11 +117,24 @@ const getGenerationProvider = async (
   featureKey?: GenerationProviderRouteKey | null,
 ): Promise<{ provider: GenerationProvider; smartFallbackEnabled: boolean; allowedModels: string[] | null; priority: GenerationProvider[] }> => {
   if (featureKey === 'video_maxh3' || isMaxH3VideoModel(modelId)) {
+    let allowedModels: string[] | null = null;
+    if (featureKey) {
+      try {
+        const { data } = await admin
+          .from('system_settings')
+          .select('value')
+          .eq('key', 'generation_provider_mode')
+          .maybeSingle();
+        allowedModels = getAllowedModelsForFeature(data?.value, featureKey);
+      } catch {
+        allowedModels = null;
+      }
+    }
     return {
       provider: 'maxh3',
       smartFallbackEnabled: false,
-      allowedModels: null,
-      priority: ['maxh3'],
+      allowedModels,
+      priority: featureKey === 'motion_control' ? ['maxh3', 'tst'] : ['maxh3'],
     };
   }
   const fallback = String(process.env.GENERATION_PROVIDER_DEFAULT || 'tst').trim().toLowerCase() === 'gommo'

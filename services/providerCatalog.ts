@@ -83,6 +83,8 @@ export type GommoProviderCatalog = {
 
 export const GPTI2_SERVER_ID = 'gpti2';
 export const GPTI2_SERVER_LABEL = 'AUDITION AI';
+export const MAXH3_SERVER_ID = 'maxh3';
+export const MAXH3_SERVER_LABEL = 'AUDITION AI';
 
 export const isSelectableGommoImageResolution = (auditionModelId: string, resolution: string) => {
   const modelId = String(auditionModelId || '').trim().toLowerCase();

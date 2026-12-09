@@ -36,7 +36,7 @@ export const GENERATION_PROVIDER_ROUTE_OPTIONS: Array<{
   { key: 'sharpen_upscale', label: 'Làm nét / nâng cấp', description: 'Khôi phục chi tiết, khử nhiễu và nâng cấp ảnh.' },
   { key: 'video_generation', label: 'Tạo video (TST)', description: 'Các model text/image-to-video qua API TST.' },
   { key: 'video_maxh3', label: 'Tạo video (MaxH3)', description: 'MiniMax H3 Max/Turbo, Kling V3 Pro, LTX 2.5 qua API MaxH3.' },
-  { key: 'motion_control', label: 'Motion Control', description: 'Điều khiển chuyển động bằng video mẫu.' },
+  { key: 'motion_control', label: 'Motion Control', description: 'Điều khiển chuyển động bằng video mẫu (MiniMax H3 Max & TST).' },
 ];
 
 export const DEFAULT_PROVIDER_BY_FEATURE: Partial<Record<GenerationProviderRouteKey, 'gpti2' | 'tst' | 'maxh3'>> = {
@@ -54,7 +54,7 @@ export const DEFAULT_PROVIDER_BY_FEATURE: Partial<Record<GenerationProviderRoute
   sharpen_upscale: 'gpti2',
   video_generation: 'tst',
   video_maxh3: 'maxh3',
-  motion_control: 'tst',
+  motion_control: 'maxh3',
 };
 
 export const DEFAULT_ALLOWED_MODELS_BY_FEATURE: Partial<Record<GenerationProviderRouteKey, string[]>> = {
@@ -142,7 +142,7 @@ export const inferGenerationProviderRouteKey = (input: {
     return toolId as GenerationProviderRouteKey;
   }
   if (queueKind === 'image_edit_direct' || recipeType === 'image_edit_recipe_v1') return null;
-  if (queueKind === 'motion_generate' || recipeType === 'motion_generate_recipe_v1') return 'motion_control';
+  if (toolId === 'motion_control_gen' || queueKind === 'motion_generate' || recipeType === 'motion_generate_recipe_v1') return 'motion_control';
   if (queueKind === 'video_generate' || recipeType === 'video_generate_recipe_v1') {
     const providerHint = normalize(recipe.provider || payload.provider || payload.__targetProvider);
     const modelHint = normalize(recipe.model || payload.model || payload.modelId);

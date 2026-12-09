@@ -689,84 +689,109 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           </div>
         </section>
 
-        {/* ==================== 3. DIVIDER "HOẶC" + AI APPS SHOWCASE (Before/After Portrait Marquee) ==================== */}
-        <section id="apps" className="w-full py-20 sm:py-28 space-y-14 overflow-hidden">
-          <div className="text-center px-4">
-            <div className={`pv-display italic font-extrabold text-[64px] sm:text-[104px] lg:text-[140px] leading-none tracking-[-0.04em] select-none pr-4 ${heroBrandGradient}`}>
+        {/* ==================== 3. DIVIDER "HOẶC" + AI APPS SHOWCASE (Exact Tramsangtao Layout) ==================== */}
+        <section id="apps" className="relative w-full py-20 sm:py-28 space-y-20 sm:space-y-24 overflow-hidden">
+          {isDark && (
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(28% 24% at 50% 10%, rgba(34,211,238,0.14) 0%, transparent 70%), radial-gradient(30% 34% at 10% 42%, rgba(14,165,173,0.14) 0%, transparent 70%)',
+              }}
+            />
+          )}
+
+          {/* Giant Italic White-to-Cyan "HOẶC" Divider */}
+          <div className="relative z-10 text-center px-4 pt-2">
+            <span
+              className={`pv-display italic font-extrabold text-[72px] sm:text-[112px] lg:text-[148px] leading-none tracking-[-0.04em] select-none inline-block pr-4 pb-2 ${heroBrandGradient}`}
+            >
               HOẶC
-            </div>
+            </span>
           </div>
 
-          <div className="max-w-5xl mx-auto px-4 relative text-center space-y-6">
-            {/* 6 Floating Tilted Glass Pill Chips */}
-            <div className="hidden lg:flex justify-between items-center pointer-events-none pb-2">
-              <div className="flex gap-3">
-                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] -rotate-6">
-                  Tạo Ảnh Đơn 3D
-                </span>
-                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] rotate-3 translate-y-4">
-                  Tạo Ảnh Đôi
-                </span>
-                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] -rotate-3">
-                  Motion Control
-                </span>
-              </div>
-              <div className="flex gap-3">
-                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] rotate-6">
-                  Tách Nền Ảnh
-                </span>
-                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] -rotate-3 translate-y-4">
-                  Làm Nét 4K
-                </span>
-                <span className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-md px-3.5 py-1.5 text-xs font-medium text-[var(--pv-text)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.35)] rotate-3">
-                  Chỉnh Sửa Ảnh AI
-                </span>
-              </div>
+          {/* Center Copy Surrounded by 6 Floating Flank Pills + Sparkles */}
+          <div className="relative z-10 max-w-6xl mx-auto px-4 py-6 sm:py-10">
+            {/* Left Flank Floating Pills + Sparkles */}
+            <div className="hidden lg:block pointer-events-none">
+              <span className="absolute left-[11%] top-[6%] -rotate-6 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/55 backdrop-blur-md px-3.5 py-1.5 text-[11.5px] font-medium text-[var(--pv-muted)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+                Tách Nền Ảnh
+              </span>
+              <span className="absolute left-[22%] top-[9%] text-[#22d3ee]/80 text-sm">✦</span>
+
+              <span className="absolute left-[6%] top-[48%] rotate-3 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/55 backdrop-blur-md px-3.5 py-1.5 text-[11.5px] font-medium text-[var(--pv-muted)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+                Tạo Ảnh Đơn 3D
+              </span>
+
+              <span className="absolute left-[12%] bottom-[6%] -rotate-6 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/55 backdrop-blur-md px-3.5 py-1.5 text-[11.5px] font-medium text-[var(--pv-muted)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+                Motion Control
+              </span>
+              <span className="absolute left-[24%] bottom-[19%] text-[#22d3ee]/70 text-xs">✦</span>
+
+              {/* Right Flank Floating Pills + Sparkles */}
+              <span className="absolute right-[10%] top-[14%] rotate-6 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/55 backdrop-blur-md px-3.5 py-1.5 text-[11.5px] font-medium text-[var(--pv-muted)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+                Tạo Ảnh Đôi
+              </span>
+              <span className="absolute right-[21%] top-[27%] text-violet-400/85 text-sm">✦</span>
+
+              <span className="absolute right-[6%] top-[36%] -rotate-3 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/55 backdrop-blur-md px-3.5 py-1.5 text-[11.5px] font-medium text-[var(--pv-muted)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+                Làm Nét 4K
+              </span>
+
+              <span className="absolute right-[11%] bottom-[18%] rotate-6 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/55 backdrop-blur-md px-3.5 py-1.5 text-[11.5px] font-medium text-[var(--pv-muted)] opacity-85 shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+                Chỉnh Sửa Ảnh AI
+              </span>
+              <span className="absolute right-[21%] bottom-[10%] text-[#22d3ee]/80 text-xs">✦</span>
             </div>
 
-            <h2 className="pv-display text-[32px] sm:text-[46px] xl:text-[56px] font-extrabold leading-[1.06] tracking-[-0.02em] text-[var(--pv-text)]">
-              Đậm chất Audition
-              <br />
-              <span className={`italic pr-2 ${heroBrandGradient}`}>chọn chế độ — tạo ngay</span>
-            </h2>
-            <p className="text-sm sm:text-base text-[var(--pv-muted)] max-w-xl mx-auto leading-relaxed">
-              Đầy đủ công cụ tạo ảnh 3D đơn/đôi/nhóm, làm nét 4K, tách nền và tạo video chuyển động — chỉ cần tải ảnh nhân vật lên và nhận kết quả.
-            </p>
+            <div className="max-w-3xl mx-auto text-center space-y-6">
+              <h2 className="pv-display text-[34px] sm:text-[48px] xl:text-[58px] font-extrabold leading-[1.06] tracking-[-0.03em] text-[var(--pv-text)]">
+                Đậm chất Audition
+                <br />
+                <span className={`italic inline-block pr-2 pb-1 ${heroBrandGradient}`}>
+                  chọn chế độ - tạo ngay
+                </span>
+              </h2>
+              <p className="text-sm sm:text-[15px] text-[var(--pv-muted)] max-w-xl mx-auto leading-relaxed">
+                Đầy đủ công cụ tạo ảnh 3D đơn/đôi/nhóm, làm nét 4K, tách nền và tạo video chuyển động — chỉ cần tải ảnh nhân vật lên và nhận kết quả.
+              </p>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-3xl mx-auto pt-3">
-              {[
-                { num: '8', suffix: '+', label: 'CHẾ ĐỘ ẢNH 3D' },
-                { num: '1.400', suffix: '+', label: 'VIDEO MẪU' },
-                { num: '10', suffix: '+', label: 'MODEL ẢNH & VIDEO' },
-                { num: '100', suffix: '%', label: 'HOÀN VC KHI LỖI' },
-              ].map((stat) => (
-                <div key={stat.label}>
-                  <div className="pv-display text-[30px] sm:text-[36px] font-extrabold text-[var(--pv-text)] leading-none">
-                    {stat.num}
-                    <span className="text-[#22d3ee]">{stat.suffix}</span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-2xl mx-auto pt-3">
+                {[
+                  { num: '8', suffix: '+', label: 'CHẾ ĐỘ ẢNH 3D' },
+                  { num: '1.400', suffix: '+', label: 'VIDEO MẪU' },
+                  { num: '10', suffix: '+', label: 'MODEL ẢNH & VIDEO' },
+                  { num: '100', suffix: '%', label: 'HOÀN VC KHI LỖI' },
+                ].map((stat) => (
+                  <div key={stat.label}>
+                    <div className="pv-display text-[28px] sm:text-[34px] font-extrabold text-[var(--pv-text)] leading-none">
+                      {stat.num}
+                      <span className="text-[#22d3ee]">{stat.suffix}</span>
+                    </div>
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--pv-muted)] mt-2">
+                      {stat.label}
+                    </div>
                   </div>
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--pv-muted)] mt-2">
-                    {stat.label}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
 
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={goStudio}
-                className="rounded-full bg-[#22d3ee] hover:bg-[#38e0f7] px-6 py-3 text-sm font-bold text-[#041d24] transition-all hover:shadow-[0_0_32px_rgba(34,211,238,0.4)] active:scale-[0.97] cursor-pointer"
-              >
-                Khám phá Studio →
-              </button>
-              <button
-                type="button"
-                onClick={goStudio}
-                className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/50 hover:bg-[var(--pv-surface)]/80 px-6 py-3 text-sm font-semibold text-[var(--pv-text)] backdrop-blur-sm transition-all cursor-pointer"
-              >
-                Xem Kho Video Mẫu
-              </button>
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={goStudio}
+                  className="rounded-full bg-[#22d3ee] hover:bg-[#38e0f7] px-6 py-3 text-sm font-bold text-[#041d24] transition-all hover:shadow-[0_0_32px_rgba(34,211,238,0.4)] active:scale-[0.97] cursor-pointer"
+                >
+                  Khám phá Studio →
+                </button>
+                <button
+                  type="button"
+                  onClick={goStudio}
+                  className="rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/50 hover:bg-[var(--pv-surface)]/80 px-6 py-3 text-sm font-semibold text-[var(--pv-text)] backdrop-blur-sm transition-all inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span className="text-[#22d3ee]">✦</span>
+                  <span>Xem Kho Video Mẫu</span>
+                </button>
+              </div>
             </div>
           </div>
 

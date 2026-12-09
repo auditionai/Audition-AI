@@ -526,13 +526,49 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
           </div>
         </section>
 
-        {/* ==================== 1B. MOBILE-FIRST HERO (390x844) ==================== */}
-        <section className="md:hidden px-4 pt-4 pb-8 space-y-4 tst-bg-grid">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--pv-accent-deep)]">
-            Từ ảnh tới cinematic video
+        {/* ==================== 1B. MOBILE-FIRST HERO (Polished Premium Editorial + 3-Step Visual Flow) ==================== */}
+        <section className="md:hidden relative overflow-hidden bg-[var(--pv-bg)] px-4 pt-5 pb-9 space-y-5">
+          {/* Smooth ambient cyan radial glow */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: isDark
+                ? 'radial-gradient(80% 34% at 50% 18%, rgba(34,211,238,0.16) 0%, transparent 72%), radial-gradient(60% 30% at 85% 68%, rgba(14,165,173,0.12) 0%, transparent 72%)'
+                : 'radial-gradient(80% 34% at 50% 18%, rgba(34,211,238,0.13) 0%, transparent 72%)',
+            }}
+          />
+          {!isDark && (
+            <div
+              className="pointer-events-none absolute inset-0 opacity-60"
+              style={{
+                backgroundImage: 'radial-gradient(rgba(38,48,67,0.15) 1px, transparent 1.3px)',
+                backgroundSize: '20px 20px',
+              }}
+            />
+          )}
+
+          {/* Top Badge + Headline */}
+          <div className="relative z-10 text-center space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#22d3ee]/35 bg-[var(--pv-surface)]/70 px-3.5 py-1 text-[11px] font-semibold text-[var(--pv-muted)] backdrop-blur-md">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee] animate-pulse" />
+              <span>Từ ảnh tới Cinematic Video · 36+ Model AI</span>
+            </div>
+
+            <h1 className="pv-display text-[29px] font-extrabold leading-[1.1] tracking-[-0.025em] text-[var(--pv-text)]">
+              Tạo ảnh 3D &amp; video
+              <br />
+              <span className={`italic inline-block pr-1.5 ${heroBrandGradient}`}>
+                chỉ cần Audition AI
+              </span>
+            </h1>
+
+            <p className="text-xs leading-relaxed text-[var(--pv-muted)] max-w-xs mx-auto">
+              Giữ trọn gương mặt, trang phục nhân vật Audition — tạo ảnh 4K &amp; video Motion Control chỉ trong vài giây.
+            </p>
           </div>
 
-          <div className="rounded-2xl overflow-hidden border border-[var(--pv-border)] bg-[var(--pv-surface)] shadow-md">
+          {/* Showcase Cinema Video Frame with Cyan Halo */}
+          <div className="relative z-10 rounded-2xl overflow-hidden border border-[#22d3ee]/35 bg-[#0b111b] shadow-[0_24px_60px_-16px_rgba(34,211,238,0.28),0_0_0_1px_rgba(34,211,238,0.16)]">
             <video
               src={media.mobileBrandFilmVideo}
               poster={media.mobileBrandFilmPoster}
@@ -542,39 +578,64 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
               playsInline
               className="w-full aspect-video object-cover"
             />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+            <span
+              className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide backdrop-blur-md border border-white/15 inline-flex items-center gap-1.5"
+              style={{ backgroundColor: 'rgba(10, 16, 28, 0.72)', color: '#ffffff' }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee] animate-pulse" />
+              <span>Cinematic AI · 4K</span>
+            </span>
           </div>
 
-          <h1 className="pv-display text-[26px] font-extrabold leading-[1.12] text-[var(--pv-text)]">
-            Tạo ảnh 3D &amp; video Audition chỉ trong vài giây
-          </h1>
-
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
+          {/* Mode Segmented Control */}
+          <div className="relative z-10 grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[var(--pv-surface)]/80 border border-[var(--pv-border-strong)] backdrop-blur-md">
             <button
               type="button"
               onClick={() => setMobileIndustry('fashion')}
-              className={`py-2 rounded-full text-xs font-bold ${mobileIndustry === 'fashion' ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'}`}
+              className={`py-2.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                mobileIndustry === 'fashion'
+                  ? 'bg-[#22d3ee] text-[#041d24] shadow-[0_6px_20px_-6px_rgba(34,211,238,0.55)]'
+                  : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
+              }`}
             >
-              Ảnh 3D Audition
+              ✦ Ảnh 3D Audition
             </button>
             <button
               type="button"
               onClick={() => setMobileIndustry('beauty')}
-              className={`py-2 rounded-full text-xs font-bold ${mobileIndustry === 'beauty' ? 'bg-[var(--pv-accent-soft)] text-[var(--pv-accent-deep)]' : 'text-[var(--pv-muted)]'}`}
+              className={`py-2.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                mobileIndustry === 'beauty'
+                  ? 'bg-[#22d3ee] text-[#041d24] shadow-[0_6px_20px_-6px_rgba(34,211,238,0.55)]'
+                  : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
+              }`}
             >
-              Video &amp; Motion
+              ▶ Video &amp; Motion
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            <div className="tst-card rounded-xl p-1.5 space-y-1 text-center">
+          {/* 3-Step Visual Transformation Pipeline (Edge-to-edge cards + step badges + flow arrows) */}
+          <div className="relative z-10 grid grid-cols-3 gap-2.5 items-stretch">
+            {/* Step 1: Ảnh gốc */}
+            <div className="relative rounded-2xl overflow-hidden border border-[var(--pv-border-strong)] bg-[#0b111b] aspect-[3/4] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.65)]">
               <img
                 src={mobileIndustry === 'fashion' ? media.mobileFashionProduct : media.mobileBeautyProduct}
                 alt="Ảnh gốc"
-                className="w-full aspect-[3/4] object-cover rounded-lg"
+                className="w-full h-full object-contain bg-[#0b111b]"
               />
-              <div className="text-[10px] font-bold text-[var(--pv-text)]">Ảnh gốc</div>
+              <span
+                className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center border border-white/15 backdrop-blur-md"
+                style={{ backgroundColor: 'rgba(10, 16, 28, 0.78)', color: '#ffffff' }}
+              >
+                1
+              </span>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-2 py-1.5 text-center">
+                <div className="text-[10.5px] font-bold" style={{ color: '#ffffff' }}>Ảnh gốc</div>
+              </div>
             </div>
-            <div className="tst-card rounded-xl p-1.5 space-y-1 text-center">
+
+            {/* Step 2: Ảnh 3D / Video mẫu */}
+            <div className="relative rounded-2xl overflow-hidden border border-[var(--pv-border-strong)] bg-[#0b111b] aspect-[3/4] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.65)]">
               {mobileIndustry === 'beauty' && !/\.(webp|png|jpe?g|gif)(\?|$)/i.test(media.mobileBeautyTryon) ? (
                 <video
                   src={media.mobileBeautyTryon}
@@ -582,20 +643,30 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                   loop
                   muted
                   playsInline
-                  className="w-full aspect-[3/4] object-cover rounded-lg"
+                  className="w-full h-full object-cover"
                 />
               ) : (
                 <img
                   src={mobileIndustry === 'fashion' ? media.mobileFashionTryon : media.mobileBeautyTryon}
                   alt={mobileIndustry === 'fashion' ? 'Ảnh 3D' : 'Video mẫu'}
-                  className="w-full aspect-[3/4] object-cover rounded-lg"
+                  className="w-full h-full object-cover object-top"
                 />
               )}
-              <div className="text-[10px] font-bold text-[var(--pv-text)]">
-                {mobileIndustry === 'fashion' ? 'Ảnh 3D' : 'Video mẫu'}
+              <span
+                className="absolute top-1.5 left-1.5 w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center border border-white/15 backdrop-blur-md"
+                style={{ backgroundColor: 'rgba(10, 16, 28, 0.78)', color: '#ffffff' }}
+              >
+                2
+              </span>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-2 py-1.5 text-center">
+                <div className="text-[10.5px] font-bold" style={{ color: '#ffffff' }}>
+                  {mobileIndustry === 'fashion' ? 'Ảnh 3D' : 'Video mẫu'}
+                </div>
               </div>
             </div>
-            <div className="tst-card rounded-xl p-1.5 space-y-1 text-center">
+
+            {/* Step 3: Video AI Output (Highlighted Cyan Halo) */}
+            <div className="relative rounded-2xl overflow-hidden border border-[#22d3ee]/45 bg-[#0b111b] aspect-[3/4] shadow-[0_18px_40px_-12px_rgba(34,211,238,0.32)]">
               <video
                 src={mobileIndustry === 'fashion' ? media.mobileFashionVideo : media.mobileBeautyVideo}
                 poster={mobileIndustry === 'fashion' ? media.mobileFashionVideoPoster : media.mobileBeautyVideoPoster}
@@ -603,19 +674,79 @@ export const Preview10Landing: React.FC<PreviewLandingComponentProps> = ({
                 loop
                 muted
                 playsInline
-                className="w-full aspect-[3/4] object-cover rounded-lg"
+                className="w-full h-full object-cover"
               />
-              <div className="text-[10px] font-bold text-[var(--pv-text)]">Video</div>
+              <span
+                className="absolute top-1.5 left-1.5 px-1.5 h-5 rounded-full text-[9.5px] font-extrabold flex items-center justify-center"
+                style={{ backgroundColor: '#22d3ee', color: '#041d24' }}
+              >
+                AI
+              </span>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-2 py-1.5 text-center">
+                <div className="text-[10.5px] font-bold" style={{ color: '#67e8f9' }}>Video AI</div>
+              </div>
+            </div>
+
+            {/* Floating Flow Arrows between 1 -> 2 -> 3 */}
+            <span
+              className="pointer-events-none absolute left-[33.33%] top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-5 h-5 rounded-full border border-[#22d3ee]/50 flex items-center justify-center text-[10px] font-extrabold shadow-md"
+              style={{ backgroundColor: '#0c1524', color: '#22d3ee' }}
+            >
+              →
+            </span>
+            <span
+              className="pointer-events-none absolute left-[66.66%] top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-5 h-5 rounded-full border border-[#22d3ee]/50 flex items-center justify-center text-[10px] font-extrabold shadow-md"
+              style={{ backgroundColor: '#0c1524', color: '#22d3ee' }}
+            >
+              →
+            </span>
+          </div>
+
+          {/* Primary CTA + Trust Strip */}
+          <div className="relative z-10 space-y-3 pt-1">
+            <button
+              type="button"
+              onClick={goStudio}
+              className="w-full rounded-full bg-[#22d3ee] hover:bg-[#38e0f7] py-3.5 text-[15px] font-extrabold text-[#041d24] shadow-[0_12px_36px_-8px_rgba(34,211,238,0.5)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Tạo ảnh đầu tiên ngay</span>
+              <span>→</span>
+            </button>
+
+            <div className="flex items-center justify-between text-[11px] text-[var(--pv-muted)] px-1">
+              <span className="inline-flex items-center gap-1">
+                <span className="text-[#22d3ee] font-bold">✓</span>
+                <span>QR SePay 24/7 · Hoàn 100% VC nếu lỗi</span>
+              </span>
+              <a href="#pricing" className="font-bold text-[#22d3ee] hover:underline shrink-0">
+                Bảng giá →
+              </a>
             </div>
           </div>
 
-          <button type="button" onClick={goStudio} className="tst-btn-teal w-full py-3.5 text-sm shadow-md">
-            Tạo ảnh đầu tiên →
-          </button>
-
-          <div className="flex items-center justify-between text-[11px] text-[var(--pv-muted)] px-1">
-            <span>✓ Trả bằng QR · Lỗi được hoàn Vcoin</span>
-            <a href="#pricing" className="font-bold text-[var(--pv-accent-deep)]">Xem bảng giá</a>
+          {/* Compact Partner Model Marquee on Mobile */}
+          <div className="relative z-10 pt-2 overflow-hidden">
+            <div className="relative">
+              <div
+                className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10"
+                style={{ background: 'linear-gradient(to right, var(--pv-bg), transparent)' }}
+              />
+              <div
+                className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10"
+                style={{ background: 'linear-gradient(to left, var(--pv-bg), transparent)' }}
+              />
+              <div className="tst-marquee-track flex w-max items-center gap-6 whitespace-nowrap px-2">
+                {[...PARTNER_LOGOS, ...PARTNER_LOGOS].map((logo, idx) => (
+                  <div
+                    key={`m-${logo.name}-${idx}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--pv-muted)] opacity-80"
+                  >
+                    <BrandMark brand={logo.name} size={15} />
+                    <span>{logo.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 

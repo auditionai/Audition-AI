@@ -780,7 +780,7 @@ export const ImageStudioDesktop: React.FC<{ ctx: ImageStudioController }> = ({ c
                               ? { label: isGptImageTier ? 'HD Sắc nét' : 'Cân bằng' }
                               : upper === '4K'
                                 ? { label: isGptImageTier ? 'Siêu nét' : 'Nét nhất' }
-                                : { label: upper };
+                                : { label: upper === '8K' ? 'Cực nét' : upper };
                         const active = resolution === res;
                         return (
                           <button
@@ -793,9 +793,33 @@ export const ImageStudioDesktop: React.FC<{ ctx: ImageStudioController }> = ({ c
                                 : 'bg-[#fcfdfe] border-[#cfd9e2] text-[#4e687b] hover:border-[#94a3b8] hover:text-[#263043]'
                             }`}
                           >
-                            <span className="text-xs font-bold leading-tight">{upper}</span>
-                            <span className={`text-[10.5px] font-medium ${active ? 'text-[#076f77]/90' : 'text-[#64748b]'}`}>
-                              {preset.label}
+                            <span className="flex items-center gap-1.5 text-xs font-bold leading-tight">
+                              {upper === '1K' ? (
+                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <circle cx="8" cy="8" r="6" />
+                                  <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
+                                  <path d="M7 6h1v4" />
+                                  <path d="m16.71 13.88.7.71-2.82 2.82" />
+                                </svg>
+                              ) : upper === '2K' ? (
+                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                                  <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                                  <path d="M7 21h10" />
+                                  <path d="M12 3v18" />
+                                  <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
+                                </svg>
+                              ) : (
+                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M6 3h12l4 6-10 13L2 9Z" />
+                                  <path d="M11 3 8 9l4 13 4-13-3-6" />
+                                  <path d="M2 9h20" />
+                                </svg>
+                              )}
+                              <span>{preset.label}</span>
+                            </span>
+                            <span className={`text-[11px] font-semibold pv-mono pl-5 ${active ? 'text-[#076f77]' : 'text-[#64748b]'}`}>
+                              {upper}
                             </span>
                           </button>
                         );
@@ -806,7 +830,7 @@ export const ImageStudioDesktop: React.FC<{ ctx: ImageStudioController }> = ({ c
                   {isGptImageTier && (
                     <div className="space-y-1.5">
                       <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#4e687b]">
-                        Chất lượng (Quality)
+                        Chất lượng
                       </span>
                       <div className="grid grid-cols-3 gap-2">
                         {(
@@ -828,8 +852,32 @@ export const ImageStudioDesktop: React.FC<{ ctx: ImageStudioController }> = ({ c
                                   : 'bg-[#fcfdfe] border-[#cfd9e2] text-[#4e687b] hover:border-[#94a3b8] hover:text-[#263043]'
                               }`}
                             >
-                              <span className="text-xs font-bold leading-tight">{q.label}</span>
-                              <span className={`text-[10.5px] font-semibold pv-mono ${active ? 'text-[#076f77]/90' : 'text-[#64748b]'}`}>
+                              <span className="flex items-center gap-1.5 text-xs font-bold leading-tight">
+                                {q.id === 'low' ? (
+                                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="8" cy="8" r="6" />
+                                    <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
+                                    <path d="M7 6h1v4" />
+                                    <path d="m16.71 13.88.7.71-2.82 2.82" />
+                                  </svg>
+                                ) : q.id === 'medium' ? (
+                                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                                    <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
+                                    <path d="M7 21h10" />
+                                    <path d="M12 3v18" />
+                                    <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
+                                  </svg>
+                                ) : (
+                                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M6 3h12l4 6-10 13L2 9Z" />
+                                    <path d="M11 3 8 9l4 13 4-13-3-6" />
+                                    <path d="M2 9h20" />
+                                  </svg>
+                                )}
+                                <span>{q.label}</span>
+                              </span>
+                              <span className={`text-[11px] font-semibold pv-mono pl-5 ${active ? 'text-[#076f77]' : 'text-[#64748b]'}`}>
                                 {q.sub}
                               </span>
                             </button>

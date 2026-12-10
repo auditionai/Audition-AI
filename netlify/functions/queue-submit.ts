@@ -522,15 +522,17 @@ const resolveServerCostVcoin = async (
       'maxh3-default',
       'default',
     ].filter(Boolean)));
+    const maxh3PricingModels = modelId === 'minimax-h3-motion' ? ['minimax-h3-motion', 'minimax-h3-max'] : [modelId];
     const { data, error } = await admin
       .from('model_pricing')
       .select('model_id, option_id, audition_price_vcoin, tst_price_credits')
-      .eq('model_id', modelId)
+      .in('model_id', maxh3PricingModels)
       .in('option_id', optionCandidates);
     if (error) throw error;
     const rows = Array.isArray(data) ? data : [];
     const selected = optionCandidates
-      .map((opt) => rows.find((row) => normalizePricingPart(row.option_id) === opt))
+      .map((opt) => rows.find((row) => row.model_id === modelId && normalizePricingPart(row.option_id) === opt)
+        || rows.find((row) => normalizePricingPart(row.option_id) === opt))
       .find((row) => Number(row?.audition_price_vcoin) > 0);
     const baseVcoin = selected ? Math.ceil(Number(selected.audition_price_vcoin)) : spec.defaultVcoinPerVideo;
     if (!Number.isFinite(baseVcoin) || baseVcoin <= 0) {

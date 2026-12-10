@@ -58,7 +58,7 @@ import {
   Preview10UploadedAssetsGrid,
   groupItemsByDate,
 } from '../../components/StudioWidgets';
-import { MINIMAX_H3_MAX_SPEC, ASPECT_RATIO_META, PROMPT_EXPANSION_LABELS, MOTION_TEMPLATES, MAX_MOTION_IMAGES, MAX_MOTION_VIDEOS, MAX_MOTION_FILES, MAX_MOTION_VIDEO_SECONDS, type MotionStudioController } from './useMotionStudioController';
+import { MINIMAX_H3_MAX_SPEC, MOTION_QUICK_PROMPTS, ASPECT_RATIO_META, PROMPT_EXPANSION_LABELS, MOTION_TEMPLATES, MAX_MOTION_IMAGES, MAX_MOTION_VIDEOS, MAX_MOTION_FILES, MAX_MOTION_VIDEO_SECONDS, type MotionStudioController } from './useMotionStudioController';
 
 export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({ ctx }) => {
   const {
@@ -263,7 +263,7 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                 <div className="space-y-2">
                   <button
                     type="button"
-                    disabled={uploadingMedia || refImages.length >= MAX_MOTION_IMAGES}
+                    disabled={uploadingMedia}
                     onClick={() => setPickerOpen(true)}
                     className="w-full min-h-[66px] px-4 py-2 rounded-2xl bg-[#fcfdfe] border border-dashed border-[#b8c6d2] hover:border-[#22d3ee] flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50"
                   >
@@ -272,11 +272,11 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                         {(() => {
                           const uploadingImg = refImages.find((r) => r.uploading);
                           if (uploadingImg) return `Đang tải ảnh lên... ${uploadingImg.uploadProgress ?? 0}%`;
-                          return '+ Chọn / Tải ảnh nhân vật';
+                          return refImages.length > 0 ? '✓ Đã chọn 1 ảnh nhân vật · Bấm để đổi' : '+ Chọn / Tải 1 ảnh nhân vật';
                         })()}
                       </div>
                       <div className="text-[11px] text-[#8a98a9]">
-                        Tối đa {MAX_MOTION_IMAGES} ảnh từ máy hoặc kho lịch sử (tự gắn Image 1, Image 2...)
+                        Đúng 1 ảnh nhân vật từ máy hoặc kho lịch sử
                       </div>
                     </div>
                     <span className="text-xl font-light text-[#4e687b]">+</span>
@@ -394,19 +394,50 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                 <PromptMentionEditor
                   value={prompt}
                   onChange={setPrompt}
-                  mentions={promptMentions}
+                  mentions={isMaxH3Selected ? [] : promptMentions}
                   maxLength={promptMaxChars}
-                  placeholder="Tải ảnh nhân vật & video mẫu ở Bước 1 — hệ thống tự gắn tag @image1, @video1 và điền mẫu Motion Control chuẩn..."
+                  placeholder={
+                    isMaxH3Selected
+                      ? 'Không bắt buộc. Chỉ ghi ngắn gọn khi muốn chọn người cần thay, đổi bối cảnh hoặc chi tiết nhỏ...'
+                      : 'Tải ảnh nhân vật & video mẫu ở Bước 1 — hệ thống tự gắn tag @image1, @video1...'
+                  }
                   extraActions={
-                    <button
-                      type="button"
-                      onClick={() => handleApplyStandardPrompt()}
-                      className="px-2.5 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
-                    >
-                      ✨ Mẫu Motion chuẩn
-                    </button>
+                    !isMaxH3Selected ? (
+                      <button
+                        type="button"
+                        onClick={() => handleApplyStandardPrompt()}
+                        className="px-2.5 py-0.5 rounded-full bg-[#0ea5ad] text-white text-[10.5px] font-bold hover:bg-[#0891b2] transition cursor-pointer"
+                      >
+                        ✨ Mẫu Motion chuẩn
+                      </button>
+                    ) : undefined
                   }
                 />
+                {isMaxH3Selected && (
+                  <div className="rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] p-2.5 space-y-2">
+                    <p className="text-[11px] text-[#4e687b] leading-relaxed">
+                      <b className="text-[#263043]">Chỉ cần 1 ảnh + 1 video rồi bấm Tạo.</b> Hệ thống tự thay nhân vật và khớp chuyển động, không cần viết gì. Chỉ ghi ngắn khi muốn đổi bối cảnh hoặc chi tiết nhỏ:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {MOTION_QUICK_PROMPTS.map((chip) => (
+                        <button
+                          key={chip}
+                          type="button"
+                          onClick={() =>
+                            setPrompt((prev) => {
+                              const trimmed = prev.trim();
+                              const next = trimmed ? `${trimmed}, ${chip.toLowerCase()}` : chip;
+                              return next.slice(0, promptMaxChars);
+                            })
+                          }
+                          className="px-2.5 py-1 rounded-full border border-[#cfd9e2] bg-[#f3f6f9] hover:border-[#0ea5ad] hover:text-[#076f77] text-[11px] font-semibold text-[#4e687b] transition cursor-pointer"
+                        >
+                          + {chip}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Step 3: Model AI + Độ phân giải + AI viết lại mô tả */}
@@ -1049,8 +1080,8 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
 
       <Preview10AssetPickerModal
         isOpen={pickerOpen}
-        title="Chọn ảnh nhân vật (tối đa 9 ảnh)"
-        maxSelect={MINIMAX_H3_MAX_SPEC.maxReferenceImages}
+        title="Chọn 1 ảnh nhân vật"
+        maxSelect={MAX_MOTION_IMAGES}
         outputItems={sessionOutputAssets}
         historyItems={sessionHistoryAssets}
         initialSelected={refImages.map((r) => r.url)}

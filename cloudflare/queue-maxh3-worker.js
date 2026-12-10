@@ -36,6 +36,20 @@ const MAXH3_SPECS = {
     hasFps: false,
     aspectRatioOnlyInTextMode: true,
   },
+  'minimax-h3-motion': {
+    promptMaxChars: 1500,
+    promptOptional: true,
+    supportsEndFrame: false,
+    supportsMiddleFrame: false,
+    supportsReferenceFiles: true,
+    maxReferenceFiles: 2,
+    maxReferenceImages: 1,
+    maxReferenceVideos: 1,
+    maxReferenceAudios: 0,
+    hasResolutions: true,
+    hasFps: false,
+    aspectRatioOnlyInTextMode: false,
+  },
   'kling-v3-pro': {
     promptMaxChars: 2500,
     supportsEndFrame: true,
@@ -254,13 +268,13 @@ const submitMaxH3 = async (env, row, report) => {
   if (!spec) throw new Error(`MAXH3_MODEL_UNSUPPORTED: ${modelId || '(empty)'}`);
 
   const rawPrompt = String(payload.prompt || recipe.prompt || row.prompt || '').trim();
-  if (!rawPrompt) throw new Error('MAXH3_ERROR: prompt is required');
+  if (!rawPrompt && !spec.promptOptional) throw new Error('MAXH3_ERROR: prompt is required');
   const prompt = rawPrompt
     .replace(/@image(\d+)\b/gi, 'Image $1')
     .replace(/@video(\d+)\b/gi, 'Video $1')
     .replace(/@audio(\d+)\b/gi, 'Audio $1');
 
-  const mode = String(payload.mode || recipe.mode || '').trim().toLowerCase();
+  const mode = String(payload.mode || recipe.mode || (modelId === 'minimax-h3-motion' ? 'reference' : '')).trim().toLowerCase();
   const rawImageUrl = String(payload.image_url || payload.img_url || recipe.keyframeImage || '').trim();
   const rawMiddleImageUrl = String(payload.middle_image_url || recipe.middleFrameImage || '').trim();
   const rawMiddleFrameTime = payload.middle_frame_time ?? recipe.middleFrameTime;
@@ -271,8 +285,8 @@ const submitMaxH3 = async (env, row, report) => {
 
   const body = {
     model: modelId,
-    prompt: prompt.slice(0, spec.promptMaxChars),
   };
+  if (prompt) body.prompt = prompt.slice(0, spec.promptMaxChars);
   if (mode) body.mode = mode;
 
   const rawDuration = payload.duration ?? recipe.duration;
@@ -291,7 +305,7 @@ const submitMaxH3 = async (env, row, report) => {
     payload.prompt_expansion_mode || payload.promptExpansionMode || recipe.promptExpansionMode || '',
   ).trim().toLowerCase();
   if (
-    (modelId === 'minimax-h3-max' || modelId === 'minimax-h3-max-turbo') &&
+    (modelId === 'minimax-h3-max' || modelId === 'minimax-h3-max-turbo' || modelId === 'minimax-h3-motion') &&
     ['disabled', 'balanced', 'quality'].includes(rawPromptExpansion)
   ) {
     body.prompt_expansion_mode = rawPromptExpansion;
@@ -299,7 +313,7 @@ const submitMaxH3 = async (env, row, report) => {
 
   const rawAspectRatio = String(payload.aspect_ratio || payload.aspectRatio || recipe.aspectRatio || '').trim();
   const allowAspectRatio =
-    modelId === 'minimax-h3-max'
+    modelId === 'minimax-h3-max' || modelId === 'minimax-h3-motion'
       ? mode === 'reference' || mode === 'text'
       : !spec.aspectRatioOnlyInTextMode || mode === 'text' || (!rawImageUrl && !rawRefImages.length);
   if (rawAspectRatio && rawAspectRatio.toLowerCase() !== 'auto' && allowAspectRatio) {
@@ -384,9 +398,9 @@ const submitMaxH3 = async (env, row, report) => {
       refImageIds: Array.isArray(body.reference_image_urls) ? body.reference_image_urls : [],
       refVideoIds: Array.isArray(body.reference_video_urls) ? body.reference_video_urls : [],
       refAudioIds: Array.isArray(body.reference_audio_urls) ? body.reference_audio_urls : [],
-      promptLength: body.prompt.length,
-      image1Mentions: (body.prompt.match(/\bImage 1\b/g) || []).length,
-      video1Mentions: (body.prompt.match(/\bVideo 1\b/g) || []).length,
+      promptLength: (body.prompt || '').length,
+      image1Mentions: ((body.prompt || '').match(/\bImage 1\b/g) || []).length,
+      video1Mentions: ((body.prompt || '').match(/\bVideo 1\b/g) || []).length,
     },
     accepted: {
       id: providerJobId,

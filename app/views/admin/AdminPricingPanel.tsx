@@ -276,7 +276,7 @@ export const PricingPanel: React.FC = () => {
           if (id && !models.has(id)) models.set(id, row.modelName || row.modelId);
         }
       } else if (route.key === 'motion_control') {
-        models.set('minimax-h3-max', 'MiniMax H3 Max (MaxH3)');
+        models.set('minimax-h3-motion', 'MiniMax H3 Motion Control (MaxH3)');
       } else if (route.key === 'video_generation') {
         const labels: Record<string, string> = {
           'veo3.1-fast': 'VEO 3.1 Fast',

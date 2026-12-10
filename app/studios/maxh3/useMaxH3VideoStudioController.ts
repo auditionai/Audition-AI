@@ -479,10 +479,11 @@ const { notify } = useNotification();
   );
 
   const visibleSpecs = useMemo(() => {
+    const generalVideoSpecs = MAXH3_VIDEO_MODEL_SPECS.filter((m) => m.id !== 'minimax-h3-motion');
     const filtered = allowedModelIds
-      ? MAXH3_VIDEO_MODEL_SPECS.filter((m) => allowedModelIds.includes(m.id))
-      : MAXH3_VIDEO_MODEL_SPECS;
-    return filtered.length > 0 ? filtered : MAXH3_VIDEO_MODEL_SPECS;
+      ? generalVideoSpecs.filter((m) => allowedModelIds.includes(m.id))
+      : generalVideoSpecs;
+    return filtered.length > 0 ? filtered : generalVideoSpecs;
   }, [allowedModelIds]);
 
   useEffect(() => {

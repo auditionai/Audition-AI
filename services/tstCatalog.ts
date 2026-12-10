@@ -397,6 +397,7 @@ export const ADMIN_MANAGED_MODEL_LABELS = [
   'Kling O1 Video',
   'MiniMax H3 Max',
   'MiniMax H3 Max Turbo',
+  'MiniMax H3 Motion Control',
   'Kling V3 Pro (MaxH3)',
   'LTX 2.5 Pro',
   'LTX 2.5 Fast',

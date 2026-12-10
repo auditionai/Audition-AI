@@ -29,6 +29,9 @@ export const formatFriendlyModelName = (raw?: string): string => {
   if (lower.includes('gpt_26') || lower.includes('gpt-image-2.6') || lower.includes('gpt image 2')) {
     return 'GPT Image 2.6';
   }
+  if (lower.includes('minimax-h3-motion') || lower.includes('minimax h3 motion')) {
+    return 'MiniMax H3 Motion Control';
+  }
   if (lower.includes('nano-banana-3') || lower.includes('nano_3') || lower.includes('nano banana 3')) {
     return 'Nano Banana 3';
   }

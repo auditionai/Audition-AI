@@ -1,7 +1,7 @@
 export type MaxH3VideoMode = 'text' | 'image' | 'reference';
 
 export interface MaxH3ModelSpec {
-  id: 'minimax-h3-max' | 'minimax-h3-max-turbo' | 'kling-v3-pro' | 'ltx-2.5-pro' | 'ltx-2.5-fast';
+  id: 'minimax-h3-max' | 'minimax-h3-max-turbo' | 'minimax-h3-motion' | 'kling-v3-pro' | 'ltx-2.5-pro' | 'ltx-2.5-fast';
   name: string;
   providerLabel: string;
   tag: string;
@@ -9,6 +9,7 @@ export interface MaxH3ModelSpec {
   description: string;
   modes: MaxH3VideoMode[];
   promptMaxChars: number;
+  promptOptional?: boolean;
   supportsEndFrame: boolean;
   supportsMiddleFrame?: boolean;
   supportsReferenceFiles: boolean;
@@ -97,6 +98,38 @@ export const MAXH3_VIDEO_MODEL_SPECS: MaxH3ModelSpec[] = [
     defaultPromptExpansionMode: 'disabled',
     hasAudio: true,
     defaultVcoinPerVideo: 10,
+  },
+  {
+    id: 'minimax-h3-motion',
+    name: 'MiniMax H3 Motion Control',
+    providerLabel: 'MiniMax',
+    tag: 'MOTION AI',
+    etaLabel: '~30 giây',
+    description: '1 ảnh nhân vật + 1 video chuyển động 2–15 giây. Tự thay nhân vật & khớp chuyển động, không cần viết prompt dài.',
+    modes: ['reference'],
+    promptMaxChars: 1500,
+    promptOptional: true,
+    supportsEndFrame: false,
+    supportsMiddleFrame: false,
+    supportsReferenceFiles: true,
+    maxReferenceFiles: 2,
+    maxReferenceImages: 1,
+    maxReferenceVideos: 1,
+    maxReferenceAudios: 0,
+    durationType: 'slider',
+    durationMin: 2,
+    durationMax: 15,
+    durationDefault: 5,
+    resolutions: ['480P', '768P', '1080P'],
+    defaultResolution: '768P',
+    aspectRatios: ['9:16', '16:9', '1:1', '4:3', '3:4', '21:9'],
+    defaultAspectRatio: '9:16',
+    aspectRatioOnlyInTextMode: false,
+    aspectRatioModes: ['reference'],
+    promptExpansionModes: ['disabled', 'balanced', 'quality'],
+    defaultPromptExpansionMode: 'disabled',
+    hasAudio: true,
+    defaultVcoinPerVideo: 15,
   },
   {
     id: 'kling-v3-pro',

@@ -144,7 +144,7 @@ export const submitMaxH3Job = async (payload: Record<string, unknown>) => {
   }
   const spec = getMaxH3ModelSpec(modelId);
   const rawPrompt = String(payload.prompt || recipe.prompt || '').trim();
-  if (!rawPrompt) {
+  if (!rawPrompt && !spec.promptOptional) {
     throw new Error('MAXH3_ERROR: prompt is required');
   }
   const prompt = rawPrompt
@@ -152,7 +152,7 @@ export const submitMaxH3Job = async (payload: Record<string, unknown>) => {
     .replace(/@video(\d+)\b/gi, 'Video $1')
     .replace(/@audio(\d+)\b/gi, 'Audio $1');
 
-  const mode = String(payload.mode || recipe.mode || '').trim().toLowerCase() as 'text' | 'image' | 'reference' | '';
+  const mode = String(payload.mode || recipe.mode || (modelId === 'minimax-h3-motion' ? 'reference' : '')).trim().toLowerCase() as 'text' | 'image' | 'reference' | '';
   const rawImageUrl = String(payload.image_url || payload.img_url || recipe.keyframeImage || '').trim();
   const rawMiddleImageUrl = String(payload.middle_image_url || recipe.middleFrameImage || '').trim();
   const rawMiddleFrameTime = payload.middle_frame_time ?? recipe.middleFrameTime;
@@ -163,8 +163,10 @@ export const submitMaxH3Job = async (payload: Record<string, unknown>) => {
 
   const body: Record<string, unknown> = {
     model: modelId,
-    prompt: prompt.slice(0, spec.promptMaxChars),
   };
+  if (prompt) {
+    body.prompt = prompt.slice(0, spec.promptMaxChars);
+  }
 
   if (mode) {
     body.mode = mode;
@@ -197,7 +199,7 @@ export const submitMaxH3Job = async (payload: Record<string, unknown>) => {
 
   const rawAspectRatio = String(payload.aspect_ratio || payload.aspectRatio || recipe.aspectRatio || '').trim();
   const allowAspectRatio =
-    modelId === 'minimax-h3-max'
+    modelId === 'minimax-h3-max' || modelId === 'minimax-h3-motion'
       ? mode === 'reference' || mode === 'text'
       : !spec.aspectRatioOnlyInTextMode || mode === 'text' || (!rawImageUrl && !rawRefImages.length);
   if (rawAspectRatio && rawAspectRatio.toLowerCase() !== 'auto' && allowAspectRatio) {

@@ -77,7 +77,15 @@ export type ReferenceMediaItem = {
   uploadProgress?: number;
 };
 
-export const MINIMAX_H3_MAX_SPEC = getMaxH3ModelSpec('minimax-h3-max');
+export const MINIMAX_H3_MAX_SPEC = getMaxH3ModelSpec('minimax-h3-motion');
+
+export const MOTION_QUICK_PROMPTS = [
+  'Bối cảnh bãi biển lúc hoàng hôn',
+  'Bối cảnh sân khấu có đèn neon',
+  'Bối cảnh phố đêm có đèn lồng',
+  'Nhân vật đeo kính đen',
+  'Thay người bên trái',
+] as const;
 
 export const ASPECT_RATIO_META: Record<string, { label: string; hint: string; box: string }> = {
   '16:9': { label: '16:9', hint: 'Khung ngang', box: 'w-4 h-2.5' },
@@ -229,7 +237,7 @@ export const MOTION_TEMPLATES = [
   },
 ];
 
-export const MAX_MOTION_IMAGES = 9;
+export const MAX_MOTION_IMAGES = 1;
 
 export const MAX_MOTION_VIDEOS = 1;
 
@@ -285,7 +293,7 @@ const { notify } = useNotification();
 
   const [referenceItems, setReferenceItems] = useState<ReferenceMediaItem[]>([]);
   const [prompt, setPrompt] = useState('');
-  const [motionModel, setMotionModel] = useState<string>('minimax-h3-max');
+  const [motionModel, setMotionModel] = useState<string>('minimax-h3-motion');
   const [resolution, setResolution] = useState<string>('768P');
   const [aspectRatio, setAspectRatio] = useState<string>('9:16');
   const [promptExpansionMode, setPromptExpansionMode] = useState<'disabled' | 'balanced' | 'quality'>('disabled');
@@ -385,8 +393,10 @@ const { notify } = useNotification();
     [promptMentions],
   );
 
-  // Auto-populate or auto-sync @image / @video / @audio tags in prompt when user uploads reference media
+  // For minimax-h3-motion, prompt is optional (max 1,500 chars) and MaxH3 docs explicitly advise
+  // NOT auto-filling long motion instructions so the engine doesn't copy the original person.
   useEffect(() => {
+    if (isMaxH3Selected) return;
     if (imageTokens.length === 0 && videoTokens.length === 0) return;
     const autoPrompt = buildUniversalMotionPrompt(imageTokens, videoTokens, audioTokens);
     setPrompt((prev) => {
@@ -397,7 +407,7 @@ const { notify } = useNotification();
       }
       return prev;
     });
-  }, [audioTokens, imageTokens, videoTokens]);
+  }, [audioTokens, imageTokens, isMaxH3Selected, videoTokens]);
 
   // Sync resolution options cleanly when switching between MiniMax H3 Max and TST Motion Control
   useEffect(() => {
@@ -621,11 +631,14 @@ const { notify } = useNotification();
 
   const getMaxH3Cost = useCallback(
     (res?: string) => {
-      const optId = buildMaxH3PricingOptionId({ modelId: 'minimax-h3-max', resolution: res });
+      const optId = buildMaxH3PricingOptionId({ modelId: 'minimax-h3-motion', resolution: res });
       const row =
+        auditionPricing.find((p) => p.model_id === 'minimax-h3-motion' && p.option_id === optId) ||
         auditionPricing.find((p) => p.model_id === 'minimax-h3-max' && p.option_id === optId) ||
         auditionPricing.find(
-          (p) => p.model_id === 'minimax-h3-max' && (p.option_id === 'maxh3-default' || p.option_id === 'default'),
+          (p) =>
+            (p.model_id === 'minimax-h3-motion' || p.model_id === 'minimax-h3-max') &&
+            (p.option_id === 'maxh3-default' || p.option_id === 'default'),
         );
       return row && Number(row.audition_price_vcoin) > 0
         ? Math.ceil(Number(row.audition_price_vcoin))
@@ -678,16 +691,16 @@ const { notify } = useNotification();
         : minimaxBaseCost;
 
     const minimaxOpt: Preview10ModelOption = {
-      id: 'minimax-h3-max',
-      name: 'MiniMax H3 Max',
+      id: 'minimax-h3-motion',
+      name: 'MiniMax H3 Motion Control',
       provider: 'minimax',
       providerLabel: 'MiniMax',
-      tag: 'ĐA PHƯƠNG TIỆN',
+      tag: 'MOTION AI',
       costLabel: `${minimaxFinalCost} VC`,
       discountBadge: discountActive && discountConfig ? `-${discountConfig.discountPercent}%` : undefined,
       speedLabel: MINIMAX_H3_MAX_SPEC.etaLabel,
       resolutions: MINIMAX_H3_MAX_SPEC.resolutions,
-      extraLabel: '1–15s · Nhiều ảnh',
+      extraLabel: '2–15s · 1 ảnh + 1 video',
     };
 
     const buildTstOpt = (id: string, name: string, speedLabel: string, fallbackCost: string): Preview10ModelOption => {
@@ -926,9 +939,9 @@ const { notify } = useNotification();
         }
       }
 
-      const rawPrompt =
-        prompt.trim() || buildUniversalMotionPrompt(imageTokens, videoTokens, audioTokens);
-      // MaxH3 MiniMax H3 Max reference mode expects clean "Image 1", "Video 1", "Audio 1" tokens
+      const rawPrompt = isMaxH3Selected
+        ? prompt.trim().slice(0, MINIMAX_H3_MAX_SPEC.promptMaxChars)
+        : prompt.trim() || buildUniversalMotionPrompt(imageTokens, videoTokens, audioTokens);
       const maxH3NormalizedPrompt = rawPrompt
         .replace(/@image(\d+)\b/gi, 'Image $1')
         .replace(/@video(\d+)\b/gi, 'Video $1')
@@ -939,9 +952,8 @@ const { notify } = useNotification();
       setMobileSubTab('results');
 
       if (isMaxH3Selected) {
-        const uploadedImages = await Promise.all(refImages.map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
-        const uploadedVideos = await Promise.all(refVideos.map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
-        const uploadedAudios = await Promise.all(refAudios.map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
+        const uploadedImages = await Promise.all(refImages.slice(0, 1).map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
+        const uploadedVideos = await Promise.all(refVideos.slice(0, 1).map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
 
         if (uploadedImages.some((u) => !u || u.startsWith('data:'))) {
           throw new Error('Không thể tải ảnh nhân vật lên R2. Vui lòng thử lại.');
@@ -954,16 +966,15 @@ const { notify } = useNotification();
           recipeType: 'video_generate_recipe_v1',
           provider: 'maxh3',
           mode: 'reference',
-          modelId: 'minimax-h3-max',
+          modelId: 'minimax-h3-motion',
           prompt: finalPrompt.slice(0, MINIMAX_H3_MAX_SPEC.promptMaxChars),
-          duration: String(Math.max(1, Math.min(MAX_MOTION_VIDEO_SECONDS, primaryVideoDurationSec))),
+          duration: String(Math.max(2, Math.min(MAX_MOTION_VIDEO_SECONDS, primaryVideoDurationSec))),
           resolution,
           promptExpansionMode,
           aspectRatio,
-          pricingOptionId: buildMaxH3PricingOptionId({ modelId: 'minimax-h3-max', resolution }),
+          pricingOptionId: buildMaxH3PricingOptionId({ modelId: 'minimax-h3-motion', resolution }),
           referenceImageUrls: uploadedImages,
           referenceVideoUrls: uploadedVideos,
-          ...(uploadedAudios.length > 0 ? { referenceAudioUrls: uploadedAudios } : {}),
         };
 
         const jobId =
@@ -972,17 +983,16 @@ const { notify } = useNotification();
             : `mc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         const enqueueRes = await enqueueServerJob({
           id: jobId,
-          engine: 'MiniMax H3 Max',
+          engine: 'MiniMax H3 Motion Control',
           queueKind: 'video_generate',
           assetType: 'video',
           toolId: 'motion_control_gen',
-          toolName: 'Motion Control · MiniMax H3 Max',
-          prompt: finalPrompt,
+          toolName: 'Motion Control · MiniMax H3 Motion',
+          prompt: finalPrompt || 'Motion Control (tự thay nhân vật theo video)',
           queuePayload: {
             ...recipePayload,
             reference_image_urls: uploadedImages,
             reference_video_urls: uploadedVideos,
-            ...(uploadedAudios.length > 0 ? { reference_audio_urls: uploadedAudios } : {}),
             prompt_expansion_mode: promptExpansionMode,
             __recipePayload: recipePayload,
           },
@@ -994,19 +1004,19 @@ const { notify } = useNotification();
           id: resolvedJobId,
           jobId: resolvedJobId,
           url: '',
-          prompt: finalPrompt,
+          prompt: finalPrompt || 'Motion Control (tự thay nhân vật theo video)',
           timestamp: Date.now(),
           updatedAt: Date.now(),
           toolId: 'motion_control_gen',
-          toolName: 'Motion Control · MiniMax H3 Max',
-          engine: 'MiniMax H3 Max',
+          toolName: 'Motion Control · MiniMax H3 Motion',
+          engine: 'MiniMax H3 Motion Control',
           assetType: 'video',
           status: 'queued',
           userId: freshProfileId,
           queueKind: 'video_generate',
         };
         await saveImageToLocalCache(optimisticJob).catch(() => {});
-        notify(`Đã gửi lệnh Motion Control · MiniMax H3 Max (${estimatedCost} Vcoin).`, 'success');
+        notify(`Đã gửi lệnh MiniMax H3 Motion Control (${estimatedCost} Vcoin).`, 'success');
       } else {
         const stagedImg = await ensureR2Url(refImages[0].url, 'inputs/motion-control');
         const stagedVid = await ensureR2Url(refVideos[0].url, 'inputs/motion-control');

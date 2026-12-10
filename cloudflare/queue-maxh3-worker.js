@@ -193,8 +193,12 @@ const submitMaxH3 = async (env, row, report) => {
   const spec = MAXH3_SPECS[modelId];
   if (!spec) throw new Error(`MAXH3_MODEL_UNSUPPORTED: ${modelId || '(empty)'}`);
 
-  const prompt = String(payload.prompt || recipe.prompt || row.prompt || '').trim();
-  if (!prompt) throw new Error('MAXH3_ERROR: prompt is required');
+  const rawPrompt = String(payload.prompt || recipe.prompt || row.prompt || '').trim();
+  if (!rawPrompt) throw new Error('MAXH3_ERROR: prompt is required');
+  const prompt = rawPrompt
+    .replace(/@image(\d+)\b/gi, 'Image $1')
+    .replace(/@video(\d+)\b/gi, 'Video $1')
+    .replace(/@audio(\d+)\b/gi, 'Audio $1');
 
   const mode = String(payload.mode || recipe.mode || '').trim().toLowerCase();
   const rawImageUrl = String(payload.image_url || payload.img_url || recipe.keyframeImage || '').trim();
@@ -264,7 +268,12 @@ const submitMaxH3 = async (env, row, report) => {
     }
   }
 
-  await report('dispatching', `Đang gửi yêu cầu tạo video tới MaxH3 (${modelId}).`);
+  const refSummary = [
+    Array.isArray(body.reference_image_urls) ? `${body.reference_image_urls.length} ảnh` : '',
+    Array.isArray(body.reference_video_urls) ? `${body.reference_video_urls.length} video` : '',
+    Array.isArray(body.reference_audio_urls) ? `${body.reference_audio_urls.length} audio` : '',
+  ].filter(Boolean).join(', ');
+  await report('dispatching', `Đang gửi yêu cầu tạo video tới MaxH3 (${modelId}${refSummary ? ` · ${refSummary}` : ''}).`);
   const response = await maxh3Fetch(env, '/v1/videos', {
     method: 'POST',
     headers: {

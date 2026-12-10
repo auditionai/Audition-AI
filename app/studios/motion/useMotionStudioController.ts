@@ -107,12 +107,11 @@ export const buildUniversalMotionPrompt = (
   const extraLine = extraSceneHint?.trim() ? `\n- Phong cách & bối cảnh bổ sung: ${extraSceneHint.trim()}` : '';
 
   return [
-    `[MOTION CONTROL & CHARACTER REPLACEMENT]`,
-    `Thay thế hoàn toàn nhân vật chính trong ${vidTag} bằng nhân vật từ ${imgTag}, tái tạo chính xác toàn bộ chuyển động, vũ đạo, tư thế, nhịp độ, biểu cảm và chuyển động camera của ${vidTag}.`,
-    `- Khóa nhận diện & phong cách (${imgTag} ưu tiên tuyệt đối): giữ nguyên 100% khuôn mặt, ngũ quan, mắt, kiểu tóc, màu da, tỷ lệ đầu-cơ thể, vóc dáng, trang phục, giày dép, phụ kiện và phong cách đồ họa nguyên bản (nếu là nhân vật 3D Game cách điệu thì giữ nguyên 3D Game, không biến thành người thật/anime/Pixar). Tuyệt đối không lấy mặt, tóc, hình thể hay trang phục từ ${vidTag}.`,
-    `- Chuyển giao chuyển động (${vidTag}): sao chép sát từng khung hình chuyển động toàn thân, đầu, vai, tay, ngón tay, chân, trọng tâm, hướng nhìn, chớp mắt và biểu cảm môi/mặt thích ứng theo tỷ lệ cơ thể gốc của ${imgTag}; không tự thêm hoặc bỏ bớt hành động.`,
-    `- Camera, bối cảnh & ánh sáng: giữ nguyên góc quay, cỡ cảnh, chuyển động camera, phối cảnh và bối cảnh gốc của ${vidTag} (không sao chép nền ảnh của ${imgTag}); hòa ánh sáng và bóng đổ tự nhiên lên nhân vật mà không làm sai lệch màu gốc.${audioLine}${extraLine}`,
-    `- Chất lượng & tránh lỗi: sắc nét cao, ổn định nhận diện xuyên suốt mọi khung hình, chuyển động tóc/vải mượt; tránh biến dạng mặt/tay/ngón tay, thừa thiếu chi, đổi phong cách, nhấp nháy, bóng ma, watermark.`,
+    `NHIỆM VỤ CHÍNH — THAY THẾ NHÂN VẬT & CHUYỂN GIAO CHUYỂN ĐỘNG:`,
+    `Thay thế hoàn toàn người xuất hiện trong ${vidTag} bằng nhân vật nguyên bản từ ${imgTag}. Nhân vật trong video đầu ra PHẢI là nhân vật của ${imgTag}, tuyệt đối không được giữ lại khuôn mặt, kiểu tóc, cơ thể hay trang phục của người trong ${vidTag}.`,
+    `- Vai trò của ${imgTag} (nguồn nhân vật duy nhất, ưu tiên tuyệt đối): giữ chính xác 100% khuôn mặt, ngũ quan, mắt, kiểu tóc, màu tóc, màu da, tỷ lệ đầu-cơ thể, trang phục, giày dép, phụ kiện và phong cách đồ họa 3D Game cách điệu nguyên bản (không biến thành người thật).`,
+    `- Vai trò của ${vidTag} (chỉ làm nguồn điều khiển chuyển động): tái tạo chính xác từng khung hình vũ đạo, tư thế toàn thân, chuyển động tay/ngón tay/đầu/hông/chân, biểu cảm khuôn mặt, hướng nhìn, nhịp điệu, góc camera và bối cảnh của ${vidTag} áp dụng lên nhân vật ${imgTag} (không sao chép nền đen từ ${imgTag}).${audioLine}${extraLine}`,
+    `- Chất lượng đầu ra: sắc nét, ánh sáng tự nhiên hòa hợp với bối cảnh ${vidTag}, giữ ổn định nhận diện nhân vật ${imgTag} xuyên suốt toàn bộ video, không biến dạng mặt/tay, không nhấp nháy.`,
   ].join('\n');
 };
 
@@ -196,7 +195,7 @@ const { notify } = useNotification();
   const [motionModel, setMotionModel] = useState<string>('minimax-h3-max');
   const [resolution, setResolution] = useState<string>('768P');
   const [aspectRatio, setAspectRatio] = useState<string>('9:16');
-  const [promptExpansionMode, setPromptExpansionMode] = useState<'disabled' | 'balanced' | 'quality'>('disabled');
+  const [promptExpansionMode, setPromptExpansionMode] = useState<'disabled' | 'balanced' | 'quality'>('balanced');
   const [speedUi, setSpeedUi] = useState<'Nhanh' | 'Tiết kiệm'>('Nhanh');
   const [serverUi, setServerUi] = useState('VIP 2');
   const [settingsOpen, setSettingsOpen] = useState(true);
@@ -733,9 +732,14 @@ const { notify } = useNotification();
 
     setIsSubmitting(true);
     try {
-      const freshProfile = await getUserProfile({ force: true });
-      const freshBalance = Number(freshProfile?.vcoin_balance ?? userBalance);
-      setUserBalance(freshBalance);
+      let freshBalance = Number(userBalance ?? 0);
+      let freshProfileId = userId;
+      if (freshBalance < estimatedCost) {
+        const freshProfile = await getUserProfile({ force: true }).catch(() => null);
+        freshBalance = Number(freshProfile?.vcoin_balance ?? freshBalance);
+        freshProfileId = freshProfile?.id || userId;
+        setUserBalance(freshBalance);
+      }
 
       if (freshBalance < estimatedCost) {
         notify(`Số dư (${freshBalance} VC) chưa đủ ${estimatedCost} VC.`, 'warning');
@@ -754,8 +758,14 @@ const { notify } = useNotification();
         }
       }
 
-      const finalPrompt =
+      const rawPrompt =
         prompt.trim() || buildUniversalMotionPrompt(imageTokens, videoTokens, audioTokens);
+      // MaxH3 MiniMax H3 Max reference mode expects clean "Image 1", "Video 1", "Audio 1" tokens
+      const maxH3NormalizedPrompt = rawPrompt
+        .replace(/@image(\d+)\b/gi, 'Image $1')
+        .replace(/@video(\d+)\b/gi, 'Video $1')
+        .replace(/@audio(\d+)\b/gi, 'Audio $1');
+      const finalPrompt = isMaxH3Selected ? maxH3NormalizedPrompt : rawPrompt;
 
       setWorkspaceTab('results');
       setMobileSubTab('results');
@@ -764,6 +774,13 @@ const { notify } = useNotification();
         const uploadedImages = await Promise.all(refImages.map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
         const uploadedVideos = await Promise.all(refVideos.map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
         const uploadedAudios = await Promise.all(refAudios.map((r) => ensureR2Url(r.url, 'inputs/motion-control')));
+
+        if (uploadedImages.some((u) => !u || u.startsWith('data:'))) {
+          throw new Error('Không thể tải ảnh nhân vật lên R2. Vui lòng thử lại.');
+        }
+        if (uploadedVideos.some((u) => !u || u.startsWith('data:'))) {
+          throw new Error('Không thể tải video mẫu lên R2. Vui lòng thử lại.');
+        }
 
         const recipePayload: VideoGenerateRecipePayload = {
           recipeType: 'video_generate_recipe_v1',
@@ -781,7 +798,10 @@ const { notify } = useNotification();
           ...(uploadedAudios.length > 0 ? { referenceAudioUrls: uploadedAudios } : {}),
         };
 
-        const jobId = `mc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const jobId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `mc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         const enqueueRes = await enqueueServerJob({
           id: jobId,
           engine: 'MiniMax H3 Max',
@@ -792,6 +812,10 @@ const { notify } = useNotification();
           prompt: finalPrompt,
           queuePayload: {
             ...recipePayload,
+            reference_image_urls: uploadedImages,
+            reference_video_urls: uploadedVideos,
+            ...(uploadedAudios.length > 0 ? { reference_audio_urls: uploadedAudios } : {}),
+            prompt_expansion_mode: promptExpansionMode,
             __recipePayload: recipePayload,
           },
           costVcoin: estimatedCost,
@@ -800,6 +824,7 @@ const { notify } = useNotification();
         const resolvedJobId = String(enqueueRes?.job?.id || jobId);
         const optimisticJob: GeneratedImage = {
           id: resolvedJobId,
+          jobId: resolvedJobId,
           url: '',
           prompt: finalPrompt,
           timestamp: Date.now(),
@@ -809,7 +834,7 @@ const { notify } = useNotification();
           engine: 'MiniMax H3 Max',
           assetType: 'video',
           status: 'queued',
-          userId: freshProfile?.id || userId,
+          userId: freshProfileId,
           queueKind: 'video_generate',
         };
         await saveImageToLocalCache(optimisticJob).catch(() => {});
@@ -821,7 +846,10 @@ const { notify } = useNotification();
           throw new Error('Không thể tải tệp lên Cloudflare R2. Vui lòng thử lại.');
         }
 
-        const jobId = `mc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const jobId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `mc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         const queuePayload: MotionGenerateRecipePayload = {
           recipeType: 'motion_generate_recipe_v1',
           modelId: motionModel,
@@ -859,7 +887,7 @@ const { notify } = useNotification();
           engine: motionModel,
           assetType: 'video',
           status: 'queued',
-          userId: freshProfile?.id || userId,
+          userId: freshProfileId,
           queueKind: 'motion_generate',
         };
         await saveImageToLocalCache(optimisticJob).catch(() => {});

@@ -79,18 +79,26 @@ export const Preview10DailyCheckin: React.FC<Preview10DailyCheckinProps> = ({
     if (checkedIn || loading) return;
     setLoading(true);
     setMessage(null);
+    // Optimistic UI feedback so button responds immediately
+    setCheckedIn(true);
+    setHistory((prev) => (prev.includes(todayStr) ? prev : [...prev, todayStr]));
+    setStreakStatus((prev) => ({ ...prev, checkedDailyToday: true }));
     try {
       const res = await performCheckin();
       if (res.success) {
-        setCheckedIn(true);
-        setHistory((prev) => (prev.includes(todayStr) ? prev : [...prev, todayStr]));
-        setStreakStatus((prev) => ({ ...prev, checkedDailyToday: true }));
         setMessage({ text: `Điểm danh hằng ngày thành công! +${res.reward} Vcoin`, ok: true });
+        window.dispatchEvent(new Event('balance_updated'));
         onSuccess();
       } else {
+        setCheckedIn(false);
+        setHistory((prev) => prev.filter((d) => d !== todayStr));
+        setStreakStatus((prev) => ({ ...prev, checkedDailyToday: false }));
         setMessage({ text: res.message || 'Không thể điểm danh lúc này.', ok: false });
       }
     } catch {
+      setCheckedIn(false);
+      setHistory((prev) => prev.filter((d) => d !== todayStr));
+      setStreakStatus((prev) => ({ ...prev, checkedDailyToday: false }));
       setMessage({ text: 'Lỗi hệ thống, vui lòng thử lại.', ok: false });
     } finally {
       setLoading(false);
@@ -104,6 +112,11 @@ export const Preview10DailyCheckin: React.FC<Preview10DailyCheckinProps> = ({
     try {
       const res = await performStreakCheckin();
       if (res.success) {
+        setStreakStatus((prev) => ({
+          ...prev,
+          checkedStreakToday: true,
+          streakDays: res.streakDays || prev.streakDays + 1,
+        }));
         setMessage({
           text:
             res.milestoneReward > 0
@@ -111,7 +124,8 @@ export const Preview10DailyCheckin: React.FC<Preview10DailyCheckinProps> = ({
               : `Điểm danh tích lũy ngày ${res.streakDays} thành công!`,
           ok: true,
         });
-        await loadStreak();
+        window.dispatchEvent(new Event('balance_updated'));
+        void loadStreak();
         onSuccess();
       } else {
         setMessage({ text: res.message || 'Chưa đủ điều kiện nhiệm vụ hôm nay.', ok: false });

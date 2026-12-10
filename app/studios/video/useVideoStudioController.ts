@@ -614,9 +614,12 @@ const { notify } = useNotification();
 
     setIsSubmitting(true);
     try {
-      const freshProfile = await getUserProfile({ force: true });
-      const freshBalance = Number(freshProfile?.vcoin_balance ?? userBalance);
-      setUserBalance(freshBalance);
+      let freshBalance = Number(userBalance ?? 0);
+      if (freshBalance < estimatedCost) {
+        const freshProfile = await getUserProfile({ force: true }).catch(() => null);
+        freshBalance = Number(freshProfile?.vcoin_balance ?? freshBalance);
+        setUserBalance(freshBalance);
+      }
 
       if (freshBalance < estimatedCost) {
         notify(`Số dư (${freshBalance} VC) chưa đủ ${estimatedCost} VC.`, 'warning');
@@ -646,7 +649,10 @@ const { notify } = useNotification();
       }
 
       const compiledPrompt = !isMotion ? compileVideoScriptForDuration(prompt, duration) : prompt;
-      const jobId = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const jobId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `vid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const queuePayload: VideoGenerateRecipePayload | MotionGenerateRecipePayload = isMotion
         ? {
             recipeType: 'motion_generate_recipe_v1',
@@ -696,7 +702,7 @@ const { notify } = useNotification();
         engine: isMotion ? motionModel : videoModel,
         assetType: 'video',
         status: 'queued',
-        userId: freshProfile?.id || userId,
+        userId,
         queueKind: isMotion ? 'motion_generate' : 'video_generate',
       };
       window.dispatchEvent(new Event('balance_updated'));

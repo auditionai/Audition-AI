@@ -723,12 +723,19 @@ const { notify } = useNotification();
       const refVideos = referenceItems.filter((r) => r.kind === 'video').map((r) => r.url);
       const refAudios = referenceItems.filter((r) => r.kind === 'audio').map((r) => r.url);
 
+      const normalizedPrompt = prompt
+        .trim()
+        .replace(/@image(\d+)\b/gi, 'Image $1')
+        .replace(/@video(\d+)\b/gi, 'Video $1')
+        .replace(/@audio(\d+)\b/gi, 'Audio $1')
+        .slice(0, spec.promptMaxChars);
+
       const recipePayload: VideoGenerateRecipePayload = {
         recipeType: 'video_generate_recipe_v1',
         provider: 'maxh3',
         mode,
         modelId: selectedModelId,
-        prompt: prompt.trim().slice(0, spec.promptMaxChars),
+        prompt: normalizedPrompt,
         duration: String(duration),
         ...(resolution ? { resolution } : {}),
         ...(spec.fpsOptions?.length ? { fps } : {}),
@@ -750,9 +757,13 @@ const { notify } = useNotification();
         assetType: 'video',
         toolId: 'video_maxh3_gen',
         toolName: `Tạo Video AI · ${spec.name}`,
-        prompt: prompt.trim(),
+        prompt: normalizedPrompt,
         queuePayload: {
           ...recipePayload,
+          ...(mode === 'reference' && refImages.length ? { reference_image_urls: refImages } : {}),
+          ...(mode === 'reference' && refVideos.length ? { reference_video_urls: refVideos } : {}),
+          ...(mode === 'reference' && refAudios.length ? { reference_audio_urls: refAudios } : {}),
+          ...(spec.promptExpansionModes?.length ? { prompt_expansion_mode: promptExpansionMode } : {}),
           __recipePayload: recipePayload,
         },
         costVcoin: estimatedCost,

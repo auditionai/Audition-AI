@@ -565,27 +565,50 @@ const { notify } = useNotification();
     const onTerminal = (ev: Event) => {
       const detail = (ev as CustomEvent).detail || {};
       const targetId = String(detail.id || detail.generation_id || '');
+      const nextUrl = String(detail.image_url || detail.result_url || '');
+      const nextStatus = detail.status === 'failed' ? 'failed' : 'completed';
       if (targetId) {
-        setDbJobs((prev) =>
-          prev.map((j) =>
-            j.id === targetId || j.jobId === targetId
-              ? {
-                  ...j,
-                  status: detail.status || 'completed',
-                  progress: detail.status === 'completed' ? 100 : j.progress,
-                  url: detail.image_url || detail.result_url || j.url,
-                  error: detail.error_message || j.error,
-                }
-              : j
-          )
-        );
+        setDbJobs((prev) => {
+          const matched = prev.some((j) => j.id === targetId || j.jobId === targetId);
+          if (matched) {
+            return prev.map((j) =>
+              j.id === targetId || j.jobId === targetId
+                ? {
+                    ...j,
+                    status: nextStatus,
+                    progress: nextStatus === 'completed' ? 100 : j.progress,
+                    url: nextUrl || j.url,
+                    error: detail.error_message || j.error,
+                  }
+                : j
+            );
+          }
+          if (detail.asset_type !== 'video' && nextUrl) {
+            const synthetic: GeneratedImage = {
+              id: targetId,
+              jobId: targetId,
+              url: nextUrl,
+              prompt: String(detail.prompt || ''),
+              timestamp: Date.now(),
+              assetType: 'image',
+              toolId: String(detail.tool_id || ''),
+              toolName: String(detail.tool_name || 'Ảnh AI 3D'),
+              engine: String(detail.engine || 'Audition AI'),
+              status: nextStatus,
+              progress: nextStatus === 'completed' ? 100 : 0,
+              error: detail.error_message,
+            };
+            return [synthetic, ...prev];
+          }
+          return prev;
+        });
       }
-      if (detail.asset_type === 'image' && detail.status === 'completed' && detail.image_url) {
-        setLatestResultUrl(detail.image_url);
+      if (detail.asset_type === 'image' && nextStatus === 'completed' && nextUrl) {
+        setLatestResultUrl(nextUrl);
         setSessionOutputAssets((prev) =>
-          prev.some((item) => item.url === detail.image_url)
+          prev.some((item) => item.url === nextUrl)
             ? prev
-            : [{ id: `out-${Date.now()}`, url: detail.image_url, label: 'Kết quả AI' }, ...prev]
+            : [{ id: `out-${Date.now()}`, url: nextUrl, label: 'Kết quả AI' }, ...prev]
         );
       }
       loadDbJobs();
@@ -937,9 +960,12 @@ const { notify } = useNotification();
 
     setIsSubmitting(true);
     try {
-      const freshProfile = await getUserProfile({ force: true }).catch(() => null);
-      const currentBal = Number(freshProfile?.vcoin_balance ?? userBalance ?? 0);
-      setUserBalance(currentBal);
+      let currentBal = Number(userBalance ?? 0);
+      if (currentBal < estimatedCost) {
+        const freshProfile = await getUserProfile({ force: true }).catch(() => null);
+        currentBal = Number(freshProfile?.vcoin_balance ?? currentBal);
+        setUserBalance(currentBal);
+      }
       if (currentBal < estimatedCost) {
         notify(`Số dư không đủ (cần ${estimatedCost} Vcoin, hiện có ${currentBal} Vcoin).`, 'warning');
         onNavigateView?.('topup');
@@ -1059,9 +1085,13 @@ const { notify } = useNotification();
         }
       }
 
-      const jobId = `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const jobId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const optimisticJob: GeneratedImage = {
         id: jobId,
+        jobId,
         url: '',
         prompt: prompt.trim() || feature.name.vi,
         timestamp: Date.now(),
@@ -1128,7 +1158,7 @@ const { notify } = useNotification();
           stylePrompt: styleDirective,
         };
 
-        await enqueueServerJob({
+        const enqueueRes = await enqueueServerJob({
           id: jobId,
           prompt: fullPrompt,
           toolId: feature.id,
@@ -1141,8 +1171,13 @@ const { notify } = useNotification();
           queuePayload,
         });
 
+        const resolvedJobId = String(enqueueRes?.job?.id || jobId);
         setDbJobs((prev) =>
-          prev.map((j) => (j.id === jobId ? { ...j, status: 'processing', progress: 12 } : j))
+          prev.map((j) =>
+            j.id === jobId
+              ? { ...j, id: resolvedJobId, jobId: resolvedJobId, status: 'processing', progress: 12 }
+              : j
+          )
         );
         window.dispatchEvent(new Event('balance_updated'));
         window.dispatchEvent(new Event(QUEUE_SUBMITTED_EVENT));

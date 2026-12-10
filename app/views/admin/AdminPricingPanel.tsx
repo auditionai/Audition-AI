@@ -267,6 +267,7 @@ export const PricingPanel: React.FC = () => {
         models.set('gpt-image-2.6-flare', 'GPT · GPT Image 2.6 Flare');
         models.set('gpt-image-2.6-sunburst', 'GPT · GPT Image 2.6 Sunburst');
         models.set('nano-banana-2.1', 'GPTi2 · Nano Banana 2.1');
+        models.set('nano-banana-3', 'GPTi2 · Nano Banana 3');
         models.set('nano-banana-pro', 'GPTi2 · Nano Banana Pro');
       }
       if (route.key === 'video_maxh3') {
@@ -855,6 +856,7 @@ export const PricingPanel: React.FC = () => {
                     'gpt-image-2.6-flare',
                     'gpt-image-2.6-sunburst',
                     'nano-banana-2.1',
+                    'nano-banana-3',
                     'nano-banana-pro',
                   ].includes(model.id)
                 : effectiveProvider === 'maxh3'

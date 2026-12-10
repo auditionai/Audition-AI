@@ -566,6 +566,8 @@ const resolveServerCostVcoin = async (
   const pricingModelIds = [modelId];
   if (['image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst'].includes(modelId)) {
     pricingModelIds.push('image-gpt-2');
+  } else if (modelId === 'nano-banana-3') {
+    pricingModelIds.push('nano-banana-pro');
   }
 
   // Billing is always controlled by the Admin pricing table. Provider costs

@@ -383,6 +383,7 @@ export const DEFAULT_TST_SERVER_AVAILABILITY_CONFIG: TstServerAvailabilityConfig
 
 export const ADMIN_MANAGED_MODEL_LABELS = [
   'Nano Banana 2.1',
+  'Nano Banana 3',
   'Nano Banana PRO',
   'GPT Image 2.5 Flare',
   'GPT Image 2.5 Sunburst',

@@ -2604,6 +2604,65 @@ export const createPaymentLink = async (packageId: string, topupGiftcode?: strin
     }
 };
 
+const isValidSePayCheckoutActionUrl = (url: string) =>
+    /^https:\/\/pay(?:-sandbox)?\.sepay\.vn\//.test(url);
+
+const extractSePayCheckoutFromUrl = (
+    checkoutUrl?: string,
+): { actionUrl: string; fields: Record<string, string | number> } | null => {
+    if (!checkoutUrl) return null;
+    try {
+        const parsed = new URL(checkoutUrl, typeof window !== 'undefined' ? window.location.origin : 'https://auditionai.io.vn');
+        const rawPayload = parsed.searchParams.get('payload');
+        if (!rawPayload) return null;
+        const base64 = rawPayload.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+        const binary = atob(padded);
+        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+        const decoded = JSON.parse(new TextDecoder().decode(bytes));
+        const actionUrl = String(decoded?.checkoutUrl || '');
+        const fields = decoded?.fields;
+        if (!isValidSePayCheckoutActionUrl(actionUrl) || !fields || typeof fields !== 'object') {
+            return null;
+        }
+        return { actionUrl, fields };
+    } catch {
+        return null;
+    }
+};
+
+export const submitSePayCheckoutDirect = (tx: Pick<Transaction, 'sepayCheckout' | 'checkoutUrl'>): boolean => {
+    if (typeof document === 'undefined') return false;
+
+    const directPayload =
+        tx.sepayCheckout &&
+        isValidSePayCheckoutActionUrl(String(tx.sepayCheckout.actionUrl || '')) &&
+        tx.sepayCheckout.fields &&
+        typeof tx.sepayCheckout.fields === 'object'
+            ? tx.sepayCheckout
+            : extractSePayCheckoutFromUrl(tx.checkoutUrl);
+
+    if (!directPayload) return false;
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = directPayload.actionUrl;
+    form.style.display = 'none';
+
+    for (const [key, value] of Object.entries(directPayload.fields)) {
+        if (value === undefined || value === null) continue;
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = String(value);
+        form.appendChild(input);
+    }
+
+    document.body.appendChild(form);
+    form.submit();
+    return true;
+};
+
 export const adminApproveTransaction = async (txId: string): Promise<{success: boolean, error?: string}> => {
     if (!supabase) return { success: false, error: "No Database" };
     try {

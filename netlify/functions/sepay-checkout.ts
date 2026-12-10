@@ -33,26 +33,21 @@ export const handler: Handler = async (event) => {
 
     return {
       statusCode: 200,
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
       body: `<!doctype html>
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Đang chuyển sang SePay...</title>
-    <style>
-      body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080811;color:#fff;font-family:Arial,sans-serif}
-      .box{max-width:420px;padding:28px;border:1px solid rgba(255,255,255,.12);border-radius:20px;background:#12121a;text-align:center}
-      button{margin-top:18px;padding:12px 18px;border:0;border-radius:12px;background:#10b981;color:#00130c;font-weight:700;cursor:pointer}
-      p{color:#b8bdd1}
-    </style>
+    <title>SePay Checkout</title>
   </head>
-  <body>
-    <form id="sepayForm" class="box" action="${escapeHtml(checkoutUrl)}" method="POST">
-      <h1>Đang chuyển sang SePay</h1>
-      <p>Nếu trình duyệt không tự chuyển, hãy bấm nút bên dưới.</p>
+  <body style="margin:0;background:#ffffff">
+    <form id="sepayForm" action="${escapeHtml(checkoutUrl)}" method="POST" style="display:none">
       ${inputs}
-      <button type="submit">Mở cổng thanh toán SePay</button>
+      <noscript><button type="submit">Mở cổng thanh toán SePay</button></noscript>
     </form>
     <script>document.getElementById('sepayForm').submit();</script>
   </body>

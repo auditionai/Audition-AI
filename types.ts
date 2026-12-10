@@ -405,6 +405,10 @@ export interface Transaction {
   code?: string; // Order Code
   order_code?: string; // New field
   checkoutUrl?: string; // URL thanh toan SePay
+  sepayCheckout?: {
+    actionUrl: string;
+    fields: Record<string, string | number>;
+  };
 }
 
 export interface VcoinLog {

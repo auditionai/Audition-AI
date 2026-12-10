@@ -6,6 +6,7 @@ import {
   getActivePromotion,
   getPackages,
   getTopupGiftcodes,
+  submitSePayCheckoutDirect,
   TopupGiftcodeOffer,
   updateLastActive,
 } from '../../services/economyService';
@@ -141,6 +142,12 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
     void getTopupGiftcodes().then(setTopupGiftcodes).catch(() => setTopupGiftcodes([]));
   }, []);
 
+  useEffect(() => {
+    const resetLoading = () => setLoading(false);
+    window.addEventListener('pageshow', resetLoading);
+    return () => window.removeEventListener('pageshow', resetLoading);
+  }, []);
+
   const availableGiftcodes = useMemo(
     () =>
       topupGiftcodes.filter((c) => {
@@ -216,9 +223,13 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
   const handleCheckout = async (pkg: CreditPackage, code?: string) => {
     setLoading(true);
     updateLastActive();
+    let redirecting = false;
     try {
       const tx = await createPaymentLink(pkg.id, code);
-      if (tx.checkoutUrl) {
+      if (submitSePayCheckoutDirect(tx)) {
+        redirecting = true;
+      } else if (tx.checkoutUrl) {
+        redirecting = true;
         window.location.href = tx.checkoutUrl;
       } else {
         setSelectedPackage(null);
@@ -227,7 +238,9 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
     } catch (err: any) {
       notify(err?.message || 'Không thể khởi tạo thanh toán. Vui lòng thử lại.', 'error');
     } finally {
-      setLoading(false);
+      if (!redirecting) {
+        setLoading(false);
+      }
     }
   };
 

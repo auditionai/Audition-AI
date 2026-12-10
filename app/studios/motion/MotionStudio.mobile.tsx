@@ -58,7 +58,7 @@ import {
   Preview10UploadedAssetsGrid,
   groupItemsByDate,
 } from '../../components/StudioWidgets';
-import { MINIMAX_H3_MAX_SPEC, MOTION_QUICK_PROMPTS, ASPECT_RATIO_META, PROMPT_EXPANSION_LABELS, MOTION_TEMPLATES, MAX_MOTION_IMAGES, MAX_MOTION_VIDEOS, MAX_MOTION_FILES, MAX_MOTION_VIDEO_SECONDS, type MotionStudioController } from './useMotionStudioController';
+import { MINIMAX_H3_MAX_SPEC, ASPECT_RATIO_META, PROMPT_EXPANSION_LABELS, MOTION_TEMPLATES, MAX_MOTION_IMAGES, MAX_MOTION_VIDEOS, MAX_MOTION_FILES, MAX_MOTION_VIDEO_SECONDS, type MotionStudioController } from './useMotionStudioController';
 
 export const MotionStudioMobile: React.FC<{ ctx: MotionStudioController }> = ({ ctx }) => {
   const {
@@ -414,28 +414,10 @@ export const MotionStudioMobile: React.FC<{ ctx: MotionStudioController }> = ({ 
                   }
                 />
                 {isMaxH3Selected && (
-                  <div className="rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] p-2.5 space-y-2">
+                  <div className="rounded-xl border border-[#cfd9e2] bg-[#fcfdfe] px-3 py-2">
                     <p className="text-[11px] text-[#4e687b] leading-relaxed">
-                      <b className="text-[#263043]">Chỉ cần 1 ảnh + 1 video rồi bấm Tạo.</b> Hệ thống tự thay nhân vật và khớp chuyển động, không cần viết gì. Chỉ ghi ngắn khi muốn đổi bối cảnh hoặc chi tiết nhỏ:
+                      <b className="text-[#263043]">Chỉ cần 1 ảnh + 1 video rồi bấm Tạo.</b> Hệ thống tự thay nhân vật và khớp chuyển động, không cần viết gì. Chỉ ghi ngắn khi muốn đổi bối cảnh, chi tiết nhỏ hoặc chọn người cần thay.
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {MOTION_QUICK_PROMPTS.map((chip) => (
-                        <button
-                          key={chip}
-                          type="button"
-                          onClick={() =>
-                            setPrompt((prev) => {
-                              const trimmed = prev.trim();
-                              const next = trimmed ? `${trimmed}, ${chip.toLowerCase()}` : chip;
-                              return next.slice(0, promptMaxChars);
-                            })
-                          }
-                          className="px-2.5 py-1 rounded-full border border-[#cfd9e2] bg-[#f3f6f9] hover:border-[#0ea5ad] hover:text-[#076f77] text-[11px] font-semibold text-[#4e687b] transition cursor-pointer"
-                        >
-                          + {chip}
-                        </button>
-                      ))}
-                    </div>
                   </div>
                 )}
               </div>

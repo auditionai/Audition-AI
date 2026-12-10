@@ -732,7 +732,7 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                   </div>
                 )}
 
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex items-center gap-2">
                   <input
                     type="text"
                     value={giftcode}
@@ -742,14 +742,14 @@ export const Preview10Account: React.FC<Preview10AccountProps> = ({
                         void handleRedeemCode();
                       }
                     }}
-                    placeholder="NHẬP MÃ GIFTCODE..."
-                    className="flex-1 h-10 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-xs font-bold pv-mono uppercase text-[var(--pv-text)] outline-none"
+                    placeholder="Nhập mã Giftcode..."
+                    className="flex-1 min-w-0 h-11 px-3.5 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] focus:border-[#0ea5ad] text-xs sm:text-[13px] font-bold pv-mono uppercase text-[var(--pv-text)] placeholder:normal-case placeholder:font-medium placeholder:text-[var(--pv-dim)] outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => void handleRedeemCode()}
                     disabled={isRedeeming || !giftcode.trim()}
-                    className="tst-btn-teal h-10 px-4 text-xs font-extrabold transition cursor-pointer disabled:opacity-50 shrink-0"
+                    className="tst-btn-teal h-11 px-4 rounded-xl text-xs font-extrabold transition cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
                   >
                     {isRedeeming ? 'Đang kiểm tra...' : 'Nhận Vcoin'}
                   </button>

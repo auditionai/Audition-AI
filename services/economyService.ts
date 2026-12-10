@@ -557,55 +557,103 @@ export interface UserStreakStatus {
     claimedMilestones: number[];
 }
 
-export const getUserStreakStatus = async (): Promise<UserStreakStatus> => {
-    const fallbackConfig = await getCheckinStreakConfig().catch(() => DEFAULT_CHECKIN_STREAK_CONFIG);
-    if (!supabase) {
-        return {
-            config: fallbackConfig,
-            checkedDailyToday: false,
-            todayImages: 0,
-            todayVideos: 0,
-            todaySpentVcoin: 0,
-            streakDays: 0,
-            checkedStreakToday: false,
-            claimedMilestones: [],
-        };
+const STREAK_STATUS_CACHE_KEY = 'audition_user_streak_status_cache_v1';
+let memoryStreakStatusCache: { date: string; data: UserStreakStatus } | null = null;
+let inFlightStreakStatusPromise: Promise<UserStreakStatus> | null = null;
+
+export const getCachedUserStreakStatus = (): UserStreakStatus | null => {
+    const today = getLocalTodayStr();
+    if (memoryStreakStatusCache && memoryStreakStatusCache.date === today) {
+        return memoryStreakStatusCache.data;
     }
+    if (typeof window === 'undefined') return null;
     try {
-        const response = await fetch('/api/checkin-reward', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                ...(await getSessionAuthHeader()),
-            },
-            body: JSON.stringify({ action: 'streak_status' }),
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || !payload?.success) {
-            throw new Error(payload?.message || 'Failed to load streak status');
+        const raw = window.localStorage.getItem(STREAK_STATUS_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as { date?: string; data?: UserStreakStatus };
+        if (parsed?.date === today && parsed.data) {
+            memoryStreakStatusCache = { date: today, data: parsed.data };
+            return parsed.data;
         }
-        return {
-            config: normalizeCheckinStreakConfig(payload.config || fallbackConfig),
-            checkedDailyToday: Boolean(payload.checkedDailyToday),
-            todayImages: Number(payload.todayImages || 0),
-            todayVideos: Number(payload.todayVideos || 0),
-            todaySpentVcoin: Number(payload.todaySpentVcoin || 0),
-            streakDays: Number(payload.streakDays || 0),
-            checkedStreakToday: Boolean(payload.checkedStreakToday),
-            claimedMilestones: Array.isArray(payload.claimedMilestones) ? payload.claimedMilestones.map(Number) : [],
-        };
     } catch {
-        return {
-            config: fallbackConfig,
-            checkedDailyToday: false,
-            todayImages: 0,
-            todayVideos: 0,
-            todaySpentVcoin: 0,
-            streakDays: 0,
-            checkedStreakToday: false,
-            claimedMilestones: [],
-        };
+        // ignore storage errors
     }
+    return null;
+};
+
+const writeCachedUserStreakStatus = (data: UserStreakStatus) => {
+    const today = getLocalTodayStr();
+    memoryStreakStatusCache = { date: today, data };
+    if (typeof window === 'undefined') return;
+    try {
+        window.localStorage.setItem(STREAK_STATUS_CACHE_KEY, JSON.stringify({ date: today, data }));
+    } catch {
+        // ignore quota errors
+    }
+};
+
+export const getUserStreakStatus = async (): Promise<UserStreakStatus> => {
+    if (inFlightStreakStatusPromise) {
+        return inFlightStreakStatusPromise;
+    }
+    const run = async (): Promise<UserStreakStatus> => {
+        const fallbackConfig = DEFAULT_CHECKIN_STREAK_CONFIG;
+        if (!supabase) {
+            return {
+                config: fallbackConfig,
+                checkedDailyToday: false,
+                todayImages: 0,
+                todayVideos: 0,
+                todaySpentVcoin: 0,
+                streakDays: 0,
+                checkedStreakToday: false,
+                claimedMilestones: [],
+            };
+        }
+        try {
+            const response = await fetch('/api/checkin-reward', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(await getSessionAuthHeader()),
+                },
+                body: JSON.stringify({ action: 'streak_status' }),
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || !payload?.success) {
+                throw new Error(payload?.message || 'Failed to load streak status');
+            }
+            const nextStatus: UserStreakStatus = {
+                config: normalizeCheckinStreakConfig(payload.config || fallbackConfig),
+                checkedDailyToday: Boolean(payload.checkedDailyToday),
+                todayImages: Number(payload.todayImages || 0),
+                todayVideos: Number(payload.todayVideos || 0),
+                todaySpentVcoin: Number(payload.todaySpentVcoin || 0),
+                streakDays: Number(payload.streakDays || 0),
+                checkedStreakToday: Boolean(payload.checkedStreakToday),
+                claimedMilestones: Array.isArray(payload.claimedMilestones) ? payload.claimedMilestones.map(Number) : [],
+            };
+            writeCachedUserStreakStatus(nextStatus);
+            return nextStatus;
+        } catch {
+            return (
+                getCachedUserStreakStatus() || {
+                    config: fallbackConfig,
+                    checkedDailyToday: false,
+                    todayImages: 0,
+                    todayVideos: 0,
+                    todaySpentVcoin: 0,
+                    streakDays: 0,
+                    checkedStreakToday: false,
+                    claimedMilestones: [],
+                }
+            );
+        }
+    };
+    inFlightStreakStatusPromise = run().finally(() => {
+        inFlightStreakStatusPromise = null;
+    });
+    return inFlightStreakStatusPromise;
 };
 
 export const performStreakCheckin = async (): Promise<{

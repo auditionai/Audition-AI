@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useModalViewportLock } from '../../components/useModalViewportLock';
 import {
   DEFAULT_CHECKIN_STREAK_CONFIG,
+  getCachedUserStreakStatus,
   getLocalTodayStr,
   getUserStreakStatus,
   performCheckin,
@@ -28,20 +29,25 @@ export const Preview10DailyCheckin: React.FC<Preview10DailyCheckinProps> = ({
   onSuccess,
   themeMode,
 }) => {
-  const [checkedIn, setCheckedIn] = useState(false);
+  const cachedInitialStreak = getCachedUserStreakStatus();
+  const [checkedIn, setCheckedIn] = useState<boolean>(() => Boolean(cachedInitialStreak?.checkedDailyToday));
   const [loading, setLoading] = useState(false);
   const [claimingStreak, setClaimingStreak] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
-  const [streakStatus, setStreakStatus] = useState<UserStreakStatus>({
-    config: DEFAULT_CHECKIN_STREAK_CONFIG,
-    checkedDailyToday: false,
-    todayImages: 0,
-    todayVideos: 0,
-    todaySpentVcoin: 0,
-    streakDays: 0,
-    checkedStreakToday: false,
-    claimedMilestones: [],
-  });
+  const [streakStatus, setStreakStatus] = useState<UserStreakStatus>(
+    () =>
+      cachedInitialStreak || {
+        config: DEFAULT_CHECKIN_STREAK_CONFIG,
+        checkedDailyToday: false,
+        todayImages: 0,
+        todayVideos: 0,
+        todaySpentVcoin: 0,
+        streakDays: 0,
+        checkedStreakToday: false,
+        claimedMilestones: [],
+      }
+  );
+  const [streakSyncing, setStreakSyncing] = useState<boolean>(() => !cachedInitialStreak);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
   useModalViewportLock(true);
@@ -54,6 +60,7 @@ export const Preview10DailyCheckin: React.FC<Preview10DailyCheckinProps> = ({
   const loadStreak = useCallback(async () => {
     const st = await getUserStreakStatus().catch(() => null);
     if (st) setStreakStatus(st);
+    setStreakSyncing(false);
   }, []);
 
   useEffect(() => {
@@ -400,7 +407,8 @@ export const Preview10DailyCheckin: React.FC<Preview10DailyCheckinProps> = ({
                   <div>
                     <div className="text-xs font-extrabold">Nhiệm vụ tích lũy</div>
                     <div className={`text-[11px] mt-0.5 ${isLight ? 'text-[#475569]' : 'text-[#94a3b8]'}`}>
-                      Hoàn thành tối thiểu <strong>3/4</strong> nhiệm vụ mỗi ngày để giữ chuỗi ({completedMissionsCount}/4)
+                      Hoàn thành tối thiểu <strong>3/4</strong> nhiệm vụ mỗi ngày để giữ chuỗi (
+                      {streakSyncing ? 'đang đồng bộ...' : `${completedMissionsCount}/4`})
                     </div>
                   </div>
                   <span

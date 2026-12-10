@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PreviewShellComponentProps } from '../preview/shared/PreviewInstance';
-import { getGenerationProviderConfig } from '../services/economyService';
+import { getGenerationProviderConfig, getUserStreakStatus } from '../services/economyService';
 import { getVisibleVideoInterfaces, type VideoInterfaceId } from '../shared/providerRouting';
 import { animateModuleSwitch, animatePageEntrance } from '../preview/shared/motionEngine';
 import { PRIMARY_NAV, SECONDARY_NAV } from '../preview/shared/navItems';
@@ -68,6 +68,21 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = (props) => {
     window.addEventListener('pv10:open-guide-video', onOpenGuide);
     return () => window.removeEventListener('pv10:open-guide-video', onOpenGuide);
   }, []);
+
+  // Background prefetch of daily check-in & mission streak progress so opening Check-in modal is instant (0ms)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const prefetch = () => {
+      void getUserStreakStatus().catch(() => {});
+    };
+    prefetch();
+    window.addEventListener('audition:generation-terminal', prefetch);
+    window.addEventListener('balance_updated', prefetch);
+    return () => {
+      window.removeEventListener('audition:generation-terminal', prefetch);
+      window.removeEventListener('balance_updated', prefetch);
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (themeMode !== 'system') return;

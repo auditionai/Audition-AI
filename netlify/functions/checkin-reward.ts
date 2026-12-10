@@ -530,16 +530,19 @@ export const handler: Handler = async (event) => {
     });
     const body = JSON.parse(event.body || '{}');
     const action = String(body?.action || 'daily');
-    const config = await loadCheckinStreakConfig();
-
     if (action === 'streak_status') {
-      const state = await getStreakStateForUser(user.id);
+      const [config, state] = await Promise.all([
+        loadCheckinStreakConfig(),
+        getStreakStateForUser(user.id),
+      ]);
       return {
         statusCode: 200,
         headers,
         body: JSON.stringify({ success: true, config, ...state }),
       };
     }
+
+    const config = await loadCheckinStreakConfig();
 
     if (action === 'streak_checkin') {
       await ensureBrowserKeyCheckinAllowed(user.id, browserKeyHash);

@@ -100,6 +100,7 @@ import { Preview10ModalPortal } from '../../components/ModalPortal';
 import {
   formatFeatureDiscountTitle,
   Preview10DiscountSummaryCard,
+  Preview10InsufficientBalanceBanner,
   Preview10ProcessingJobCard,
   Preview10ResilientMedia,
   Preview10UploadedAssetsGrid,
@@ -894,11 +895,17 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
             />
           )}
 
+          <Preview10InsufficientBalanceBanner
+            balance={userBalance}
+            requiredCost={estimatedCost}
+            onTopup={() => onNavigateView?.('topup')}
+          />
+
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isSubmitting || (userBalance !== null && estimatedCost > 0 && userBalance < estimatedCost)}
             onClick={() => void handleRender()}
-            className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2"
+            className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <PvIcon name="image" previewId="preview10" size={18} />
             <span>

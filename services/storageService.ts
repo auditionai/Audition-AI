@@ -752,9 +752,82 @@ const repairAndAssertCompleteImageBlob = async (blob: Blob) => {
   return new Blob([bytes], { type });
 };
 
-// --- NEW: UPLOAD INPUT FILE TO R2 ---
-export const uploadFileToR2 = async (file: File | Blob | string, folder: string = 'inputs'): Promise<string> => {
+const uploadBlobViaXhr = (
+    url: string,
+    blob: Blob,
+    contentType: string,
+    timeoutMs: number,
+    onProgress?: (percent: number) => void,
+): Promise<{ ok: boolean; status: number; text: string }> =>
+    new Promise((resolve, reject) => {
+        if (typeof XMLHttpRequest === 'undefined') {
+            fetchWithTimeout(url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: blob }, timeoutMs)
+                .then(async (res) => {
+                    onProgress?.(100);
+                    resolve({ ok: res.ok, status: res.status, text: await res.text().catch(() => '') });
+                })
+                .catch(reject);
+            return;
+        }
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', url, true);
+        xhr.timeout = timeoutMs;
+        xhr.setRequestHeader('Content-Type', contentType);
+        xhr.upload.onprogress = (event) => {
+            if (event.lengthComputable && event.total > 0) {
+                const rawPct = Math.round((event.loaded / event.total) * 100);
+                // Map network upload portion to 15%..99% so prep/finish transitions look smooth
+                const mapped = Math.max(15, Math.min(99, 15 + Math.round(rawPct * 0.84)));
+                onProgress?.(mapped);
+            }
+        };
+        xhr.onload = () => {
+            const ok = xhr.status >= 200 && xhr.status < 300;
+            if (ok) onProgress?.(100);
+            resolve({ ok, status: xhr.status, text: xhr.responseText || '' });
+        };
+        xhr.onerror = () => reject(new Error('Lỗi kết nối mạng khi tải tệp lên R2.'));
+        xhr.ontimeout = () => reject(new Error('Hết thời gian tải tệp lên R2. Vui lòng thử lại.'));
+        xhr.send(blob);
+    });
+
+export const UPLOAD_PROGRESS_EVENT = 'audition:upload-progress';
+
+export interface UploadProgressEventDetail {
+    id: string;
+    label: string;
+    percent: number;
+    status: 'uploading' | 'done' | 'error';
+}
+
+const emitUploadProgress = (detail: UploadProgressEventDetail) => {
+    if (typeof window === 'undefined') return;
     try {
+        window.dispatchEvent(new CustomEvent<UploadProgressEventDetail>(UPLOAD_PROGRESS_EVENT, { detail }));
+    } catch {
+        // ignore event dispatch errors
+    }
+};
+
+// --- NEW: UPLOAD INPUT FILE TO R2 ---
+export const uploadFileToR2 = async (
+    file: File | Blob | string,
+    folder: string = 'inputs',
+    onProgress?: (percent: number) => void,
+): Promise<string> => {
+    const transferId = `ul-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const fileLabel = file instanceof File && file.name ? file.name : 'tệp';
+    const report = (pct: number) => {
+        onProgress?.(pct);
+        emitUploadProgress({
+            id: transferId,
+            label: fileLabel,
+            percent: pct,
+            status: pct >= 100 ? 'done' : 'uploading',
+        });
+    };
+    try {
+        report(3);
         let blob: Blob;
         let contentType: string;
 
@@ -767,6 +840,7 @@ export const uploadFileToR2 = async (file: File | Blob | string, folder: string 
             contentType = file.type || 'image/png';
             blob = new Blob([arrayBuffer], { type: contentType });
         }
+        report(8);
         if (contentType.startsWith('image/')) {
           blob = await repairAndAssertCompleteImageBlob(blob);
         }
@@ -776,6 +850,7 @@ export const uploadFileToR2 = async (file: File | Blob | string, folder: string 
         // A recoverable corrupt input may have been re-encoded to PNG/JPEG.
         // The signed-upload metadata must always match the bytes we send.
         contentType = blob.type || contentType;
+        report(12);
 
         const prepareUpload = async (forceRefresh = false) => fetchWithTimeout('/api/storage-upload-url', {
             method: 'POST',
@@ -791,6 +866,7 @@ export const uploadFileToR2 = async (file: File | Blob | string, folder: string 
         if (!prepareResponse.ok || !preparePayload?.publicUrl) {
             throw new Error(preparePayload?.error || `Upload staging preparation failed (${prepareResponse.status}).`);
         }
+        report(15);
 
         if (preparePayload.provider === 'supabase') {
             if (!supabase || !preparePayload.path || !preparePayload.token) {
@@ -802,31 +878,27 @@ export const uploadFileToR2 = async (file: File | Blob | string, folder: string 
             if (error) {
                 throw error;
             }
+            report(100);
             return String(preparePayload.publicUrl);
         }
 
         if (!preparePayload.uploadUrl) {
             throw new Error('URL tải tệp R2 không hợp lệ.');
         }
-        let uploadResponse = await fetchWithTimeout(preparePayload.uploadUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': contentType },
-            body: blob,
-        }, 25_000);
+        const uploadTimeoutMs = blob.size > 15 * 1024 * 1024 ? 120_000 : 60_000;
+        let uploadResponse = await uploadBlobViaXhr(preparePayload.uploadUrl, blob, contentType, uploadTimeoutMs, report);
         if (!uploadResponse.ok && uploadResponse.status >= 500) {
-            uploadResponse = await fetchWithTimeout(preparePayload.uploadUrl, {
-                method: 'PUT',
-                headers: { 'Content-Type': contentType },
-                body: blob,
-            }, 25_000);
+            uploadResponse = await uploadBlobViaXhr(preparePayload.uploadUrl, blob, contentType, uploadTimeoutMs, report);
         }
         if (!uploadResponse.ok) {
-            const detail = await uploadResponse.text().catch(() => '');
+            const detail = uploadResponse.text || '';
             throw new Error(`Upload failed (${uploadResponse.status})${detail ? `: ${detail.slice(0, 180)}` : ''}.`);
         }
 
+        report(100);
         return String(preparePayload.publicUrl);
     } catch (error) {
+        emitUploadProgress({ id: transferId, label: fileLabel, percent: 0, status: 'error' });
         console.error("Secure storage upload failed:", error);
         throw error;
     }

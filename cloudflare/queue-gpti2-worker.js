@@ -4,14 +4,16 @@ import {
 } from './_queue-shared.js';
 
 const GPTI2_PROVIDERS = new Set(['gpti2_image', 'gpti2_edit']);
-const GPTI2_MODELS = new Set(['gpt-image-2', 'image-gpt-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro']);
+const GPTI2_MODELS = new Set(['gpt-image-2', 'image-gpt-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-2.1', 'nano-banana-3', 'nano-banana-pro']);
 const GPTI2_MODEL_ALIASES = {
   'image-gpt-2': 'gpt-image-2',
   'image-gpt-2.5-flare': 'gpt-image-2.5-flare',
   'image-gpt-2.5-sunburst': 'gpt-image-2.5-sunburst',
   'image-gpt-2.6-flare': 'gpt-image-2.6-flare',
   'image-gpt-2.6-sunburst': 'gpt-image-2.6-sunburst',
+  'nano-banana-2.1': 'nano-banana-2',
 };
+const GPTI2_NANO_ASPECT_RATIOS = new Set(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3']);
 const GPTI2_SIZES = {
   '1K': { '1:1': '1024x1024', '16:9': '1280x720', '9:16': '720x1280', '4:3': '1024x768', '3:4': '768x1024', '3:2': '1536x1024', '2:3': '1024x1536', '2.35:1': '1280x544', '21:9': '1280x544' },
   '2K': { '1:1': '1536x1536', '16:9': '2560x1440', '9:16': '1440x2560', '4:3': '2048x1536', '3:4': '1536x2048', '3:2': '2400x1600', '2:3': '1600x2400', '2.35:1': '2560x1088', '21:9': '2560x1088' },
@@ -165,6 +167,47 @@ const submitGpti2 = async (env, row, report) => {
   let prompt = rawPrompt;
   try { prompt = await buildSampleSwapPrompt(env, row, refs, rawPrompt); }
   catch (error) { if (String(payloadObject(row).__recipePayload?.sampleImage || payloadObject(row).sampleImage || '').trim()) { prompt = sampleSwapFallbackPrompt(rawPrompt); await report('building_payload', 'Claude sample analysis unavailable; using the strict sample-swap contract.', 'warning'); } else throw error; }
+  if (model.startsWith('nano-banana')) {
+    const rawRatio = String(payload.aspect_ratio || payload.aspectRatio || '1:1').trim();
+    const aspectRatio = GPTI2_NANO_ASPECT_RATIOS.has(rawRatio) ? rawRatio : '1:1';
+    const cappedRefs = referenceBlobs.slice(0, 8);
+    if (cappedRefs.length) {
+      await report('building_payload', `Da dung payload GPTi2 Nano: ${model}, ${aspectRatio}, ${cappedRefs.length} anh tham chieu.`);
+      const form = new FormData();
+      form.set('prompt', prompt);
+      form.set('model', model);
+      form.set('aspect_ratio', aspectRatio);
+      for (const [i, blob] of cappedRefs.entries()) {
+        form.append('image', blob, `reference-${i + 1}.jpg`);
+      }
+      await report('dispatching', `Dang gui GPTi2 Nano edit (${model}) voi ${cappedRefs.length} anh tham chieu.`);
+      response = await fetch('https://gpti2.store/v1/images/nano/edits', { method: 'POST', headers: { Authorization: `Bearer ${env.GPTI2_API_KEY}` }, body: form, signal: AbortSignal.timeout(120000) });
+    } else {
+      await report('building_payload', `Da dung payload GPTi2 Nano: ${model}, ${aspectRatio}.`);
+      await report('dispatching', `Dang gui GPTi2 Nano generation (${model}).`);
+      response = await fetch('https://gpti2.store/v1/images/nano/generations', { method: 'POST', headers: { Authorization: `Bearer ${env.GPTI2_API_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ model, prompt, aspect_ratio: aspectRatio }), signal: AbortSignal.timeout(120000) });
+    }
+    if (!response.ok) { const detail = await response.text(); throw new Error(`GPTI2_ERROR: ${detail}`); }
+    const submitData = await response.json();
+    const nanoJobId = String(submitData?.id || '').trim();
+    if (!nanoJobId) throw new Error('GPTI2_ERROR: Nano endpoint did not return job id');
+    for (let attempt = 0; attempt < 65; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      const pollRes = await fetch(`https://gpti2.store/v1/images/nano/${encodeURIComponent(nanoJobId)}`, { headers: { Authorization: `Bearer ${env.GPTI2_API_KEY}` }, signal: AbortSignal.timeout(30000) });
+      if (!pollRes.ok) continue;
+      const pollData = await pollRes.json().catch(() => ({}));
+      const st = String(pollData?.status || '').trim().toLowerCase();
+      const nanoImg = pollData?.data?.[0]?.url || pollData?.data?.[0]?.taiUrl || pollData?.data?.[0]?.b64_json;
+      if (['succeeded', 'success', 'completed', 'done'].includes(st) && nanoImg) {
+        const str = String(nanoImg).trim();
+        return /^https?:\/\//i.test(str) || str.startsWith('data:image/') ? str : `data:image/png;base64,${str}`;
+      }
+      if (['failed', 'error', 'cancelled', 'canceled', 'interrupted'].includes(st)) {
+        throw new Error(`GPTI2_ERROR: ${pollData?.error?.message || pollData?.error || 'Nano job failed'}`);
+      }
+    }
+    throw new Error('GPTI2_ERROR: Nano job timed out while polling.');
+  }
   if (refs.length) {
     await report('building_payload', `Da dung payload GPTi2: ${model}, ${size}, ${refs.length} anh tham chieu.`);
     const form = new FormData(); form.set('prompt', prompt); form.set('model', model); form.set('size', size); form.set('quality', String(payload.quality || 'low'));

@@ -41,6 +41,7 @@ import {
 import {
   formatFeatureDiscountTitle,
   Preview10DiscountSummaryCard,
+  Preview10InsufficientBalanceBanner,
   Preview10ProcessingJobCard,
   Preview10ResilientMedia,
   Preview10UploadedAssetsGrid,
@@ -51,6 +52,7 @@ import { ASPECT_RATIO_META, PROMPT_EXPANSION_LABELS, MODE_LABELS, type MaxH3Vide
 export const MaxH3VideoStudioDesktop: React.FC<{ ctx: MaxH3VideoStudioController }> = ({ ctx }) => {
   const {
     feature,
+    onNavigateView,
     notify,
     selectedModelId,
     setSelectedModelId,
@@ -86,6 +88,7 @@ export const MaxH3VideoStudioDesktop: React.FC<{ ctx: MaxH3VideoStudioController
     setUploadingMedia,
     userId,
     setUserId,
+    userBalance,
     gridCols,
     setGridCols,
     isCompactViewport,
@@ -427,10 +430,24 @@ export const MaxH3VideoStudioDesktop: React.FC<{ ctx: MaxH3VideoStudioController
                               {item.kind === 'image' ? (
                                 <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
                               ) : item.kind === 'video' ? (
-                                <video src={item.url} className="w-full h-full object-cover" muted />
+                                <video src={item.url} className="w-full h-full object-cover" muted playsInline preload="metadata" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#076f77]">
                                   Audio
+                                </div>
+                              )}
+                              {item.uploading && (
+                                <div className="absolute inset-0 z-10 bg-slate-950/60 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1 px-1.5">
+                                  <span className="w-5 h-5 rounded-full border-2 border-cyan-300 border-t-transparent animate-spin" />
+                                  <span className="text-[11px] font-extrabold text-white tabular-nums">
+                                    {item.uploadProgress ?? 0}%
+                                  </span>
+                                  <div className="w-full h-1 rounded-full bg-white/25 overflow-hidden">
+                                    <div
+                                      className="h-full bg-cyan-400 transition-all duration-150"
+                                      style={{ width: `${Math.max(5, Math.min(100, item.uploadProgress ?? 0))}%` }}
+                                    />
+                                  </div>
                                 </div>
                               )}
                               <span
@@ -439,14 +456,16 @@ export const MaxH3VideoStudioDesktop: React.FC<{ ctx: MaxH3VideoStudioController
                               >
                                 {referenceLabels[idx]}
                               </span>
-                              <button
-                                type="button"
-                                onClick={() => setReferenceItems((prev) => prev.filter((r) => r.id !== item.id))}
-                                className="absolute top-1 right-1 w-4.5 h-4.5 rounded-full text-[11px] font-bold leading-none flex items-center justify-center cursor-pointer shadow-sm"
-                                style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', color: '#ffffff' }}
-                              >
-                                ×
-                              </button>
+                              {!item.uploading && (
+                                <button
+                                  type="button"
+                                  onClick={() => setReferenceItems((prev) => prev.filter((r) => r.id !== item.id))}
+                                  className="absolute top-1 right-1 w-4.5 h-4.5 rounded-full text-[11px] font-bold leading-none flex items-center justify-center cursor-pointer shadow-sm"
+                                  style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', color: '#ffffff' }}
+                                >
+                                  ×
+                                </button>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -832,11 +851,17 @@ export const MaxH3VideoStudioDesktop: React.FC<{ ctx: MaxH3VideoStudioController
               />
             )}
 
+            <Preview10InsufficientBalanceBanner
+              balance={userBalance}
+              requiredCost={estimatedCost}
+              onTopup={() => onNavigateView?.('topup')}
+            />
+
             <button
               type="button"
-              disabled={isSubmitting || uploadingMedia}
+              disabled={isSubmitting || uploadingMedia || (userBalance !== null && estimatedCost > 0 && userBalance < estimatedCost)}
               onClick={() => void handleRender()}
-              className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+              className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
             >
               <PvIcon name="video" previewId="preview10" size={18} />
               <span>{isSubmitting ? 'Đang gửi lệnh tạo video...' : 'Tạo video'}</span>

@@ -40,7 +40,7 @@ const IMAGE_STEPS: StepDetail[] = [
   {
     step: '04',
     title: 'Model AI, Tỷ lệ khung hình & Tùy chỉnh thêm',
-    desc: 'Chọn Model AI phù hợp (GPT 2.6 Flare, GPT Image 2, Nano Banana Pro...), tỷ lệ khung hình (9:16, 3:4, 1:1, 16:9...) và chất lượng 1K/2K/4K.',
+    desc: 'Chọn Model AI phù hợp (GPT 2.6 Flare, Nano Banana 3, Nano Banana Pro...), tỷ lệ khung hình (9:16, 3:4, 1:1, 16:9...) và chất lượng 1K/2K/4K.',
     highlights: ['Kiểm tra chi phí Vcoin hiển thị ngay trên nút Tạo ảnh', 'Theo dõi tiến trình ở góc trên thanh công cụ'],
   },
 ];

@@ -98,7 +98,7 @@ const TIER_META: Record<TierKey, TierConfig> = {
 const MODEL_PRICING_ROWS = {
   image: [
     { name: 'GPT Image 2.6 Flare (Ảnh Đơn / Couple / Squad)', cost: 5, unit: 'Vcoin / ảnh', badge: 'Phổ biến' },
-    { name: 'Nano Banana 2.1 / Pro (4K Audition)', cost: 4, unit: 'Vcoin / ảnh' },
+    { name: 'Nano Banana 3 / Pro (4K Audition)', cost: 4, unit: 'Vcoin / ảnh' },
     { name: 'Flux Kontext / Pose Reference', cost: 5, unit: 'Vcoin / ảnh' },
     { name: 'Upscale & Làm nét 4K', cost: 2, unit: 'Vcoin / ảnh' },
   ],
@@ -727,7 +727,7 @@ export const Preview10TopUp: React.FC<Preview10TopUpProps> = ({ onNavigate }) =>
                     </tr>
                     {[
                       { label: 'Ảnh 3D 4K (GPT Image 2.6)', cost: 5 },
-                      { label: 'Ảnh Nano Banana 2.1 / Pro', cost: 4 },
+                      { label: 'Ảnh Nano Banana 3 / Pro', cost: 4 },
                       { label: 'Video AI (Grok / Seedance 5s)', cost: 15 },
                       { label: 'Video Motion Control 2.6', cost: 20 },
                     ].map((row) => (

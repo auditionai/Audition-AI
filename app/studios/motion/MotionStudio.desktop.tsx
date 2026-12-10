@@ -52,6 +52,7 @@ import { Preview10Select } from '../../components/Select';
 import {
   formatFeatureDiscountTitle,
   Preview10DiscountSummaryCard,
+  Preview10InsufficientBalanceBanner,
   Preview10ProcessingJobCard,
   Preview10ResilientMedia,
   Preview10UploadedAssetsGrid,
@@ -268,7 +269,11 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                   >
                     <div className="text-left">
                       <div className="text-[13px] font-medium text-[#263043]">
-                        {uploadingMedia ? 'Đang tải tệp mẫu...' : '+ Chọn / Tải ảnh nhân vật'}
+                        {(() => {
+                          const uploadingImg = refImages.find((r) => r.uploading);
+                          if (uploadingImg) return `Đang tải ảnh lên... ${uploadingImg.uploadProgress ?? 0}%`;
+                          return '+ Chọn / Tải ảnh nhân vật';
+                        })()}
                       </div>
                       <div className="text-[11px] text-[#8a98a9]">
                         Tối đa {MAX_MOTION_IMAGES} ảnh từ máy hoặc kho lịch sử (tự gắn Image 1, Image 2...)
@@ -285,14 +290,16 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                   >
                     <div className="text-left">
                       <div className="text-[13px] font-medium text-[#263043]">
-                        {uploadingMedia
-                          ? 'Đang tải video mẫu...'
-                          : refVideos.length > 0
+                        {(() => {
+                          const uploadingVid = refVideos.find((r) => r.uploading);
+                          if (uploadingVid) return `Đang tải video mẫu... ${uploadingVid.uploadProgress ?? 0}%`;
+                          return refVideos.length > 0
                             ? `✓ Đã tải Video 1 (${primaryVideoDurationSec}s) · Bấm để đổi`
-                            : '+ Tải video chuyển động mẫu'}
+                            : '+ Tải video chuyển động mẫu';
+                        })()}
                       </div>
                       <div className="text-[11px] text-[#8a98a9]">
-                        Tối đa {MAX_MOTION_VIDEOS} video (tối đa {MAX_MOTION_VIDEO_SECONDS}s, giữ sẵn âm thanh gốc · tự gắn Video 1)
+                        Tối đa {MAX_MOTION_VIDEOS} video (2–{MAX_MOTION_VIDEO_SECONDS}s, giữ sẵn âm thanh gốc · tự gắn Video 1)
                       </div>
                     </div>
                     <span className="text-xl font-light text-[#4e687b]">+</span>
@@ -308,10 +315,24 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                           {item.kind === 'image' ? (
                             <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
                           ) : item.kind === 'video' ? (
-                            <video src={item.url} className="w-full h-full object-cover" muted />
+                            <video src={item.url} className="w-full h-full object-cover" muted playsInline preload="metadata" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#076f77]">
                               Audio
+                            </div>
+                          )}
+                          {item.uploading && (
+                            <div className="absolute inset-0 z-10 bg-slate-950/60 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1 px-1.5">
+                              <span className="w-5 h-5 rounded-full border-2 border-cyan-300 border-t-transparent animate-spin" />
+                              <span className="text-[11px] font-extrabold text-white tabular-nums">
+                                {item.uploadProgress ?? 0}%
+                              </span>
+                              <div className="w-full h-1 rounded-full bg-white/25 overflow-hidden">
+                                <div
+                                  className="h-full bg-cyan-400 transition-all duration-150"
+                                  style={{ width: `${Math.max(5, Math.min(100, item.uploadProgress ?? 0))}%` }}
+                                />
+                              </div>
                             </div>
                           )}
                           <span
@@ -321,14 +342,16 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                             {referenceLabels[idx]}
                             {item.kind === 'video' && item.durationSec ? ` · ${item.durationSec}s` : ''}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => setReferenceItems((prev) => prev.filter((r) => r.id !== item.id))}
-                            className="absolute top-1 right-1 w-4.5 h-4.5 rounded-full text-[11px] font-bold leading-none flex items-center justify-center cursor-pointer shadow-sm"
-                            style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', color: '#ffffff' }}
-                          >
-                            ×
-                          </button>
+                          {!item.uploading && (
+                            <button
+                              type="button"
+                              onClick={() => setReferenceItems((prev) => prev.filter((r) => r.id !== item.id))}
+                              className="absolute top-1 right-1 w-4.5 h-4.5 rounded-full text-[11px] font-bold leading-none flex items-center justify-center cursor-pointer shadow-sm"
+                              style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', color: '#ffffff' }}
+                            >
+                              ×
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -650,11 +673,17 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
               />
             )}
 
+            <Preview10InsufficientBalanceBanner
+              balance={userBalance}
+              requiredCost={estimatedCost}
+              onTopup={() => onNavigateView?.('topup')}
+            />
+
             <button
               type="button"
-              disabled={isSubmitting || uploadingMedia}
+              disabled={isSubmitting || uploadingMedia || (userBalance !== null && estimatedCost > 0 && userBalance < estimatedCost)}
               onClick={() => void handleRender()}
-              className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+              className="tst-btn-cyan-rect tst-cta-route w-full h-12 text-sm font-bold text-[#04212A] disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
             >
               <PvIcon name="film" previewId="preview10" size={18} />
               <span>
@@ -1028,14 +1057,51 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
         onClose={() => setPickerOpen(false)}
         onConfirm={async (selectedUrls, newlyUploaded) => {
           setPickerOpen(false);
+          if (selectedUrls.length === 0) return;
+
+          const targetUrls = selectedUrls.slice(0, MAX_MOTION_IMAGES);
+          const optimisticImages = targetUrls.map((u, idx) => {
+            const needsUpload = u.startsWith('data:');
+            return {
+              id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+              kind: 'image' as const,
+              url: u,
+              name: `Image ${idx + 1}`,
+              uploading: needsUpload,
+              uploadProgress: needsUpload ? 5 : 100,
+            };
+          });
+
+          setReferenceItems((prev) => [...optimisticImages, ...prev.filter((r) => r.kind !== 'image')]);
+
+          const hasPendingUploads = optimisticImages.some((img) => img.uploading) || newlyUploaded.some((n) => n.url.startsWith('data:'));
+          if (!hasPendingUploads) {
+            notify(`Đã chọn ${optimisticImages.length} ảnh nhân vật.`, 'success');
+            return;
+          }
+
           setUploadingMedia(true);
           try {
             const uploadedUrlMap = new Map<string, string>();
+            await Promise.all(
+              optimisticImages.map(async (img) => {
+                if (!img.uploading) return;
+                const r2Url = await ensureR2Url(img.url, 'inputs/motion-control', (pct) => {
+                  setReferenceItems((prev) =>
+                    prev.map((r) => (r.id === img.id ? { ...r, uploadProgress: pct } : r)),
+                  );
+                });
+                uploadedUrlMap.set(img.url, r2Url);
+                setReferenceItems((prev) =>
+                  prev.map((r) => (r.id === img.id ? { ...r, url: r2Url, uploading: false, uploadProgress: 100 } : r)),
+                );
+              }),
+            );
+
             if (newlyUploaded.length > 0) {
               const syncedItems = await Promise.all(
                 newlyUploaded.map(async (item) => {
-                  const r2Url = await ensureR2Url(item.url, 'inputs/motion-control');
-                  uploadedUrlMap.set(item.url, r2Url);
+                  const r2Url = uploadedUrlMap.get(item.url) || (await ensureR2Url(item.url, 'inputs/motion-control'));
                   return { ...item, url: r2Url };
                 }),
               );
@@ -1044,22 +1110,9 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                 return [...syncedItems, ...prev.filter((p) => !existingUrls.has(p.url))].slice(0, 40);
               });
             }
-
-            if (selectedUrls.length === 0) return;
-
-            const nonImages = referenceItems.filter((r) => r.kind !== 'image');
-            const targetUrls = selectedUrls.slice(0, MAX_MOTION_IMAGES);
-            const uploadedImages = await Promise.all(
-              targetUrls.map(async (u, idx) => ({
-                id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
-                kind: 'image' as const,
-                url: uploadedUrlMap.get(u) || (await ensureR2Url(u, 'inputs/motion-control')),
-                name: `Image ${idx + 1}`,
-              })),
-            );
-            setReferenceItems([...uploadedImages, ...nonImages]);
-            notify(`Đã chọn ${uploadedImages.length} ảnh nhân vật.`, 'success');
+            notify(`Đã tải xong ${optimisticImages.length} ảnh nhân vật.`, 'success');
           } catch (err: any) {
+            setReferenceItems((prev) => prev.filter((r) => !r.uploading));
             notify(`Lỗi tải ảnh lên: ${err?.message || err}`, 'error');
           } finally {
             setUploadingMedia(false);

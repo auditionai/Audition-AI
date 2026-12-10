@@ -509,6 +509,7 @@ export const GenerationTool: React.FC<GenerationToolProps> = ({ feature, lang, o
   const isGptAvailable = isTierAvailable('gpt');
   const imageModelAvailability: Record<TstGenerationTier, boolean> = {
     flash: isFlashAvailable,
+    nano_3: isTierAvailable('nano_3'),
     pro: isProAvailable,
     gpt: isGptAvailable,
     gpt_flare: isTierAvailable('gpt_flare'),

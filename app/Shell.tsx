@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PreviewShellComponentProps } from '../preview/shared/PreviewInstance';
+import { DOWNLOAD_PROGRESS_EVENT, type DownloadProgressEventDetail } from '../services/downloadService';
+import { UPLOAD_PROGRESS_EVENT, type UploadProgressEventDetail } from '../services/storageService';
 import { getGenerationProviderConfig, getUserStreakStatus } from '../services/economyService';
 import { getVisibleVideoInterfaces, type VideoInterfaceId } from '../shared/providerRouting';
 import { animateModuleSwitch, animatePageEntrance } from '../preview/shared/motionEngine';
@@ -49,6 +51,9 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = (props) => {
   });
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() => isVietnamNightTime());
   const [guideVideoOpen, setGuideVideoOpen] = useState(false);
+  const [activeTransfers, setActiveTransfers] = useState<
+    Array<{ id: string; direction: 'upload' | 'download'; label: string; percent: number; status: 'active' | 'done' | 'error' }>
+  >([]);
   const [visibleVideoInterfaces, setVisibleVideoInterfaces] = useState<VideoInterfaceId[]>(['tst', 'maxh3']);
   const { profile, queueStats, limits } = useShellData(isAuthenticated);
 
@@ -67,6 +72,55 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = (props) => {
     const onOpenGuide = () => setGuideVideoOpen(true);
     window.addEventListener('pv10:open-guide-video', onOpenGuide);
     return () => window.removeEventListener('pv10:open-guide-video', onOpenGuide);
+  }, []);
+
+  useEffect(() => {
+    const upsertTransfer = (entry: {
+      id: string;
+      direction: 'upload' | 'download';
+      label: string;
+      percent: number;
+      status: 'active' | 'done' | 'error';
+    }) => {
+      setActiveTransfers((prev) => {
+        const exists = prev.some((x) => x.id === entry.id);
+        return exists ? prev.map((x) => (x.id === entry.id ? entry : x)) : [...prev, entry].slice(-4);
+      });
+      if (entry.status === 'done' || entry.status === 'error') {
+        window.setTimeout(() => {
+          setActiveTransfers((prev) => prev.filter((x) => x.id !== entry.id));
+        }, entry.status === 'done' ? 1200 : 2200);
+      }
+    };
+
+    const onDownloadProgress = (ev: Event) => {
+      const detail = (ev as CustomEvent<DownloadProgressEventDetail>).detail;
+      if (!detail?.id) return;
+      upsertTransfer({
+        id: detail.id,
+        direction: 'download',
+        label: detail.filename,
+        percent: detail.percent,
+        status: detail.status === 'downloading' ? 'active' : detail.status,
+      });
+    };
+    const onUploadProgress = (ev: Event) => {
+      const detail = (ev as CustomEvent<UploadProgressEventDetail>).detail;
+      if (!detail?.id) return;
+      upsertTransfer({
+        id: detail.id,
+        direction: 'upload',
+        label: detail.label,
+        percent: detail.percent,
+        status: detail.status === 'uploading' ? 'active' : detail.status,
+      });
+    };
+    window.addEventListener(DOWNLOAD_PROGRESS_EVENT, onDownloadProgress);
+    window.addEventListener(UPLOAD_PROGRESS_EVENT, onUploadProgress);
+    return () => {
+      window.removeEventListener(DOWNLOAD_PROGRESS_EVENT, onDownloadProgress);
+      window.removeEventListener(UPLOAD_PROGRESS_EVENT, onUploadProgress);
+    };
   }, []);
 
   // Background prefetch of daily check-in & mission streak progress so opening Check-in modal is instant (0ms)
@@ -147,6 +201,52 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = (props) => {
           }}
           onClose={() => setShowCheckin(false)}
         />
+      )}
+
+      {activeTransfers.length > 0 && (
+        <div className="fixed bottom-4 right-4 z-[9998] flex flex-col gap-2 max-w-[300px] w-[calc(100vw-2rem)] pointer-events-none">
+          {activeTransfers.map((tr) => {
+            const isUpload = tr.direction === 'upload';
+            const statusText =
+              tr.status === 'done'
+                ? isUpload
+                  ? 'Tải lên hoàn tất'
+                  : 'Tải xuống hoàn tất'
+                : tr.status === 'error'
+                  ? isUpload
+                    ? 'Tải lên thất bại'
+                    : 'Tải xuống thất bại'
+                  : `${isUpload ? 'Đang tải lên' : 'Đang tải xuống'} ${tr.label}`;
+            return (
+              <div
+                key={tr.id}
+                className="pointer-events-auto rounded-2xl border border-[#0ea5ad]/40 bg-[var(--pv-surface,#ffffff)]/95 backdrop-blur-md shadow-[0_12px_32px_rgba(15,23,42,0.18)] px-3.5 py-2.5 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {tr.status === 'active' ? (
+                      <span className="w-3.5 h-3.5 rounded-full border-2 border-[#0ea5ad] border-t-transparent animate-spin shrink-0" />
+                    ) : tr.status === 'done' ? (
+                      <span className="w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0">✓</span>
+                    ) : (
+                      <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shrink-0">!</span>
+                    )}
+                    <span className="font-semibold text-[var(--pv-text,#163244)] truncate">{statusText}</span>
+                  </div>
+                  <span className="font-bold text-[#076f77] tabular-nums shrink-0">{tr.percent}%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-[#0ea5ad]/15 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-150 ${
+                      tr.status === 'error' ? 'bg-rose-500' : tr.status === 'done' ? 'bg-emerald-500' : 'bg-[#0ea5ad]'
+                    }`}
+                    style={{ width: `${Math.max(4, Math.min(100, tr.percent))}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );

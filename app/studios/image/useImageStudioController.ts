@@ -183,6 +183,14 @@ export const BASE_IMAGE_MODEL_OPTIONS: Array<{
     speedLabel: 'Chi tiết cao',
   },
   {
+    tier: 'nano_3',
+    name: 'Nano Banana 3',
+    provider: 'google',
+    providerLabel: 'Google',
+    tag: 'MỚI NHẤT',
+    speedLabel: 'Siêu nét 4K/8K',
+  },
+  {
     tier: 'flash',
     name: 'Nano Banana 2.1',
     provider: 'google',
@@ -233,7 +241,7 @@ const { notify } = useNotification();
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [latestResultUrl, setLatestResultUrl] = useState<string | null>(null);
-  const [userBalance, setUserBalance] = useState<number>(0);
+  const [userBalance, setUserBalance] = useState<number | null>(null);
   const [sampleAssets, setSampleAssets] = useState<{ characterUrl?: string; sampleUrl?: string }>({});
 
   const [runtimeModels, setRuntimeModels] = useState<TstRuntimeModel[]>([]);

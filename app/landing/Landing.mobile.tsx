@@ -275,7 +275,7 @@ export const LandingMobile: React.FC<LandingViewProps> = ({
           </div>
         </section>
 
-        {/* ==================== 2. SPOTLIGHT MODEL MỚI (Nano Banana 2.1 — Exact Tramsangtao Layout) ==================== */}
+        {/* ==================== 2. SPOTLIGHT MODEL MỚI (Nano Banana 3 — Exact Tramsangtao Layout) ==================== */}
         <section id="spotlight" className="relative w-full bg-[var(--pv-bg)] py-20 sm:py-28 px-4 sm:px-8 overflow-hidden">
           {isDark && (
             <div
@@ -298,12 +298,12 @@ export const LandingMobile: React.FC<LandingViewProps> = ({
                 <br />
                 <span className="inline-flex items-center justify-center gap-3 mt-1.5">
                   <BrandMark brand="Google" size={38} />
-                  <span className={`italic pr-2 ${heroBrandGradient}`}>Nano Banana 2.1</span>
+                  <span className={`italic pr-2 ${heroBrandGradient}`}>Nano Banana 3</span>
                 </span>
               </h2>
 
               <p className="text-sm sm:text-[15px] text-[var(--pv-muted)] max-w-xl mx-auto leading-relaxed">
-                Model tạo ảnh mới nhất của Google: ảnh chân thực tới 4K, kết hợp được nhiều ảnh tham chiếu trong một lần tạo · Có thể sử dụng ngay hôm nay
+                Model tạo ảnh thế hệ mới nhất của Google: siêu nét lên tới 4K/8K, kết hợp nhiều ảnh tham chiếu chuẩn xác trong một lần tạo · Có thể sử dụng ngay hôm nay
               </p>
 
               <div className="w-full text-left rounded-2xl border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/45 p-4 sm:p-5 backdrop-blur-md space-y-3 transition-all focus-within:border-[#22d3ee]/50 focus-within:shadow-[0_0_0_1px_rgba(34,211,238,0.25)]">
@@ -320,7 +320,7 @@ export const LandingMobile: React.FC<LandingViewProps> = ({
                 />
                 <div className="flex items-center justify-between gap-3 pt-1">
                   <span className="text-xs font-medium text-[var(--pv-dim)]">
-                    Nano Banana 2.1
+                    Nano Banana 3
                   </span>
                   <button
                     type="button"

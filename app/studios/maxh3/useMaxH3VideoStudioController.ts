@@ -62,6 +62,8 @@ export type ReferenceMediaItem = {
   kind: 'image' | 'video' | 'audio';
   url: string;
   name: string;
+  uploading?: boolean;
+  uploadProgress?: number;
 };
 
 export const ASPECT_RATIO_META: Record<string, { label: string; hint: string; box: string }> = {
@@ -88,6 +90,7 @@ export const MODE_LABELS: Record<MaxH3VideoMode, string> = {
 
 export function useMaxH3VideoStudioController({
   feature,
+  onNavigateView,
 }: Preview10MaxH3VideoStudioProps) {
 const { notify } = useNotification();
 
@@ -109,6 +112,7 @@ const { notify } = useNotification();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [userId, setUserId] = useState<string>('');
+  const [userBalance, setUserBalance] = useState<number | null>(null);
   const [gridCols, setGridCols] = useState<number>(() =>
     typeof window !== 'undefined' && window.innerWidth < 640 ? 2 : 6
   );
@@ -167,6 +171,7 @@ const { notify } = useNotification();
         ]);
         if (!mounted) return;
         if (profile?.id) setUserId(profile.id);
+        if (profile) setUserBalance(Number(profile.vcoin_balance || 0));
         setAuditionPricing(pricing);
         if (pCfg) setProviderConfig(pCfg);
         if (dCfg) setDiscountConfig(dCfg);
@@ -182,8 +187,17 @@ const { notify } = useNotification();
       }
     };
     void loadMeta();
+    const syncBalance = () => {
+      void getUserProfile({ force: true })
+        .then((p) => {
+          if (mounted && p) setUserBalance(Number(p.vcoin_balance || 0));
+        })
+        .catch(() => {});
+    };
+    window.addEventListener('balance_updated', syncBalance);
     return () => {
       mounted = false;
+      window.removeEventListener('balance_updated', syncBalance);
     };
   }, []);
 
@@ -568,7 +582,7 @@ const { notify } = useNotification();
 
     setUploadingMedia(true);
     try {
-      const added: ReferenceMediaItem[] = [];
+      let uploadedCount = 0;
       for (const file of incoming) {
         const mime = String(file.type || '').toLowerCase();
         const ext = String(file.name.split('.').pop() || '').toLowerCase();
@@ -631,28 +645,45 @@ const { notify } = useNotification();
           audCount += 1;
         }
 
-        const url = await uploadFileToR2(uploadTarget, 'inputs/maxh3-ref');
-        if (kind === 'image') {
-          void saveLocalUploadHistoryItems([{ url, label: file.name || 'Ảnh mẫu' }]);
-          setUploadedHistoryAssets((prev) => {
-            const nextItem: PickerAssetItem = {
-              id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-              url,
-              label: file.name || 'Ảnh mẫu',
-            };
-            return [nextItem, ...prev.filter((p) => p.url !== url)].slice(0, 40);
+        const tempId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const previewUrl = URL.createObjectURL(file);
+        setReferenceItems((prev) => [
+          ...prev,
+          { id: tempId, kind, url: previewUrl, name: file.name, uploading: true, uploadProgress: 3 },
+        ]);
+
+        try {
+          const url = await uploadFileToR2(uploadTarget, 'inputs/maxh3-ref', (pct) => {
+            setReferenceItems((prev) =>
+              prev.map((item) => (item.id === tempId ? { ...item, uploadProgress: pct } : item)),
+            );
           });
+          setReferenceItems((prev) =>
+            prev.map((item) =>
+              item.id === tempId ? { ...item, url, uploading: false, uploadProgress: 100 } : item,
+            ),
+          );
+          window.setTimeout(() => URL.revokeObjectURL(previewUrl), 1500);
+          if (kind === 'image') {
+            void saveLocalUploadHistoryItems([{ url, label: file.name || 'Ảnh mẫu' }]);
+            setUploadedHistoryAssets((prev) => {
+              const nextItem: PickerAssetItem = {
+                id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                url,
+                label: file.name || 'Ảnh mẫu',
+              };
+              return [nextItem, ...prev.filter((p) => p.url !== url)].slice(0, 40);
+            });
+          }
+          uploadedCount += 1;
+        } catch (fileErr) {
+          setReferenceItems((prev) => prev.filter((item) => item.id !== tempId));
+          URL.revokeObjectURL(previewUrl);
+          throw fileErr;
         }
-        added.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          kind,
-          url,
-          name: file.name,
-        });
       }
-      if (added.length > 0) {
-        setReferenceItems((prev) => [...prev, ...added]);
-        notify(`Đã tải lên ${added.length} tệp mẫu.`, 'success');
+      if (uploadedCount > 0) {
+        notify(`Đã tải lên ${uploadedCount} tệp mẫu.`, 'success');
       }
     } catch (err: any) {
       notify(`Lỗi tải tệp mẫu: ${err?.message || err}`, 'error');
@@ -811,6 +842,7 @@ const { notify } = useNotification();
   
   return {
     feature,
+    onNavigateView,
     notify,
     selectedModelId,
     setSelectedModelId,
@@ -846,6 +878,8 @@ const { notify } = useNotification();
     setUploadingMedia,
     userId,
     setUserId,
+    userBalance,
+    setUserBalance,
     gridCols,
     setGridCols,
     isCompactViewport,

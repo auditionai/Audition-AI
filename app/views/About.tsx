@@ -41,7 +41,7 @@ const CORE_ENGINES = [
   {
     step: '02',
     name: 'Multi-Model Image & Video Suite',
-    detail: 'Tích hợp GPT Image 2, GPT 2.6 Flare/Sunburst, Nano Banana 2.1/Pro, Kling AI và Veo với độ phân giải lên tới 4K.',
+    detail: 'Tích hợp GPT Image 2.5/2.6 Flare & Sunburst, Nano Banana 3/Pro, MiniMax H3 Max, Kling AI và Veo với độ phân giải lên tới 4K/8K.',
   },
   {
     step: '03',

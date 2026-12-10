@@ -66,7 +66,7 @@ export const DEFAULT_ALLOWED_MODELS_BY_FEATURE: Partial<Record<GenerationProvide
   sharpen_upscale: ['gpt-image-2.5-flare'],
 };
 
-export const GPTI2_IMAGE_MODELS = ['image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-pro'];
+export const GPTI2_IMAGE_MODELS = ['image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-3', 'nano-banana-pro'];
 
 /** Stable model key shared by Admin/UI; providers translate this to their own slug. */
 export const canonicalGenerationModelId = (value: unknown) => {

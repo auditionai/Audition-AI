@@ -73,6 +73,8 @@ export type ReferenceMediaItem = {
   url: string;
   name: string;
   durationSec?: number;
+  uploading?: boolean;
+  uploadProgress?: number;
 };
 
 export const MINIMAX_H3_MAX_SPEC = getMaxH3ModelSpec('minimax-h3-max');
@@ -294,7 +296,7 @@ const { notify } = useNotification();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [userBalance, setUserBalance] = useState(0);
+  const [userBalance, setUserBalance] = useState<number | null>(null);
   const [userId, setUserId] = useState<string | undefined>(undefined);
   const [allJobs, setAllJobs] = useState<GeneratedImage[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'processing' | 'failed'>('all');
@@ -725,14 +727,18 @@ const { notify } = useNotification();
     return merged;
   }, [sessionOutputAssets, uploadedHistoryAssets]);
 
-  const ensureR2Url = useCallback(async (url: string, folder = 'inputs/motion-control') => {
+  const ensureR2Url = useCallback(async (url: string, folder = 'inputs/motion-control', onProgress?: (percent: number) => void) => {
     const trimmed = String(url || '').trim();
-    if (!trimmed.startsWith('data:')) return trimmed;
+    if (!trimmed.startsWith('data:')) {
+      onProgress?.(100);
+      return trimmed;
+    }
+    onProgress?.(5);
     const res = await fetch(trimmed);
     const blob = await res.blob();
     const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
     const file = new File([blob], `upload-${Date.now()}.${ext}`, { type: blob.type || 'image/png' });
-    return uploadFileToR2(file, folder);
+    return uploadFileToR2(file, folder, onProgress);
   }, []);
 
   const handleUploadMotionVideo = async (files: FileList) => {
@@ -750,13 +756,14 @@ const { notify } = useNotification();
       return;
     }
 
+    const objectUrl = URL.createObjectURL(file);
+    const tempId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setUploadingMedia(true);
     try {
-      const objectUrl = URL.createObjectURL(file);
       const { duration: rawDuration, aspectRatio: detectedAspectRatio } = await measureVideoMetadata(objectUrl);
-      URL.revokeObjectURL(objectUrl);
 
       if (rawDuration < 2 || rawDuration > MAX_MOTION_VIDEO_SECONDS) {
+        URL.revokeObjectURL(objectUrl);
         notify(
           `Video mẫu dài ${rawDuration.toFixed(1)}s — MaxH3 yêu cầu video mẫu từ 2 đến ${MAX_MOTION_VIDEO_SECONDS} giây.`,
           'warning',
@@ -765,22 +772,39 @@ const { notify } = useNotification();
       }
 
       const durationSec = Math.max(2, Math.min(MAX_MOTION_VIDEO_SECONDS, Math.round(rawDuration)));
+      setAspectRatio(detectedAspectRatio);
+
+      // Show instant thumbnail immediately with live % progress overlay
+      const optimisticVideoItem: ReferenceMediaItem = {
+        id: tempId,
+        kind: 'video',
+        url: objectUrl,
+        name: file.name,
+        durationSec,
+        uploading: true,
+        uploadProgress: 3,
+      };
+      setReferenceItems((prev) => [...prev.filter((item) => item.kind !== 'video'), optimisticVideoItem]);
+
       const fallbackMime =
         ext === 'mov' ? 'video/quicktime' : ext === 'webm' ? 'video/webm' : 'video/mp4';
       const uploadTarget = file.type ? file : new File([file], file.name, { type: fallbackMime });
-      const url = await uploadFileToR2(uploadTarget, 'inputs/motion-control');
+      const url = await uploadFileToR2(uploadTarget, 'inputs/motion-control', (pct) => {
+        setReferenceItems((prev) =>
+          prev.map((item) => (item.id === tempId ? { ...item, uploadProgress: pct } : item)),
+        );
+      });
 
-      const nextVideoItem: ReferenceMediaItem = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        kind: 'video',
-        url,
-        name: file.name,
-        durationSec,
-      };
-      setReferenceItems((prev) => [...prev.filter((item) => item.kind !== 'video'), nextVideoItem]);
-      setAspectRatio(detectedAspectRatio);
+      setReferenceItems((prev) =>
+        prev.map((item) =>
+          item.id === tempId ? { ...item, url, uploading: false, uploadProgress: 100 } : item,
+        ),
+      );
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
       notify(`Đã tải video mẫu (${durationSec}s · ${detectedAspectRatio}).`, 'success');
     } catch (err: any) {
+      setReferenceItems((prev) => prev.filter((item) => item.id !== tempId));
+      URL.revokeObjectURL(objectUrl);
       notify(`Lỗi tải video mẫu: ${err?.message || err}`, 'error');
     } finally {
       setUploadingMedia(false);

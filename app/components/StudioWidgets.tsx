@@ -679,3 +679,40 @@ export const Preview10ResilientMedia: React.FC<ResilientMediaProps> = ({
     />
   );
 };
+
+/* -------------------------------------------------------------------------- */
+/* INSUFFICIENT BALANCE FORECAST BANNER (Tramsangtao-style above CTA)         */
+/* -------------------------------------------------------------------------- */
+export interface Preview10InsufficientBalanceBannerProps {
+  balance: number | null | undefined;
+  requiredCost: number;
+  onTopup?: () => void;
+}
+
+export const Preview10InsufficientBalanceBanner: React.FC<Preview10InsufficientBalanceBannerProps> = ({
+  balance,
+  requiredCost,
+  onTopup,
+}) => {
+  if (balance === null || balance === undefined || !Number.isFinite(balance)) return null;
+  if (!Number.isFinite(requiredCost) || requiredCost <= 0) return null;
+  if (balance >= requiredCost) return null;
+
+  return (
+    <div className="w-full rounded-2xl border border-amber-400/35 bg-amber-500/12 px-3.5 py-2.5 text-center space-y-0.5">
+      <div className="text-[12.5px] font-bold text-amber-500 dark:text-amber-400">
+        Không đủ Vcoin (Cần {requiredCost.toLocaleString('vi-VN')} · Hiện có {balance.toLocaleString('vi-VN')})
+      </div>
+      {onTopup && (
+        <button
+          type="button"
+          onClick={onTopup}
+          className="inline-flex items-center justify-center gap-1 text-[12.5px] font-bold text-[#0891b2] hover:text-[#06b6d4] transition cursor-pointer"
+        >
+          <span>Mua thêm Vcoin</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      )}
+    </div>
+  );
+};

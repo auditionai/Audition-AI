@@ -27,6 +27,9 @@ export const HERO_SLIDES = [
     view: 'dance_video_orders' as ViewId,
     imageLight: '/assets/audition-characters/desktop-hero-squad-light-v2.webp',
     imageDark: '/assets/audition-characters/desktop-hero-squad-v2.webp',
+    mobileImageLight: '/assets/audition-characters/mobile-hero-squad-light-v2.webp',
+    mobileImageDark: '/assets/audition-characters/mobile-hero-squad-v2.webp',
+    mobileObjectPosition: '56% 8%',
   },
   {
     eyebrow: 'AUDITION AI STUDIO 2027',
@@ -38,6 +41,9 @@ export const HERO_SLIDES = [
     view: 'tools' as ViewId,
     imageLight: '/assets/audition-characters/desktop-hero-crew-light.webp',
     imageDark: '/assets/audition-characters/desktop-hero-crew.webp',
+    mobileImageLight: '/assets/audition-characters/mobile-hero-crew-light.webp',
+    mobileImageDark: '/assets/audition-characters/mobile-hero-crew.webp',
+    mobileObjectPosition: '58% 6%',
   },
   {
     eyebrow: 'COUPLE UNIVERSE',
@@ -49,6 +55,9 @@ export const HERO_SLIDES = [
     view: 'tools' as ViewId,
     imageLight: '/assets/audition-characters/desktop-hero-couple-light-v2.webp',
     imageDark: '/assets/audition-characters/desktop-hero-couple-v2.webp',
+    mobileImageLight: '/assets/audition-characters/mobile-hero-couple-light-v2.webp',
+    mobileImageDark: '/assets/audition-characters/mobile-hero-couple-v2.webp',
+    mobileObjectPosition: '60% 14%',
   },
   {
     eyebrow: 'CREATIVE SQUAD',
@@ -58,8 +67,11 @@ export const HERO_SLIDES = [
       'Tạo đội hình, dựng video, chỉnh sửa ảnh và quản lý toàn bộ tác phẩm trong một hệ sinh thái sáng tạo thống nhất.',
     buttonLabel: 'Xem tất cả công cụ',
     view: 'tools' as ViewId,
-    imageLight: '/assets/audition-characters/desktop-hero-squad-light-v2.webp',
-    imageDark: '/assets/audition-characters/desktop-hero-squad-v2.webp',
+    imageLight: '/assets/audition-characters/feature-image-ai-light.webp',
+    imageDark: '/assets/audition-characters/feature-image-ai.webp',
+    mobileImageLight: '/assets/audition-characters/feature-image-ai-light.webp',
+    mobileImageDark: '/assets/audition-characters/feature-image-ai.webp',
+    mobileObjectPosition: '76% 8%',
   },
   {
     eyebrow: 'MAGIC PHOTO EDITOR',
@@ -71,6 +83,9 @@ export const HERO_SLIDES = [
     view: 'tools' as ViewId,
     imageLight: '/assets/audition-characters/feature-edit-ai-light.webp',
     imageDark: '/assets/audition-characters/feature-edit-ai.webp',
+    mobileImageLight: '/assets/audition-characters/feature-edit-ai-light.webp',
+    mobileImageDark: '/assets/audition-characters/feature-edit-ai.webp',
+    mobileObjectPosition: '76% 8%',
   },
   {
     eyebrow: 'NEXT-GEN VIDEO STUDIO',
@@ -82,6 +97,9 @@ export const HERO_SLIDES = [
     view: 'video' as ViewId,
     imageLight: '/assets/audition-characters/feature-video-ai-light.webp',
     imageDark: '/assets/audition-characters/feature-video-ai.webp',
+    mobileImageLight: '/assets/audition-characters/feature-video-ai-light.webp',
+    mobileImageDark: '/assets/audition-characters/feature-video-ai.webp',
+    mobileObjectPosition: '78% 6%',
   },
 ];
 

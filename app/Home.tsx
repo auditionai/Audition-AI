@@ -158,6 +158,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       badge: 'Từ 5 VC',
       imageDark: '/assets/audition-characters/feature-image-ai.webp',
       imageLight: '/assets/audition-characters/feature-image-ai-light.webp',
+      objectPosition: '76% 10%',
       view: 'tools' as const,
       accentRing: 'hover:border-[#0ea5ad]',
       badgeClsDark: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
@@ -170,6 +171,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
           badge: 'Từ 15 VC',
           imageDark: '/assets/audition-characters/feature-video-ai.webp',
           imageLight: '/assets/audition-characters/feature-video-ai-light.webp',
+          objectPosition: '78% 8%',
           view: 'video' as const,
           featureId: 'video_ai_gen',
           accentRing: 'hover:border-violet-400',
@@ -184,6 +186,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
           badge: 'Từ 10 VC',
           imageDark: '/assets/audition-characters/feature-video-ai.webp',
           imageLight: '/assets/audition-characters/feature-video-ai-light.webp',
+          objectPosition: '78% 8%',
           view: 'video' as const,
           featureId: 'video_maxh3_gen',
           accentRing: 'hover:border-amber-400',
@@ -197,6 +200,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       badge: 'Siêu tốc',
       imageDark: '/assets/audition-characters/feature-edit-ai.webp',
       imageLight: '/assets/audition-characters/feature-edit-ai-light.webp',
+      objectPosition: '76% 10%',
       view: 'tools' as const,
       accentRing: 'hover:border-emerald-400',
       badgeClsDark: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40',
@@ -209,6 +213,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       badge: 'HOT',
       imageDark: '/assets/audition-characters/desktop-hero-couple-v2.webp',
       imageLight: '/assets/audition-characters/desktop-hero-couple-light-v2.webp',
+      objectPosition: '76% 10%',
       view: 'video' as const,
       featureId: 'motion_control_gen',
       accentRing: 'hover:border-amber-400',
@@ -221,6 +226,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       badge: 'Từ 50 VC',
       imageDark: '/assets/audition-characters/desktop-hero-crew.webp',
       imageLight: '/assets/audition-characters/desktop-hero-crew-light.webp',
+      objectPosition: '72% 10%',
       view: 'dance_video_orders' as const,
       accentRing: 'hover:border-pink-400',
       badgeClsDark: 'bg-pink-500/25 text-pink-200 border-pink-400/40',
@@ -259,56 +265,84 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       <section
         data-pv-animate
         data-tour-id="desktop.home.hero"
-        className={`relative rounded-[28px] overflow-hidden border min-h-[360px] sm:min-h-[420px] flex flex-col justify-between transition-colors ${
+        className={`relative rounded-[28px] overflow-hidden border min-h-[430px] md:min-h-[400px] lg:min-h-[430px] flex flex-col justify-between transition-colors ${
           isLight
             ? 'border-[#cfd9e2] shadow-[0_18px_44px_-18px_rgba(15,23,42,0.18)] bg-[#f4f9fc]'
             : 'border-[var(--pv-border-strong)] shadow-2xl bg-[#0b111c]'
         }`}
       >
-        {/* Full-Bleed Artwork Background */}
+        {/* Desktop Artwork Stage: anchored right at exact height so heads/faces/people are NEVER cropped */}
+        <div className="hidden md:flex absolute inset-0 justify-end pointer-events-none select-none overflow-hidden">
+          <img
+            key={`desktop-${isLight ? slide.imageLight : slide.imageDark}`}
+            src={isLight ? slide.imageLight : slide.imageDark}
+            alt={slide.title}
+            className="h-full w-auto max-w-none object-contain object-right transition-opacity duration-500"
+          />
+        </div>
+
+        {/* Mobile Artwork Stage: uses dedicated portrait mobile artwork & top-biased framing */}
         <img
-          key={isLight ? slide.imageLight : slide.imageDark}
-          src={isLight ? slide.imageLight : slide.imageDark}
+          key={`mobile-${isLight ? slide.mobileImageLight : slide.mobileImageDark}`}
+          src={isLight ? slide.mobileImageLight : slide.mobileImageDark}
           alt={slide.title}
-          className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 scale-[1.02]"
+          style={{ objectPosition: slide.mobileObjectPosition || '60% 10%' }}
+          className="md:hidden absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
         />
-        {/* Cinematic Directional Scrim */}
+
+        {/* Desktop Directional Scrim: smooth fade on left for copy, completely clear on right for characters */}
         <div
           aria-hidden="true"
-          className={`absolute inset-0 ${
+          className={`hidden md:block absolute inset-0 ${
             isLight
-              ? 'bg-gradient-to-r from-[#f8fbfd]/96 via-[#f8fbfd]/82 to-[#f8fbfd]/15'
-              : 'bg-gradient-to-r from-[#070b14]/95 via-[#070b14]/75 to-[#070b14]/25'
+              ? 'bg-gradient-to-r from-[#f4f9fc] via-[#f4f9fc]/92 via-42% to-transparent to-70%'
+              : 'bg-gradient-to-r from-[#0b111c] via-[#0b111c]/88 via-42% to-transparent to-70%'
           }`}
         />
+        {/* Mobile Vertical Scrim: top stays clear for characters, bottom has clean backdrop for text */}
         <div
           aria-hidden="true"
-          className={`absolute inset-0 ${
+          className={`md:hidden absolute inset-0 ${
             isLight
-              ? 'bg-gradient-to-t from-[#f8fbfd]/85 via-transparent to-[#f8fbfd]/30'
-              : 'bg-gradient-to-t from-[#070b14]/90 via-transparent to-[#070b14]/40'
+              ? 'bg-gradient-to-t from-[#f4f9fc] via-[#f4f9fc]/82 via-38% to-transparent to-68%'
+              : 'bg-gradient-to-t from-[#0b111c] via-[#0b111c]/82 via-38% to-transparent to-68%'
           }`}
         />
 
         {/* Top Bar inside Hero */}
-        <div className="relative z-10 p-5 sm:p-7 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative z-10 p-4 sm:p-6 lg:p-7 flex items-center justify-between gap-3">
           <span
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full backdrop-blur-md border text-[11px] font-extrabold tracking-wider uppercase ${
               isLight
                 ? 'bg-[#d6f0f3]/90 border-[#076f77]/25 text-[#076f77] shadow-sm'
-                : 'bg-white/10 border-white/15 text-[#67e8f9]'
+                : 'bg-black/45 border-white/15 text-[#67e8f9]'
             }`}
           >
             <span className="tst-active-dot" />
             {slide.eyebrow}
           </span>
+
+          {/* Slide Dots */}
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full backdrop-blur-md border border-white/15 bg-black/25">
+            {HERO_SLIDES.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                aria-label={`Banner ${idx + 1}`}
+                onClick={() => setSlideIdx(idx)}
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  idx === slideIdx ? 'w-5 bg-[#22d3ee]' : 'w-1.5 bg-white/50 hover:bg-white/80'
+                }`}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Bottom Copy + Actions */}
-        <div className="relative z-10 p-5 sm:p-8 pt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="space-y-3.5 max-w-2xl">
+        <div className="relative z-10 p-4 sm:p-7 lg:p-8 pt-28 sm:pt-20 md:pt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div className="space-y-3 max-w-xl">
             <h1
-              className={`pv-display text-3xl sm:text-5xl font-extrabold leading-[1.1] tracking-tight ${
+              className={`pv-display text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-[1.1] tracking-tight ${
                 isLight ? 'text-[#0f172a]' : 'text-white'
               }`}
             >
@@ -317,14 +351,14 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                 {slide.highlight}
               </span>
             </h1>
-            <p className={`text-xs sm:text-sm leading-relaxed max-w-xl ${isLight ? 'text-[#334155] font-medium' : 'text-slate-300'}`}>
+            <p className={`text-xs sm:text-sm leading-relaxed max-w-lg ${isLight ? 'text-[#334155] font-medium' : 'text-slate-300'}`}>
               {slide.description}
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate(slide.view)}
-                className="tst-btn-cyan px-6 py-3 text-xs font-extrabold inline-flex items-center gap-2 shadow-lg cursor-pointer"
+                className="tst-btn-cyan px-6 py-2.5 sm:py-3 text-xs font-extrabold inline-flex items-center gap-2 shadow-lg cursor-pointer"
               >
                 <span>{slide.buttonLabel}</span>
                 <span>→</span>
@@ -339,14 +373,14 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                 isLight ? 'bg-white/85 border-[#cfd9e2] shadow-sm' : 'bg-black/45 border-white/10'
               }`}
             >
-              ⚡ GPT Image 2.6 · Nano Banana Pro
+              ⚡ GPT Image 2.6 · Nano Banana 3
             </span>
             <span
               className={`px-3 py-1.5 rounded-full backdrop-blur-md border font-semibold ${
                 isLight ? 'bg-white/85 border-[#cfd9e2] shadow-sm' : 'bg-black/45 border-white/10'
               }`}
             >
-              🎬 Grok Video · Kling · Seedance
+              🎬 MiniMax H3 · Kling · Seedance
             </span>
           </div>
         </div>
@@ -516,6 +550,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
               <img
                 src={isLight ? studio.imageLight : studio.imageDark}
                 alt={studio.title}
+                style={{ objectPosition: studio.objectPosition }}
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div

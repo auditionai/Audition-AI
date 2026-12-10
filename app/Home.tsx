@@ -453,6 +453,15 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                             src={item.image_url}
                             alt={`HOT ${idx + 1}`}
                             loading="lazy"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              const img = e.currentTarget;
+                              if (item.thumbnail_url && img.src !== item.thumbnail_url) {
+                                img.src = item.thumbnail_url;
+                                return;
+                              }
+                              setTopPrompts((prev) => prev.filter((candidate) => candidate.id !== item.id));
+                            }}
                             className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                           />
                         ) : (

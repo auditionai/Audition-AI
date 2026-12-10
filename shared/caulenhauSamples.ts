@@ -364,9 +364,73 @@ const getVietnamDayNumber = (nowMs = Date.now()) => {
   return Math.floor((nowMs + vnOffsetMs) / 86_400_000);
 };
 
+const TOP10_VERIFIED_CACHE_PREFIX = 'caulenhau:top10:verified:v1';
+
+const isValidHttpImageUrl = (url?: string | null): url is string =>
+  typeof url === 'string' && /^https?:\/\/\S+/i.test(url.trim());
+
+const probeImageUrl = (url: string, timeoutMs = 4500): Promise<boolean> => {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') {
+    return Promise.resolve(isValidHttpImageUrl(url));
+  }
+  if (!isValidHttpImageUrl(url)) return Promise.resolve(false);
+  return new Promise<boolean>((resolve) => {
+    const img = new Image();
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      resolve(ok);
+    };
+    const timer = window.setTimeout(() => finish(false), timeoutMs);
+    img.onload = () => finish(img.naturalWidth > 0);
+    img.onerror = () => finish(false);
+    img.referrerPolicy = 'no-referrer';
+    img.src = url;
+  });
+};
+
+const resolveWorkingSampleImage = async (
+  sample: CaulenhauSamplePrompt,
+): Promise<CaulenhauSamplePrompt | null> => {
+  const candidates = Array.from(
+    new Set([sample.image_url, sample.thumbnail_url].filter(isValidHttpImageUrl)),
+  );
+  for (const url of candidates) {
+    if (await probeImageUrl(url)) {
+      return url === sample.image_url ? sample : { ...sample, image_url: url };
+    }
+  }
+  return null;
+};
+
 export const fetchCaulenhauTop10 = async (client: any): Promise<CaulenhauSamplePrompt[]> => {
   if (!client) {
     throw new Error('Chưa kết nối được dữ liệu CauLenhAu.');
+  }
+
+  const dayNumber = getVietnamDayNumber();
+  const verifiedCacheKey = `${TOP10_VERIFIED_CACHE_PREFIX}:${dayNumber}`;
+  if (typeof window !== 'undefined') {
+    try {
+      const cachedRaw = window.sessionStorage.getItem(verifiedCacheKey);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw) as { savedAt?: number; items?: CaulenhauSamplePrompt[] };
+        if (
+          parsed.savedAt &&
+          Date.now() - parsed.savedAt < 30 * 60 * 1000 &&
+          Array.isArray(parsed.items) &&
+          parsed.items.length > 0
+        ) {
+          return parsed.items;
+        }
+      }
+    } catch {
+      // Ignore sessionStorage errors.
+    }
   }
 
   const allCategory = CAULENHAU_SAMPLE_CATEGORIES[0];
@@ -396,6 +460,7 @@ export const fetchCaulenhauTop10 = async (client: any): Promise<CaulenhauSampleP
   for (const row of imagesRes.data || []) {
     const idStr = String(row.id);
     if (seen.has(idStr) || privateSet.has(idStr)) continue;
+    if (!isValidHttpImageUrl(row.image_url) && !isValidHttpImageUrl(row.thumbnail_url)) continue;
     seen.add(idStr);
     const mapped = mapCaulenhauSample(row, allCategory);
     const views = Number(row.views || 0) || 0;
@@ -408,19 +473,57 @@ export const fetchCaulenhauTop10 = async (client: any): Promise<CaulenhauSampleP
     if (pool.length >= 200) break;
   }
 
-  if (pool.length <= 10) {
-    return pool;
+  if (pool.length === 0) {
+    return [];
   }
 
   // Rotate daily (00:00 GMT+7) in non-overlapping blocks of 10 so consecutive days never repeat the same samples.
-  const dayNumber = getVietnamDayNumber();
   const daysPerCycle = Math.max(1, Math.floor(pool.length / 10));
   const cycleIndex = Math.floor(dayNumber / daysPerCycle);
   const slotIndex = dayNumber % daysPerCycle;
-  const shuffledPool = seededShuffle(pool, cycleIndex * 2654435761 + 1013904223);
-  const dailySlice = shuffledPool.slice(slotIndex * 10, slotIndex * 10 + 10);
+  const shuffledPool = pool.length > 10
+    ? seededShuffle(pool, cycleIndex * 2654435761 + 1013904223)
+    : pool;
+  const startOffset = pool.length > 10 ? slotIndex * 10 : 0;
+  const orderedCandidates = [
+    ...shuffledPool.slice(startOffset),
+    ...shuffledPool.slice(0, startOffset),
+  ];
 
-  return dailySlice.sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
+  // Probe the primary 10 images in parallel; any broken link is automatically replaced from reserve candidates.
+  const primaryBatch = orderedCandidates.slice(0, 10);
+  const primaryResults = await Promise.all(primaryBatch.map(resolveWorkingSampleImage));
+  const verified: CaulenhauSamplePrompt[] = primaryResults.filter(
+    (item): item is CaulenhauSamplePrompt => item !== null,
+  );
+
+  let cursor = primaryBatch.length;
+  while (verified.length < Math.min(10, orderedCandidates.length) && cursor < orderedCandidates.length) {
+    const needed = Math.min(10, orderedCandidates.length) - verified.length;
+    const batchSize = Math.min(Math.max(needed * 2, 4), orderedCandidates.length - cursor);
+    const batch = orderedCandidates.slice(cursor, cursor + batchSize);
+    cursor += batchSize;
+    const checked = await Promise.all(batch.map(resolveWorkingSampleImage));
+    for (const item of checked) {
+      if (item && verified.length < 10) {
+        verified.push(item);
+      }
+    }
+  }
+
+  const finalTop10 = verified.sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
+  if (typeof window !== 'undefined' && finalTop10.length > 0) {
+    try {
+      window.sessionStorage.setItem(
+        verifiedCacheKey,
+        JSON.stringify({ savedAt: Date.now(), items: finalTop10 }),
+      );
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }
+
+  return finalTop10;
 };
 
 export const fetchPromptLibraryUsageStats = async (client: any, sampleIds: string[]): Promise<Map<string, number>> => {

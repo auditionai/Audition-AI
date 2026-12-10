@@ -375,17 +375,6 @@ export const MotionStudioMobile: React.FC<{ ctx: MotionStudioController }> = ({ 
                     <span className="text-sm font-medium text-[#4e687b]">Mô tả Motion Control</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWorkspaceTab('templates');
-                        setMobileSubTab('results');
-                      }}
-                      className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <PvIcon name="sparkles" previewId="preview10" size={12} />
-                      <span>Chọn mẫu</span>
-                    </button>
                     <span className="text-[11px] pv-mono text-[#8a98a9]">
                       {prompt.length.toLocaleString('vi-VN')} / {promptMaxChars.toLocaleString('vi-VN')}
                     </span>
@@ -759,25 +748,9 @@ export const MotionStudioMobile: React.FC<{ ctx: MotionStudioController }> = ({ 
             return (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  {workspaceTab === 'templates' && (
-                    <div className="lg:hidden w-full flex items-center justify-between gap-2 pb-1">
-                      <span className="text-sm font-extrabold text-[var(--pv-text)]">Chọn mẫu Motion Control</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setWorkspaceTab('results');
-                          setMobileSubTab('config');
-                        }}
-                        className="px-3 py-1 rounded-full border border-[var(--pv-border)] bg-[var(--pv-surface)] text-xs font-bold text-[var(--pv-text)]"
-                      >
-                        ← Quay lại Cấu hình
-                      </button>
-                    </div>
-                  )}
-                  <div className={`${workspaceTab === 'templates' ? 'hidden lg:flex' : 'flex'} flex-wrap items-center gap-2.5`}>
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <div className="inline-flex p-0.5 gap-0.5 rounded-full bg-[#fcfdfe] border border-[#cfd9e2] shrink-0">
                       {[
-                        { id: 'templates' as const, label: 'Xem mẫu' },
                         { id: 'results' as const, label: 'Kết quả' },
                         { id: 'uploads' as const, label: 'Tải lên' },
                       ].map((tab) => (
@@ -785,9 +758,7 @@ export const MotionStudioMobile: React.FC<{ ctx: MotionStudioController }> = ({ 
                           key={tab.id}
                           type="button"
                           onClick={() => setWorkspaceTab(tab.id)}
-                          className={`${
-                            tab.id === 'templates' ? 'hidden lg:inline-flex' : 'inline-flex'
-                          } px-3.5 py-[3px] rounded-full text-[13px] font-semibold transition-colors items-center gap-2 whitespace-nowrap ${
+                          className={`inline-flex px-3.5 py-[3px] rounded-full text-[13px] font-semibold transition-colors items-center gap-2 whitespace-nowrap ${
                             workspaceTab === tab.id
                               ? 'tst-selected-soft'
                               : 'text-[#4e687b] hover:text-[#263043] border border-transparent'

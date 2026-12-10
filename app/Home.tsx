@@ -265,54 +265,36 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       <section
         data-pv-animate
         data-tour-id="desktop.home.hero"
-        className={`relative rounded-[28px] overflow-hidden border min-h-[430px] md:min-h-[400px] lg:min-h-[430px] flex flex-col justify-between transition-colors ${
+        className={`relative rounded-[22px] md:rounded-[28px] overflow-hidden border min-h-[196px] sm:min-h-[260px] md:min-h-[400px] lg:min-h-[430px] flex flex-col justify-between transition-colors ${
           isLight
             ? 'border-[#cfd9e2] shadow-[0_18px_44px_-18px_rgba(15,23,42,0.18)] bg-[#f4f9fc]'
             : 'border-[var(--pv-border-strong)] shadow-2xl bg-[#0b111c]'
         }`}
       >
-        {/* Desktop Artwork Stage: anchored right at exact height so heads/faces/people are NEVER cropped */}
-        <div className="hidden md:flex absolute inset-0 justify-end pointer-events-none select-none overflow-hidden">
+        {/* Adaptive Landscape Artwork Stage (Desktop & Mobile): anchored right at exact banner height so heads/faces/people are NEVER cropped */}
+        <div className="flex absolute inset-0 justify-end pointer-events-none select-none overflow-hidden">
           <img
-            key={`desktop-${isLight ? slide.imageLight : slide.imageDark}`}
+            key={`hero-${isLight ? slide.imageLight : slide.imageDark}`}
             src={isLight ? slide.imageLight : slide.imageDark}
             alt={slide.title}
             className="h-full w-auto max-w-none object-contain object-right transition-opacity duration-500"
           />
         </div>
 
-        {/* Mobile Artwork Stage: uses dedicated portrait mobile artwork & top-biased framing */}
-        <img
-          key={`mobile-${isLight ? slide.mobileImageLight : slide.mobileImageDark}`}
-          src={isLight ? slide.mobileImageLight : slide.mobileImageDark}
-          alt={slide.title}
-          style={{ objectPosition: slide.mobileObjectPosition || '60% 10%' }}
-          className="md:hidden absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
-        />
-
-        {/* Desktop Directional Scrim: smooth fade on left for copy, completely clear on right for characters */}
+        {/* Directional Left-to-Right Scrim: readable copy on left, crisp uncropped characters on right */}
         <div
           aria-hidden="true"
-          className={`hidden md:block absolute inset-0 ${
+          className={`absolute inset-0 ${
             isLight
-              ? 'bg-gradient-to-r from-[#f4f9fc] via-[#f4f9fc]/92 via-42% to-transparent to-70%'
-              : 'bg-gradient-to-r from-[#0b111c] via-[#0b111c]/88 via-42% to-transparent to-70%'
-          }`}
-        />
-        {/* Mobile Vertical Scrim: top stays clear for characters, bottom has clean backdrop for text */}
-        <div
-          aria-hidden="true"
-          className={`md:hidden absolute inset-0 ${
-            isLight
-              ? 'bg-gradient-to-t from-[#f4f9fc] via-[#f4f9fc]/82 via-38% to-transparent to-68%'
-              : 'bg-gradient-to-t from-[#0b111c] via-[#0b111c]/82 via-38% to-transparent to-68%'
+              ? 'bg-gradient-to-r from-[#f4f9fc] via-[#f4f9fc]/90 via-46% to-transparent to-72%'
+              : 'bg-gradient-to-r from-[#0b111c] via-[#0b111c]/88 via-46% to-transparent to-72%'
           }`}
         />
 
         {/* Top Bar inside Hero */}
-        <div className="relative z-10 p-4 sm:p-6 lg:p-7 flex items-center justify-between gap-3">
+        <div className="relative z-10 px-3.5 pt-3 sm:p-6 lg:p-7 flex items-center justify-between gap-2">
           <span
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full backdrop-blur-md border text-[11px] font-extrabold tracking-wider uppercase ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 md:px-3.5 md:py-1.5 rounded-full backdrop-blur-md border text-[9.5px] md:text-[11px] font-extrabold tracking-wider uppercase ${
               isLight
                 ? 'bg-[#d6f0f3]/90 border-[#076f77]/25 text-[#076f77] shadow-sm'
                 : 'bg-black/45 border-white/15 text-[#67e8f9]'
@@ -323,7 +305,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
           </span>
 
           {/* Slide Dots */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full backdrop-blur-md border border-white/15 bg-black/25">
+          <div className="flex items-center gap-1 md:gap-1.5 px-2 py-1 md:px-2.5 md:py-1.5 rounded-full backdrop-blur-md border border-white/15 bg-black/25">
             {HERO_SLIDES.map((_, idx) => (
               <button
                 key={idx}
@@ -331,7 +313,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                 aria-label={`Banner ${idx + 1}`}
                 onClick={() => setSlideIdx(idx)}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  idx === slideIdx ? 'w-5 bg-[#22d3ee]' : 'w-1.5 bg-white/50 hover:bg-white/80'
+                  idx === slideIdx ? 'w-4 md:w-5 bg-[#22d3ee]' : 'w-1.5 bg-white/50 hover:bg-white/80'
                 }`}
               />
             ))}
@@ -339,10 +321,10 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
         </div>
 
         {/* Bottom Copy + Actions */}
-        <div className="relative z-10 p-4 sm:p-7 lg:p-8 pt-28 sm:pt-20 md:pt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div className="space-y-3 max-w-xl">
+        <div className="relative z-10 px-3.5 pb-3.5 pt-3 sm:p-6 lg:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1.5 sm:space-y-2.5 md:space-y-3 max-w-[60%] sm:max-w-[58%] md:max-w-xl">
             <h1
-              className={`pv-display text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-[1.1] tracking-tight ${
+              className={`pv-display text-[17px] sm:text-3xl lg:text-5xl font-extrabold leading-[1.12] tracking-tight ${
                 isLight ? 'text-[#0f172a]' : 'text-white'
               }`}
             >
@@ -351,14 +333,14 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                 {slide.highlight}
               </span>
             </h1>
-            <p className={`text-xs sm:text-sm leading-relaxed max-w-lg ${isLight ? 'text-[#334155] font-medium' : 'text-slate-300'}`}>
+            <p className={`text-[11px] sm:text-sm leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none max-w-lg ${isLight ? 'text-[#334155] font-medium' : 'text-slate-300'}`}>
               {slide.description}
             </p>
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 sm:pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate(slide.view)}
-                className="tst-btn-cyan px-6 py-2.5 sm:py-3 text-xs font-extrabold inline-flex items-center gap-2 shadow-lg cursor-pointer"
+                className="tst-btn-cyan px-3.5 py-1.5 sm:px-6 sm:py-3 text-[11px] sm:text-xs font-extrabold inline-flex items-center gap-1.5 sm:gap-2 shadow-lg cursor-pointer"
               >
                 <span>{slide.buttonLabel}</span>
                 <span>→</span>

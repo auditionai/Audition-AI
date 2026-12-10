@@ -84,12 +84,13 @@ export const Preview10Auth: React.FC<PreviewAuthComponentProps> = ({
       <div className="hidden lg:block lg:w-[58%] p-5">
         <div className="relative w-full h-full min-h-[640px] rounded-3xl overflow-hidden bg-[#0f1318] shadow-2xl">
           <video
-            src="https://tramsangtao.com/video-studio/seedance-demo.mp4"
-            poster="https://tramsangtao.com/video-studio/seedance-demo-poster.webp"
+            src="/landing-media/auth-showcase.mp4"
+            poster="/landing-media/auth-showcase-poster.webp"
             autoPlay
             loop
             muted
             playsInline
+            preload="auto"
             className="w-full h-full object-cover opacity-90"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#080b10] via-[#080b10]/25 to-[#080b10]/45" />

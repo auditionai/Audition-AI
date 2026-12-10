@@ -330,8 +330,23 @@ export const PromptMentionEditor: React.FC<PromptMentionEditorProps> = ({
               document.execCommand('insertText', false, text);
             }}
             style={{ height: `${editorHeight}px` }}
-            className="relative z-10 w-full overflow-y-auto bg-transparent p-3.5 pb-5 text-sm text-[#263043] outline-none leading-relaxed break-words whitespace-pre-wrap"
+            className="relative z-10 w-full overflow-y-auto bg-transparent p-3.5 pb-7 text-sm text-[#263043] outline-none leading-relaxed break-words whitespace-pre-wrap"
           />
+
+          {/* Character counter inside bottom-right corner */}
+          {maxLength > 0 && (
+            <div
+              className={`pointer-events-none select-none absolute bottom-1 right-7 z-20 px-1.5 py-0.5 rounded-md text-[10px] font-semibold pv-mono tabular-nums backdrop-blur-xs ${
+                value.length >= maxLength
+                  ? 'bg-rose-500/15 text-rose-600'
+                  : value.length >= Math.floor(maxLength * 0.9)
+                    ? 'bg-amber-500/15 text-amber-600'
+                    : 'bg-[#fcfdfe]/85 text-[#8a98a9]'
+              }`}
+            >
+              {value.length.toLocaleString('vi-VN')} / {maxLength.toLocaleString('vi-VN')}
+            </div>
+          )}
 
           {/* Drag-to-resize handle (supports both mouse & mobile touch; double-click to reset) */}
           <div

@@ -148,7 +148,7 @@ export const compactWorkerPayload = (value) => {
     if (depth > 8 || entry == null) return undefined;
     if (typeof entry === 'string') {
       if (entry.startsWith('data:')) return undefined;
-      return entry.length > 8_000 && !isHttpUrl(entry) ? entry.slice(0, 8_000) : entry;
+      return entry.length > 20_000 && !isHttpUrl(entry) ? entry.slice(0, 20_000) : entry;
     }
     if (Array.isArray(entry)) return entry.map((item) => trim(item, depth + 1)).filter((item) => item !== undefined);
     if (typeof entry !== 'object') return entry;

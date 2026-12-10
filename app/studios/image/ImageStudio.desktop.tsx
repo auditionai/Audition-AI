@@ -573,6 +573,7 @@ export const ImageStudioDesktop: React.FC<{ ctx: ImageStudioController }> = ({ c
                 value={prompt}
                 onChange={setPrompt}
                 mentions={promptMentions}
+                maxLength={isGptImageTier ? 50000 : 4000}
                 placeholder={
                   feature.toolType === 'editing'
                     ? feature.id === 'magic_editor_pro'
@@ -705,11 +706,10 @@ export const ImageStudioDesktop: React.FC<{ ctx: ImageStudioController }> = ({ c
                 </span>
                 <span className="text-[13px] font-semibold text-[#4e687b]">Tỷ lệ khung hình</span>
               </div>
-              <div className="grid grid-cols-6 p-1 gap-1 rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2]">
+              <div className="grid grid-cols-3 sm:grid-cols-6 p-1 gap-1 rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2]">
                 {['9:16', '2:3', '3:4', '1:1', '4:3', '16:9']
                   .filter((r) => availableRatios.includes(r) || availableRatios.length === 0)
-                  .concat(availableRatios.filter((r) => !['9:16', '2:3', '3:4', '1:1', '4:3', '16:9'].includes(r)))
-                  .slice(0, 6)
+                  .concat(availableRatios.filter((r) => r !== 'auto' && !['9:16', '2:3', '3:4', '1:1', '4:3', '16:9'].includes(r)))
                   .map((r) => {
                     const active = aspectRatio === r;
                     const boxStyle =
@@ -760,7 +760,7 @@ export const ImageStudioDesktop: React.FC<{ ctx: ImageStudioController }> = ({ c
                 <div className="space-y-3 pt-2.5">
                   <div className="space-y-1.5">
                     <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#4e687b]">
-                      Chất lượng &amp; Độ phân giải
+                      {isGptImageTier ? 'Độ phân giải' : 'Chất lượng & Độ phân giải'}
                     </span>
                     <div
                       className={`grid gap-2 ${
@@ -775,62 +775,69 @@ export const ImageStudioDesktop: React.FC<{ ctx: ImageStudioController }> = ({ c
                         const upper = res.toUpperCase();
                         const preset =
                           upper === '1K'
-                            ? { label: 'Giá rẻ', quality: 'low' as const }
+                            ? { label: isGptImageTier ? 'Tiêu chuẩn' : 'Giá rẻ' }
                             : upper === '2K'
-                              ? { label: 'Cân bằng', quality: 'medium' as const }
+                              ? { label: isGptImageTier ? 'HD Sắc nét' : 'Cân bằng' }
                               : upper === '4K'
-                                ? { label: 'Nét nhất', quality: 'high' as const }
-                                : { label: upper, quality: 'medium' as const };
+                                ? { label: isGptImageTier ? 'Siêu nét' : 'Nét nhất' }
+                                : { label: upper };
                         const active = resolution === res;
                         return (
                           <button
                             key={res}
                             type="button"
-                            onClick={() => {
-                              setResolution(res);
-                              if (isGptImageTier) {
-                                setGptQuality(preset.quality);
-                              }
-                            }}
+                            onClick={() => setResolution(res)}
                             className={`px-2.5 py-2 rounded-xl border text-left transition cursor-pointer flex flex-col justify-center gap-0.5 ${
                               active
                                 ? 'bg-[#d6f0f3]/80 border-[#0ea5ad] text-[#076f77] shadow-xs'
                                 : 'bg-[#fcfdfe] border-[#cfd9e2] text-[#4e687b] hover:border-[#94a3b8] hover:text-[#263043]'
                             }`}
                           >
-                            <span className="flex items-center gap-1.5 text-xs font-bold leading-tight">
-                              {upper === '1K' ? (
-                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <circle cx="8" cy="8" r="6" />
-                                  <path d="M18.09 10.37A6 6 0 1 1 10.34 18" />
-                                  <path d="M7 6h1v4" />
-                                  <path d="m16.71 13.88.7.71-2.82 2.82" />
-                                </svg>
-                              ) : upper === '2K' ? (
-                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-                                  <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
-                                  <path d="M7 21h10" />
-                                  <path d="M12 3v18" />
-                                  <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" />
-                                </svg>
-                              ) : (
-                                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M6 3h12l4 6-10 13L2 9Z" />
-                                  <path d="M11 3 8 9l4 13 4-13-3-6" />
-                                  <path d="M2 9h20" />
-                                </svg>
-                              )}
-                              <span>{preset.label}</span>
-                            </span>
-                            <span className={`text-[11px] font-semibold pv-mono pl-5 ${active ? 'text-[#076f77]' : 'text-[#64748b]'}`}>
-                              {res}
+                            <span className="text-xs font-bold leading-tight">{upper}</span>
+                            <span className={`text-[10.5px] font-medium ${active ? 'text-[#076f77]/90' : 'text-[#64748b]'}`}>
+                              {preset.label}
                             </span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
+
+                  {isGptImageTier && (
+                    <div className="space-y-1.5">
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#4e687b]">
+                        Chất lượng (Quality)
+                      </span>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            { id: 'low' as const, label: 'Giá rẻ', sub: 'Low' },
+                            { id: 'medium' as const, label: 'Cân bằng', sub: 'Medium' },
+                            { id: 'high' as const, label: 'Nét nhất', sub: 'High' },
+                          ]
+                        ).map((q) => {
+                          const active = gptQuality === q.id;
+                          return (
+                            <button
+                              key={q.id}
+                              type="button"
+                              onClick={() => setGptQuality(q.id)}
+                              className={`px-2.5 py-2 rounded-xl border text-left transition cursor-pointer flex flex-col justify-center gap-0.5 ${
+                                active
+                                  ? 'bg-[#d6f0f3]/80 border-[#0ea5ad] text-[#076f77] shadow-xs'
+                                  : 'bg-[#fcfdfe] border-[#cfd9e2] text-[#4e687b] hover:border-[#94a3b8] hover:text-[#263043]'
+                              }`}
+                            >
+                              <span className="text-xs font-bold leading-tight">{q.label}</span>
+                              <span className={`text-[10.5px] font-semibold pv-mono ${active ? 'text-[#076f77]/90' : 'text-[#64748b]'}`}>
+                                {q.sub}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   <div className={`grid gap-2 ${isGpti2Selected ? 'grid-cols-1' : 'grid-cols-2'}`}>
                     <div className="space-y-1">

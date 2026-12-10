@@ -168,13 +168,14 @@ const submitGpti2 = async (env, row, report) => {
   try { prompt = await buildSampleSwapPrompt(env, row, refs, rawPrompt); }
   catch (error) { if (String(payloadObject(row).__recipePayload?.sampleImage || payloadObject(row).sampleImage || '').trim()) { prompt = sampleSwapFallbackPrompt(rawPrompt); await report('building_payload', 'Claude sample analysis unavailable; using the strict sample-swap contract.', 'warning'); } else throw error; }
   if (model.startsWith('nano-banana')) {
+    const nanoPrompt = prompt.slice(0, 4000);
     const rawRatio = String(payload.aspect_ratio || payload.aspectRatio || '1:1').trim();
     const aspectRatio = GPTI2_NANO_ASPECT_RATIOS.has(rawRatio) ? rawRatio : '1:1';
     const cappedRefs = referenceBlobs.slice(0, 8);
     if (cappedRefs.length) {
       await report('building_payload', `Da dung payload GPTi2 Nano: ${model}, ${aspectRatio}, ${cappedRefs.length} anh tham chieu.`);
       const form = new FormData();
-      form.set('prompt', prompt);
+      form.set('prompt', nanoPrompt);
       form.set('model', model);
       form.set('aspect_ratio', aspectRatio);
       for (const [i, blob] of cappedRefs.entries()) {
@@ -185,7 +186,7 @@ const submitGpti2 = async (env, row, report) => {
     } else {
       await report('building_payload', `Da dung payload GPTi2 Nano: ${model}, ${aspectRatio}.`);
       await report('dispatching', `Dang gui GPTi2 Nano generation (${model}).`);
-      response = await fetch('https://gpti2.store/v1/images/nano/generations', { method: 'POST', headers: { Authorization: `Bearer ${env.GPTI2_API_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ model, prompt, aspect_ratio: aspectRatio }), signal: AbortSignal.timeout(120000) });
+      response = await fetch('https://gpti2.store/v1/images/nano/generations', { method: 'POST', headers: { Authorization: `Bearer ${env.GPTI2_API_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ model, prompt: nanoPrompt, aspect_ratio: aspectRatio }), signal: AbortSignal.timeout(120000) });
     }
     if (!response.ok) { const detail = await response.text(); throw new Error(`GPTI2_ERROR: ${detail}`); }
     const submitData = await response.json();

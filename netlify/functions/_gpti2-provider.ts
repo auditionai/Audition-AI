@@ -203,7 +203,7 @@ export const submitGpti2Job = async (queueKind: string, payload: Record<string, 
     if (sources.length > MAX_NANO_REFERENCE_IMAGES) {
       throw new Error(`GPTI2_NANO_TOO_MANY_REFERENCES: maximum is ${MAX_NANO_REFERENCE_IMAGES}`);
     }
-    const nanoRequest = buildNanoRequest(prompt, model, aspectRatio);
+    const nanoRequest = buildNanoRequest(prompt.slice(0, 4000), model, aspectRatio);
     let init: RequestInit;
     if (sources.length) {
       const form = new FormData(); form.set('prompt', nanoRequest.request.prompt); form.set('model', nanoRequest.request.model); form.set('aspect_ratio', nanoRequest.request.aspect_ratio);

@@ -41,6 +41,7 @@ export const Preview10DanceOrders: React.FC = () => {
   const [contactNote, setContactNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [mobileTab, setMobileTab] = useState<'order' | 'templates' | 'orders'>('templates');
+  const [workspaceTab, setWorkspaceTab] = useState<'templates' | 'orders'>('templates');
   const myOrdersRef = useRef<HTMLDivElement | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -201,6 +202,7 @@ export const Preview10DanceOrders: React.FC = () => {
       setCharImages([]);
       setContactNote('');
       await loadMyOrders();
+      setWorkspaceTab('orders');
       setMobileTab('orders');
       window.setTimeout(() => myOrdersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
     } catch (err: any) {
@@ -509,7 +511,46 @@ export const Preview10DanceOrders: React.FC = () => {
             mobileTab === 'templates' || mobileTab === 'orders' ? 'flex' : 'hidden lg:flex'
           } flex-1 min-w-0 flex-col p-4 lg:p-6 gap-4 bg-[#e5ebf1] overflow-y-auto`}
         >
-          <div className={`${mobileTab === 'templates' ? 'flex' : 'hidden lg:flex'} flex-col gap-4`}>
+          {/* Desktop Workspace Tab Switcher (Kho mẫu video | Đơn của tôi) */}
+          <div className="hidden lg:flex items-center justify-between gap-3">
+            <div className="inline-flex p-0.5 gap-0.5 rounded-full bg-[#fcfdfe] border border-[#cfd9e2] shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceTab('templates');
+                  setMobileTab('templates');
+                }}
+                className={`px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                  workspaceTab === 'templates'
+                    ? 'tst-selected-soft'
+                    : 'text-[#4e687b] hover:text-[#263043] border border-transparent'
+                }`}
+              >
+                {workspaceTab === 'templates' && <span className="tst-active-dot" />}
+                <span>Kho mẫu video ({templates.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWorkspaceTab('orders');
+                  setMobileTab('orders');
+                }}
+                className={`px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                  workspaceTab === 'orders'
+                    ? 'tst-selected-soft'
+                    : 'text-[#4e687b] hover:text-[#263043] border border-transparent'
+                }`}
+              >
+                {workspaceTab === 'orders' && <span className="tst-active-dot" />}
+                <span>Đơn của tôi</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-[#0ea5ad]/15 text-[#076f77] text-[11px] font-extrabold pv-mono leading-none">
+                  {myOrders.length}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div className={`${mobileTab === 'templates' ? 'flex' : 'hidden'} ${workspaceTab === 'templates' ? 'lg:flex' : 'lg:hidden'} flex-col gap-4`}>
           {/* Compact Process & Guarantee Overview Banner */}
           <div className="rounded-2xl bg-[#fcfdfe] border border-[#cfd9e2] p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 shadow-sm">
             <div className="space-y-1">
@@ -712,7 +753,7 @@ export const Preview10DanceOrders: React.FC = () => {
             )}
           </div>
 
-          <div ref={myOrdersRef} className={`${mobileTab === 'orders' ? 'block' : 'hidden lg:block'} space-y-3 lg:pt-2`}>
+          <div ref={myOrdersRef} className={`${mobileTab === 'orders' ? 'block' : 'hidden'} ${workspaceTab === 'orders' ? 'lg:block' : 'lg:hidden'} space-y-3`}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="pv-display text-sm font-extrabold text-[#263043]">
                 Đơn của tôi ({myOrders.length})

@@ -338,6 +338,11 @@
   to = "/.netlify/functions/supabase-health"
   status = 200
 
+[[redirects]]
+  from = "/api/send-welcome-email"
+  to = "/.netlify/functions/send-welcome-email"
+  status = 200
+
 # Fallback cho React Router (SPA)
 [[redirects]]
   from = "/*"

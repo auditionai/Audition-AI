@@ -248,21 +248,54 @@ export function usePreviewApp(previewId: PreviewId) {
     let unsubscribeMaintenance: (() => void) | undefined;
     if (supabase) {
       unsubscribeMaintenance = subscribeMaintenanceMode(setMaintenanceMode, { fetchImmediately: false });
+      const maybeTriggerWelcomeEmail = (session: any) => {
+        const user = session?.user;
+        const accessToken = session?.access_token;
+        if (!user?.id || !accessToken) return;
+        if (user.user_metadata?.welcome_email_sent_at) return;
+        const createdAtMs = user.created_at ? new Date(user.created_at).getTime() : 0;
+        if (createdAtMs > 0 && Date.now() - createdAtMs > 24 * 60 * 60 * 1000) return;
+        const storageKey = `auditionai:welcome-email-triggered:${user.id}`;
+        try {
+          if (window.sessionStorage.getItem(storageKey)) return;
+          window.sessionStorage.setItem(storageKey, '1');
+        } catch {
+          // ignore storage errors
+        }
+        void fetch('/api/send-welcome-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({}),
+        }).catch(() => {});
+      };
+
       getSupabaseSession().then((session) => {
         if (session?.user) {
           setIsAuthenticated(true);
           setAnalyticsUser(session.user.id);
           void checkAdminRole(session.user.id);
+          maybeTriggerWelcomeEmail(session);
         }
       });
 
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event: string, session: any) => {
+      } = supabase.auth.onAuthStateChange((event: string, session: any) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          historyModeRef.current = 'replace';
+          window.history.replaceState({}, '', '/login?mode=reset');
+          setRoutePathname('/login');
+        }
         if (session?.user) {
           setIsAuthenticated(true);
           setAnalyticsUser(session.user.id);
           void checkAdminRole(session.user.id);
+          if (event === 'SIGNED_IN') {
+            maybeTriggerWelcomeEmail(session);
+          }
         } else {
           setIsAuthenticated(false);
           setAnalyticsUser(null);

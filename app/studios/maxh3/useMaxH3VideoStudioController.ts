@@ -201,10 +201,28 @@ const { notify } = useNotification();
     };
   }, []);
 
-  const refreshJobs = useCallback(async () => {
+  const refreshJobs = useCallback(async (forceRefresh = false) => {
     try {
-      const rows = await getAllImagesFromStorage();
-      setAllJobs(rows);
+      const rows = await getAllImagesFromStorage({ forceRefresh });
+      const fetched = rows || [];
+      setAllJobs((prev) => {
+        const prevById = new Map<string, GeneratedImage>(prev.map((j) => [j.id, j]));
+        const mergedFetched = fetched.map((f) => {
+          const existing = prevById.get(f.id);
+          if (existing && existing.status === 'completed' && existing.url && (f.status !== 'completed' || !f.url)) {
+            return { ...f, status: 'completed' as const, progress: 100, url: existing.url };
+          }
+          return f;
+        });
+        const fetchedIds = new Set(mergedFetched.map((f) => f.id));
+        const recentLocal = prev.filter(
+          (item) =>
+            !fetchedIds.has(item.id) &&
+            Date.now() - (item.timestamp || 0) < 180_000 &&
+            (item.status === 'queued' || item.status === 'processing' || (item.status === 'completed' && Boolean(item.url)))
+        );
+        return [...recentLocal, ...mergedFetched];
+      });
     } catch {
       // ignore
     }
@@ -212,10 +230,52 @@ const { notify } = useNotification();
 
   useEffect(() => {
     void refreshJobs();
-    const onQueueSubmitted = () => void refreshJobs();
+    const onQueueSubmitted = () => void refreshJobs(true);
+    const onTerminal = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail || {};
+      if (detail.asset_type === 'video') {
+        const targetId = String(detail.id || detail.generation_id || '');
+        const nextUrl = String(detail.image_url || detail.result_url || '');
+        const nextStatus = detail.status === 'failed' ? 'failed' : 'completed';
+        if (targetId) {
+          setAllJobs((prev) =>
+            prev.map((j) =>
+              j.id === targetId || j.jobId === targetId
+                ? {
+                    ...j,
+                    status: nextStatus,
+                    progress: nextStatus === 'completed' ? 100 : j.progress,
+                    url: nextUrl || j.url,
+                    error: detail.error_message || j.error,
+                  }
+                : j,
+            ),
+          );
+          if (nextStatus === 'completed' && nextUrl) {
+            void saveImageToLocalCache({
+              id: targetId,
+              jobId: targetId,
+              url: nextUrl,
+              prompt: String(detail.prompt || ''),
+              timestamp: Date.now(),
+              updatedAt: Date.now(),
+              assetType: 'video',
+              toolId: String(detail.tool_id || 'video_maxh3_gen'),
+              toolName: String(detail.tool_name || 'Video MaxH3'),
+              engine: String(detail.engine || 'MiniMax H3 Max'),
+              status: 'completed',
+              progress: 100,
+            }).catch(() => {});
+          }
+        }
+        void refreshJobs(true);
+      }
+    };
     window.addEventListener(QUEUE_SUBMITTED_EVENT, onQueueSubmitted);
+    window.addEventListener('audition:generation-terminal', onTerminal);
     return () => {
       window.removeEventListener(QUEUE_SUBMITTED_EVENT, onQueueSubmitted);
+      window.removeEventListener('audition:generation-terminal', onTerminal);
     };
   }, [refreshJobs]);
 

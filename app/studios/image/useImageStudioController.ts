@@ -513,21 +513,35 @@ const { notify } = useNotification();
     };
     window.addEventListener(PROMPT_LIBRARY_APPLY_EVENT, onApplyPrompt);
 
-    const loadDbJobs = () => {
-      void getAllImagesFromStorage()
+    const loadDbJobs = (forceRefresh = false) => {
+      void getAllImagesFromStorage({ forceRefresh })
         .then((rows) => {
           if (!mounted || !Array.isArray(rows)) return;
           const imgOnly = rows.filter((r) => r.assetType !== 'video');
           setDbJobs((prev) => {
-            const fetchedIds = new Set(imgOnly.map((r) => r.id));
-            // Keep active local placeholders (direct edit / optimistic submit) until server returns them
-            const pendingLocal = prev.filter(
+            const prevById = new Map<string, GeneratedImage>(prev.map((item) => [item.id, item]));
+            const mergedFetched = imgOnly.map((fetched) => {
+              const existing = prevById.get(fetched.id);
+              // Never downgrade an already-completed in-memory result back to processing/queued from a stale cache
+              if (
+                existing &&
+                existing.status === 'completed' &&
+                existing.url &&
+                (fetched.status !== 'completed' || !fetched.url)
+              ) {
+                return { ...fetched, status: 'completed' as const, progress: 100, url: existing.url };
+              }
+              return fetched;
+            });
+            const fetchedIds = new Set(mergedFetched.map((r) => r.id));
+            // Keep active OR recently-completed local items until server returns them
+            const recentLocal = prev.filter(
               (item) =>
                 !fetchedIds.has(item.id) &&
-                (item.status === 'queued' || item.status === 'processing') &&
-                Date.now() - (item.timestamp || 0) < 180_000
+                Date.now() - (item.timestamp || 0) < 180_000 &&
+                (item.status === 'queued' || item.status === 'processing' || (item.status === 'completed' && Boolean(item.url)))
             );
-            return [...pendingLocal, ...imgOnly];
+            return [...recentLocal, ...mergedFetched];
           });
           const completed = imgOnly
             .filter((r) => r.status === 'completed' && r.url)
@@ -618,19 +632,36 @@ const { notify } = useNotification();
             ? prev
             : [{ id: `out-${Date.now()}`, url: nextUrl, label: 'Kết quả AI' }, ...prev]
         );
+        if (targetId) {
+          void saveImageToLocalCache({
+            id: targetId,
+            jobId: targetId,
+            url: nextUrl,
+            prompt: String(detail.prompt || ''),
+            timestamp: Date.now(),
+            updatedAt: Date.now(),
+            assetType: 'image',
+            toolId: String(detail.tool_id || ''),
+            toolName: String(detail.tool_name || 'Ảnh AI 3D'),
+            engine: String(detail.engine || 'Audition AI'),
+            status: 'completed',
+            progress: 100,
+          }).catch(() => {});
+        }
       }
-      loadDbJobs();
+      loadDbJobs(true);
     };
+    const onQueueSubmitted = () => loadDbJobs(true);
     window.addEventListener('audition:generation-update', onUpdate);
     window.addEventListener('audition:generation-terminal', onTerminal);
-    window.addEventListener(QUEUE_SUBMITTED_EVENT, loadDbJobs);
+    window.addEventListener(QUEUE_SUBMITTED_EVENT, onQueueSubmitted);
     return () => {
       mounted = false;
       window.removeEventListener(PROMPT_LIBRARY_APPLY_EVENT, onApplyPrompt);
       window.removeEventListener('balance_updated', loadProfile);
       window.removeEventListener('audition:generation-update', onUpdate);
       window.removeEventListener('audition:generation-terminal', onTerminal);
-      window.removeEventListener(QUEUE_SUBMITTED_EVENT, loadDbJobs);
+      window.removeEventListener(QUEUE_SUBMITTED_EVENT, onQueueSubmitted);
     };
   }, []);
 

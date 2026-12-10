@@ -211,6 +211,10 @@ const replaceLocalImagesForUser = async (userId: string, images: GeneratedImage[
   });
 };
 
+export const invalidateGalleryFetchCache = (): void => {
+  galleryFetchCache = null;
+};
+
 export const saveImageToLocalCache = async (image: GeneratedImage): Promise<void> => {
   const user = await getUserProfile();
   const imageWithUser = {
@@ -220,6 +224,7 @@ export const saveImageToLocalCache = async (image: GeneratedImage): Promise<void
     userId: image.userId || user.id,
     isShared: image.isShared ?? false,
   };
+  galleryFetchCache = null;
   await saveLocalImage(imageWithUser);
 };
 
@@ -1141,7 +1146,8 @@ export const getAllImagesSystemWide = async (): Promise<GeneratedImage[]> => {
     }
 };
 
-export const getAllImagesFromStorage = async (): Promise<GeneratedImage[]> => {
+export const getAllImagesFromStorage = async (options?: { forceRefresh?: boolean }): Promise<GeneratedImage[]> => {
+  const forceRefresh = Boolean(options?.forceRefresh);
   const [localImages, authenticatedUser] = await Promise.all([
     readLocalImages().catch((error) => {
       console.warn("Local image cache load failed", error);
@@ -1156,15 +1162,18 @@ export const getAllImagesFromStorage = async (): Promise<GeneratedImage[]> => {
         const user = authenticatedUser;
         if(user) {
             const localImagesForUser = localImages.filter((image) => image.userId === user.id);
-            if (galleryFetchCache && galleryFetchCache.userId === user.id && galleryFetchCache.expiresAt > Date.now()) {
+            if (!forceRefresh && galleryFetchCache && galleryFetchCache.userId === user.id && galleryFetchCache.expiresAt > Date.now()) {
               return mergeCloudAndLocalImages(galleryFetchCache.images, localImagesForUser);
             }
 
-            if (galleryFetchPromise) {
+            if (!forceRefresh && galleryFetchPromise) {
               const pendingImages = await galleryFetchPromise.catch(() => null);
               if (pendingImages) {
                 return mergeCloudAndLocalImages(pendingImages, localImagesForUser);
               }
+            }
+            if (forceRefresh) {
+              galleryFetchCache = null;
             }
 
             galleryFetchPromise = (async () => {

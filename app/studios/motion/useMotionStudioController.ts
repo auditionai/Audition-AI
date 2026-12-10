@@ -412,10 +412,28 @@ const { notify } = useNotification();
     }
   }, [isMaxH3Selected, resolution]);
 
-  const loadJobs = useCallback(async () => {
+  const loadJobs = useCallback(async (forceRefresh = false) => {
     try {
-      const all = await getAllImagesFromStorage();
-      setAllJobs(all || []);
+      const all = await getAllImagesFromStorage({ forceRefresh });
+      const fetched = all || [];
+      setAllJobs((prev) => {
+        const prevById = new Map<string, GeneratedImage>(prev.map((j) => [j.id, j]));
+        const mergedFetched = fetched.map((f) => {
+          const existing = prevById.get(f.id);
+          if (existing && existing.status === 'completed' && existing.url && (f.status !== 'completed' || !f.url)) {
+            return { ...f, status: 'completed' as const, progress: 100, url: existing.url };
+          }
+          return f;
+        });
+        const fetchedIds = new Set(mergedFetched.map((f) => f.id));
+        const recentLocal = prev.filter(
+          (item) =>
+            !fetchedIds.has(item.id) &&
+            Date.now() - (item.timestamp || 0) < 180_000 &&
+            (item.status === 'queued' || item.status === 'processing' || (item.status === 'completed' && Boolean(item.url)))
+        );
+        return [...recentLocal, ...mergedFetched];
+      });
     } catch {
       // ignore storage load error
     }
@@ -461,9 +479,10 @@ const { notify } = useNotification();
     };
     loadProfile();
     void loadJobs();
+    const onStorageUpdated = () => void loadJobs(true);
     window.addEventListener('balance_updated', loadProfile);
-    window.addEventListener(QUEUE_SUBMITTED_EVENT, loadJobs);
-    window.addEventListener('storage_updated', loadJobs);
+    window.addEventListener(QUEUE_SUBMITTED_EVENT, onStorageUpdated);
+    window.addEventListener('storage_updated', onStorageUpdated);
 
     Promise.all([
       fetchTstModels(),
@@ -494,15 +513,49 @@ const { notify } = useNotification();
     const onTerminal = (ev: Event) => {
       const detail = (ev as CustomEvent).detail || {};
       if (detail.asset_type === 'video') {
-        void loadJobs();
+        const targetId = String(detail.id || detail.generation_id || '');
+        const nextUrl = String(detail.image_url || detail.result_url || '');
+        const nextStatus = detail.status === 'failed' ? 'failed' : 'completed';
+        if (targetId) {
+          setAllJobs((prev) =>
+            prev.map((j) =>
+              j.id === targetId || j.jobId === targetId
+                ? {
+                    ...j,
+                    status: nextStatus,
+                    progress: nextStatus === 'completed' ? 100 : j.progress,
+                    url: nextUrl || j.url,
+                    error: detail.error_message || j.error,
+                  }
+                : j,
+            ),
+          );
+          if (nextStatus === 'completed' && nextUrl) {
+            void saveImageToLocalCache({
+              id: targetId,
+              jobId: targetId,
+              url: nextUrl,
+              prompt: String(detail.prompt || ''),
+              timestamp: Date.now(),
+              updatedAt: Date.now(),
+              assetType: 'video',
+              toolId: String(detail.tool_id || 'motion_control_gen'),
+              toolName: String(detail.tool_name || 'Motion Control'),
+              engine: String(detail.engine || 'MiniMax H3 Max'),
+              status: 'completed',
+              progress: 100,
+            }).catch(() => {});
+          }
+        }
+        void loadJobs(true);
       }
     };
     window.addEventListener('audition:generation-terminal', onTerminal);
     return () => {
       mounted = false;
       window.removeEventListener('balance_updated', loadProfile);
-      window.removeEventListener(QUEUE_SUBMITTED_EVENT, loadJobs);
-      window.removeEventListener('storage_updated', loadJobs);
+      window.removeEventListener(QUEUE_SUBMITTED_EVENT, onStorageUpdated);
+      window.removeEventListener('storage_updated', onStorageUpdated);
       window.removeEventListener('audition:generation-terminal', onTerminal);
     };
   }, [loadJobs]);

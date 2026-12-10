@@ -204,7 +204,7 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = (props) => {
       )}
 
       {activeTransfers.length > 0 && (
-        <div className="fixed bottom-4 right-4 z-[9998] flex flex-col gap-2 max-w-[300px] w-[calc(100vw-2rem)] pointer-events-none">
+        <div className="fixed bottom-20 lg:bottom-4 right-3 lg:right-4 z-[9998] flex flex-col gap-2 max-w-[300px] w-[calc(100vw-1.5rem)] pointer-events-none">
           {activeTransfers.map((tr) => {
             const isUpload = tr.direction === 'upload';
             const statusText =

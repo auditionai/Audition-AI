@@ -540,6 +540,7 @@ export const sendTelegramDanceVideoOrderNotification = async (order: {
   customerName?: string | null;
   contactZalo?: string | null;
   characterImageCount: number;
+  characterImageUrls?: string[];
   costVcoin: number;
   note?: string | null;
   createdAt: string;

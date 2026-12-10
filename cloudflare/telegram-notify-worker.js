@@ -140,7 +140,7 @@ const getEventLabel = (eventType) => {
     case 'queue_alert':
       return 'CANH BAO HE THONG';
     case 'dance_video_order':
-      return 'DON DAT VIDEO AI MOI';
+      return 'ĐƠN ĐẶT VIDEO AI MỚI';
     default:
       return 'ĐANG XỬ LÝ';
   }
@@ -281,14 +281,14 @@ const buildDanceVideoOrderMessage = (payload) => {
   return [
     buildHeader(payload?.app || 'Audition AI', 'dance_video_order'),
     '',
-    `- Ma don: <code>${escapeHtml(getShortId(order.id))}</code>`,
-    `- Mau video: <b>${escapeHtml(displayValue(order.templateTitle))}</b>`,
-    `- Khach hang: ${escapeHtml(displayValue(order.customerName, 'Chua cung cap'))}`,
-    `- Zalo: ${escapeHtml(displayValue(order.contactZalo, 'Chua cung cap'))}`,
-    `- Anh nhan vat: ${escapeHtml(displayValue(order.characterImageCount, '0'))}`,
-    `- VCoin: ${escapeHtml(displayValue(order.costVcoin, '0'))}`,
-    `- Ghi chu: ${escapeHtml(truncate(order.note || 'Khong co', 260))}`,
-    `- Tao luc: ${escapeHtml(formatIso(order.createdAt))}`,
+    `• Công cụ: <b>Đặt làm Video AI</b>`,
+    `• Khách hàng: ${escapeHtml(displayValue(order.customerName, 'Chưa cung cấp'))} | ${escapeHtml(displayValue(order.costVcoin, '0'))} VC`,
+    `• Mẫu video: <b>${escapeHtml(displayValue(order.templateTitle))}</b>`,
+    `• Zalo liên hệ: ${escapeHtml(displayValue(order.contactZalo, 'Chưa cung cấp'))}`,
+    `• Ảnh nhân vật: ${escapeHtml(displayValue(order.characterImageCount, '0'))} ảnh`,
+    `• Ghi chú: ${escapeHtml(truncate(order.note || 'Không có', 260))}`,
+    `• Mã đơn: <code>${escapeHtml(getShortId(order.id))}</code>`,
+    `• Tạo lúc: ${escapeHtml(formatIso(order.createdAt))}`,
   ].join('\n');
 };
 
@@ -298,18 +298,18 @@ const buildMediaCaption = (payload, extraLines = []) =>
     1020,
   );
 
-const sendLinkMessages = async (env, links) => {
+const sendLinkMessages = async (env, links, threadIdOverride = null) => {
   if (!links.length) return;
   const prefix = '<b>Link media</b>\n';
   let message = prefix;
   for (const link of links) {
     if (`${message}${link}\n`.length > 3900) {
-      await sendText(env, message);
+      await sendText(env, message, threadIdOverride);
       message = prefix;
     }
     message += `${link}\n`;
   }
-  if (message !== prefix) await sendText(env, message.trim());
+  if (message !== prefix) await sendText(env, message.trim(), threadIdOverride);
 };
 
 const collectCandidateMedia = (payload) => {
@@ -367,14 +367,14 @@ async function sendTelegramRequest(env, method, body) {
   return response.json();
 }
 
-async function sendText(env, text) {
+async function sendText(env, text, threadIdOverride = null) {
   const body = new URLSearchParams();
   body.set('chat_id', telegramChatId(env));
   body.set('parse_mode', 'HTML');
   body.set('disable_web_page_preview', 'true');
   body.set('text', text);
 
-  const threadId = getThreadId(env);
+  const threadId = threadIdOverride || getThreadId(env);
   if (threadId) body.set('message_thread_id', threadId);
 
   return sendTelegramRequest(env, 'sendMessage', body);
@@ -414,7 +414,7 @@ const getTelegramMediaType = (url, mediaInfo, fallbackKind = 'image') => {
   return 'photo';
 };
 
-async function sendMedia(env, item, caption = '') {
+async function sendMedia(env, item, caption = '', threadIdOverride = null) {
   const method = item.type === 'video' ? 'sendVideo' : 'sendPhoto';
   const mediaField = method === 'sendVideo' ? 'video' : 'photo';
   const body = new URLSearchParams();
@@ -424,7 +424,7 @@ async function sendMedia(env, item, caption = '') {
   if (caption) body.set('caption', truncate(caption, 900));
   body.set('parse_mode', 'HTML');
 
-  const threadId = getThreadId(env);
+  const threadId = threadIdOverride || getThreadId(env);
   if (threadId) body.set('message_thread_id', threadId);
 
   try {
@@ -483,7 +483,18 @@ async function handleNotification(env, payload) {
   }
 
   if (String(payload?.eventType || '').toLowerCase() === 'dance_video_order') {
-    await sendText(env, buildDanceVideoOrderMessage(payload));
+    const danceThreadId = String(env.TELEGRAM_DANCE_ORDER_THREAD_ID || '').trim() || null;
+    const summaryText = buildDanceVideoOrderMessage(payload);
+    const charUrls = normalizeUrls(payload?.order?.characterImageUrls);
+    if (charUrls.length > 0) {
+      await sendMedia(env, { url: charUrls[0], type: 'photo', payload }, summaryText, danceThreadId);
+      if (charUrls.length > 1) {
+        const extraLinks = charUrls.slice(1).map((u, idx) => `• Nhân vật ${idx + 2}: <a href="${escapeHtml(u)}">mở</a>`);
+        await sendLinkMessages(env, extraLinks, danceThreadId);
+      }
+    } else {
+      await sendText(env, summaryText, danceThreadId);
+    }
     return;
   }
 

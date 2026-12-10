@@ -116,7 +116,7 @@ const IMAGE_MODEL_OPTIONS: Array<{
     tier: 'flash',
     label: 'Flash',
     tag: 'GIÁ RẺ',
-    title: 'Nano Banana 2',
+    title: 'Nano Banana 2.1',
     description: 'Nhanh và tiết kiệm, hợp thử ý tưởng và ảnh cơ bản.',
     icon: Icons.Zap,
     accent: 'from-cyan-400 via-sky-500 to-blue-500',
@@ -499,7 +499,7 @@ export const GenerationTool: React.FC<GenerationToolProps> = ({ feature, lang, o
       const modelId = getGenerationModelId(tier);
       if (!isModelAllowedForFeature(providerConfig, providerRouteKey, modelId)) return false;
       if (resolveProviderForModel(providerConfig, modelId, providerRouteKey) === 'gpti2') {
-          return ['image-gpt-2', 'gpt-image-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro'].includes(modelId);
+          return ['image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-pro'].includes(modelId);
       }
       return pricingEntries.some((entry) => entry.model.trim().toLowerCase() === modelId)
           && runtimeImageModelIds.has(modelId);
@@ -509,6 +509,7 @@ export const GenerationTool: React.FC<GenerationToolProps> = ({ feature, lang, o
   const isGptAvailable = isTierAvailable('gpt');
   const imageModelAvailability: Record<TstGenerationTier, boolean> = {
     flash: isFlashAvailable,
+    nano_3: isTierAvailable('nano_3'),
     pro: isProAvailable,
     gpt: isGptAvailable,
     gpt_flare: isTierAvailable('gpt_flare'),

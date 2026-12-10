@@ -1,7 +1,7 @@
 type QueuePayload = Record<string, unknown>;
 
-const MAX_PROMPT_LENGTH = 4_000;
-const MAX_USER_PROMPT_LENGTH = 2_000;
+const MAX_PROMPT_LENGTH = 20_000;
+const MAX_USER_PROMPT_LENGTH = 20_000;
 const MAX_LOG_ENTRIES = 20;
 
 const toPayload = (value: unknown): QueuePayload =>

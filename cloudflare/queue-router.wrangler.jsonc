@@ -8,7 +8,8 @@
   "queues": {
     "producers": [
       { "binding": "ROUTER_QUEUE_GPTI2", "queue": "auditionai-gpti2-jobs-v2" },
-      { "binding": "ROUTER_QUEUE_TST", "queue": "auditionai-tst-jobs-v2" }
+      { "binding": "ROUTER_QUEUE_TST", "queue": "auditionai-tst-jobs-v2" },
+      { "binding": "ROUTER_QUEUE_MAXH3", "queue": "auditionai-maxh3-jobs-v2" }
     ]
   },
   "observability": { "enabled": true, "head_sampling_rate": 1, "traces": { "enabled": true, "head_sampling_rate": 1 } }

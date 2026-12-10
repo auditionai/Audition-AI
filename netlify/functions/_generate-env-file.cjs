@@ -21,6 +21,8 @@ const secretKeys = [
   'SEPAY_ERROR_URL',
   'SEPAY_IPN_URL',
   'SEPAY_PAYMENT_METHOD',
+  'RESEND_API_KEY',
+  'WELCOME_EMAIL_FROM',
 ];
 
 const lines = secretKeys

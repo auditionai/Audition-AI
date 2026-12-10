@@ -14,8 +14,14 @@ export default {
     const body = await request.json().catch(() => null);
     const jobId = String(body?.jobId || '').trim();
     const provider = String(body?.provider || '').trim().toLowerCase();
-    const queue = provider.startsWith('gpti2_') ? env.ROUTER_QUEUE_GPTI2 : provider.startsWith('tst_') ? env.ROUTER_QUEUE_TST : null;
-    if (!/^[0-9a-f-]{36}$/i.test(jobId) || !queue || !['gpti2_image', 'gpti2_edit', 'tst_image', 'tst_video', 'tst_edit'].includes(provider)) {
+    const queue = provider.startsWith('gpti2_')
+      ? env.ROUTER_QUEUE_GPTI2
+      : provider.startsWith('tst_')
+        ? env.ROUTER_QUEUE_TST
+        : provider.startsWith('maxh3_')
+          ? env.ROUTER_QUEUE_MAXH3
+          : null;
+    if (!/^[0-9a-f-]{36}$/i.test(jobId) || !queue || !['gpti2_image', 'gpti2_edit', 'tst_image', 'tst_video', 'tst_edit', 'maxh3_video'].includes(provider)) {
       return json({ error: 'Invalid queue wake request' }, 400);
     }
     await queue.send({ jobId, action: 'dispatch', provider, requestedAt: new Date().toISOString() });

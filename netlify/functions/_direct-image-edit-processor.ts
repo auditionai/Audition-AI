@@ -292,25 +292,26 @@ export const processDirectImageEditJob = async (jobId: string) => {
   }
 
   let runtimePayload = claim.payload;
+  const resolvedEditModelId = String(runtimePayload.modelId || '').trim() || 'gpt-image-2.5-flare';
 
   if (job.tool_id === 'sharpen_upscale') {
     runtimePayload = {
       ...runtimePayload,
-      modelId: 'gpt-image-2',
+      modelId: resolvedEditModelId,
       prompt: SHARPEN_UPSCALE_CHARACTER_LOCK_PROMPT,
     };
   } else if (job.tool_id === 'remove_bg_pro') {
     runtimePayload = {
       ...runtimePayload,
-      modelId: 'gpt-image-2',
+      modelId: resolvedEditModelId,
       prompt: REMOVE_BACKGROUND_CHARACTER_LOCK_PROMPT,
     };
   } else {
-    runtimePayload = { ...runtimePayload, modelId: 'gpt-image-2' };
+    runtimePayload = { ...runtimePayload, modelId: resolvedEditModelId };
   }
 
   try {
-    runtimePayload = appendQueueLog(runtimePayload, 'dispatching', 'Dang goi GPTi2 GPT Image 2 de xu ly anh.');
+    runtimePayload = appendQueueLog(runtimePayload, 'dispatching', `Dang goi GPTi2 (${resolvedEditModelId}) de xu ly anh.`);
     await updateJob(job.id, {
       progress: 35,
       queue_payload: runtimePayload,

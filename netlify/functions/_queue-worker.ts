@@ -44,7 +44,8 @@ import { repairVietnameseMojibake } from '../../shared/queueLogText';
 import { clearFailedRescueMeta, hasFailedRescueFinalized, hasManualStopFlag } from '../../shared/queueRescueState';
 import { SYSTEM_QUEUE_KINDS } from '../../shared/queueKinds';
 import { compactTerminalQueuePayload } from './_queue-payload-retention';
-import { persistProviderResultToR2 } from './_r2-result-storage';
+import { persistBufferResultToR2, persistProviderResultToR2 } from './_r2-result-storage';
+import { downloadMaxH3VideoContent, isMaxH3Configured, isMaxH3VideoModel, pollMaxH3Job, submitMaxH3Job } from './_maxh3-provider';
 import {
   canUseGommoForPayload,
   isGommoConfigured,
@@ -102,7 +103,7 @@ type PreparedQueueDispatchResult =
       storedPayload: Record<string, unknown>;
     };
 
-type GenerationProvider = 'tst' | 'gommo' | 'gpti2';
+type GenerationProvider = 'tst' | 'gommo' | 'gpti2' | 'maxh3';
 
 type ProviderSubmission = {
   jobId: string;
@@ -217,6 +218,11 @@ const AMBIGUOUS_DISPATCH_DUPLICATE_PROTECTION_MESSAGE =
 const VIDEO_OR_MOTION_QUEUE_KINDS = new Set(['video_generate', 'motion_generate']);
 
 const persistResultForJob = async (assetUrl: string, job: QueueJobRow) => {
+  if (/^maxh3:\/\//i.test(String(assetUrl || '').trim())) {
+    const maxh3JobId = String(assetUrl).trim().replace(/^maxh3:\/\//i, '');
+    const downloaded = await downloadMaxH3VideoContent(maxh3JobId);
+    return persistBufferResultToR2(downloaded.buffer, downloaded.contentType, job.user_id, job.id, 'video');
+  }
   // Provider CDN URLs are the canonical delivery URL for video and motion.
   // R2's S3 signer cannot hash a flowing provider stream reliably, and these
   // assets are intentionally not copied into R2.
@@ -585,8 +591,8 @@ const withQueueLog = (
   message: string,
   level: QueueProgressLogEntry['level'] = 'info',
 ) => {
-  const providerLabel = getJobProvider(payload) === 'gpti2' ? 'GPTi2' : getJobProvider(payload) === 'gommo' ? 'Gommo' : 'TST';
-  const workerLabel = providerLabel === 'GPTi2' ? 'queue-gpti2' : providerLabel === 'TST' ? 'queue-tst' : 'queue-worker';
+  const providerLabel = getJobProvider(payload) === 'gpti2' ? 'GPTi2' : getJobProvider(payload) === 'maxh3' ? 'MaxH3' : getJobProvider(payload) === 'gommo' ? 'Gommo' : 'TST';
+  const workerLabel = providerLabel === 'GPTi2' ? 'queue-gpti2' : providerLabel === 'MaxH3' ? 'queue-maxh3' : providerLabel === 'TST' ? 'queue-tst' : 'queue-worker';
   const taggedMessage = message.startsWith(`[API ${providerLabel}`)
     ? message
     : `[API ${providerLabel} · Worker ${workerLabel}] ${message}`;
@@ -743,6 +749,7 @@ const getJobProvider = (
 ): GenerationProvider => {
   const payloadObject = toQueuePayloadObject(payload);
   const provider = String(payloadObject.__targetProvider || payloadObject.__provider || '').trim().toLowerCase();
+  if (provider === 'maxh3' || isMaxH3VideoModel(getQueuePayloadModelId(payloadObject))) return 'maxh3';
   return provider === 'gommo' || provider === 'gpti2' ? provider : 'tst';
 };
 
@@ -1208,6 +1215,11 @@ const submitProviderJob = async (
   }
 
   const plainPayload = stripInternalQueueMeta(providerPayload);
+  if (targetProvider === 'maxh3') {
+    if (!isMaxH3Configured()) throw new Error('MAXH3_NOT_CONFIGURED: Missing MAXH3_API_KEY environment variable');
+    const maxh3 = await submitMaxH3Job(plainPayload);
+    return { ...maxh3 };
+  }
   if (targetProvider === 'gpti2') {
     if (!isGpti2Configured()) throw new Error('GPTI2_NOT_CONFIGURED: Missing GPTI2_API_KEY environment variable');
     if (!isGpti2Model(getQueuePayloadModelId(plainPayload))) throw new Error(`GPTI2_MODEL_UNSUPPORTED: ${getQueuePayloadModelId(plainPayload) || '(empty)'}`);
@@ -1293,6 +1305,7 @@ const pollProviderJob = async (
   queueKind: string,
   payload?: Record<string, unknown> | ImageGenerateRecipePayload | null,
 ) => {
+  if (getJobProvider(payload) === 'maxh3') return pollMaxH3Job(providerJobId);
   if (getJobProvider(payload) === 'gpti2') return pollGpti2Job(providerJobId, String(toQueuePayloadObject(payload).__gpti2InlineResult || '') || undefined);
   if (getJobProvider(payload) === 'gommo') {
     return pollGommoJob(queueKind, providerJobId);
@@ -1320,6 +1333,7 @@ const cancelProviderJobBestEffort = async (
   providerJobId?: string | null,
   payload?: Record<string, unknown> | ImageGenerateRecipePayload | null,
 ) => {
+  if (getJobProvider(payload) === 'maxh3') return false;
   if (getJobProvider(payload) === 'gpti2') return false;
   const normalizedJobId = String(providerJobId || '').trim();
   if (getJobProvider(payload) === 'gommo') {
@@ -2092,7 +2106,7 @@ const prepareImageRecipeInStages = async (
   // GPTi2 has its own model/pricing catalog and must never be validated against
   // the TST live catalog (which rejects `server_id: gpti2`). This staged recipe
   // is normally TST-only, but keep the guard here for retries/legacy payloads.
-  const isGpti2Job = getJobProvider(recipePayload) === 'gpti2'
+  const isGpti2Job = getJobProvider(recipePayload) === 'gpti2' || getJobProvider(recipePayload) === 'maxh3'
     || String(toQueuePayloadObject(recipePayload).__targetProvider || '').trim().toLowerCase() === 'gpti2'
     || String(toQueuePayloadObject(providerPayload).__targetProvider || '').trim().toLowerCase() === 'gpti2';
   const validatedProviderPayload = isGpti2Job

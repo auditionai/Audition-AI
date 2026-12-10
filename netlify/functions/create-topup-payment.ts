@@ -392,6 +392,10 @@ export const handler: Handler = async (event) => {
           code: orderCode,
           order_code: orderCode,
           checkoutUrl,
+          sepayCheckout: {
+            actionUrl: checkout.checkoutUrl,
+            fields: checkout.fields,
+          },
         },
       }),
     };

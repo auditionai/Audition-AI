@@ -148,5 +148,5 @@ export const runGpti2DirectImageEdit = async ({
   aspectRatio,
 }: RunVertexImageEditParams): Promise<string> => {
   const normalizedAspectRatio = normalizeAspectRatio(aspectRatio);
-  return runGpti2ImageEdit({ sourceImage, instruction, aspectRatio: normalizedAspectRatio });
+  return runGpti2ImageEdit({ sourceImage, instruction, modelId, aspectRatio: normalizedAspectRatio });
 };

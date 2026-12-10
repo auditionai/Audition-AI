@@ -1,6 +1,8 @@
 import modelsMarkdown from '../models.md?raw';
 
-export type TstGenerationTier = 'flash' | 'pro' | 'gpt' | 'gpt_flare' | 'gpt_sunburst' | 'gpt_26_flare' | 'gpt_26_sunburst';
+import { buildMaxH3PricingOptionId, MAXH3_VIDEO_MODEL_SPECS } from '../shared/maxh3Models';
+
+export type TstGenerationTier = 'flash' | 'pro' | 'nano_3' | 'gpt' | 'gpt_flare' | 'gpt_sunburst' | 'gpt_26_flare' | 'gpt_26_sunburst';
 export type TstGenerationSpeed = 'fast' | 'slow';
 // Resolution is provider-defined and must stay open-ended. TST/Gommo can add
 // values without an AUDITION deployment (for example 8K/10K/12K).
@@ -170,13 +172,15 @@ const TST_DOCS_IMAGE_ASPECT_RATIO_FALLBACKS: Record<string, string[]> = {
   'image-gpt-2.5-sunburst': ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
   'image-gpt-2.6-flare': ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
   'image-gpt-2.6-sunburst': ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9'],
-  'nano-banana-2': ['auto', '1:1', '4:3', '16:9', '9:16'],
+  'nano-banana-2.1': ['auto', '1:1', '4:3', '16:9', '9:16', '3:2', '2:3'],
+  'nano-banana-3': ['auto', '1:1', '4:3', '3:4', '16:9', '9:16', '3:2', '2:3', '21:9'],
   'nano-banana-pro': ['auto', '1:1', '4:3', '16:9', '21:9', '9:16', '3:4'],
 };
 const GROK_VIDEO_DURATIONS = ['6s', '10s'];
 
 const tierToModelId: Record<TstGenerationTier, string> = {
-  flash: 'nano-banana-2',
+  flash: 'nano-banana-2.1',
+  nano_3: 'nano-banana-3',
   pro: 'nano-banana-pro',
   gpt: 'image-gpt-2',
   gpt_flare: 'image-gpt-2.5-flare',
@@ -378,9 +382,9 @@ export const DEFAULT_TST_SERVER_AVAILABILITY_CONFIG: TstServerAvailabilityConfig
 };
 
 export const ADMIN_MANAGED_MODEL_LABELS = [
-  'Nano Banana 2',
+  'Nano Banana 2.1',
+  'Nano Banana 3',
   'Nano Banana PRO',
-  'GPT Image 2',
   'GPT Image 2.5 Flare',
   'GPT Image 2.5 Sunburst',
   'GPT Image 2.6 Flare',
@@ -391,6 +395,12 @@ export const ADMIN_MANAGED_MODEL_LABELS = [
   'Kling 3.0 Omni',
   'Happy Horse 1.0',
   'Kling O1 Video',
+  'MiniMax H3 Max',
+  'MiniMax H3 Max Turbo',
+  'MiniMax H3 Motion Control',
+  'Kling V3 Pro (MaxH3)',
+  'LTX 2.5 Pro',
+  'LTX 2.5 Fast',
   'Seedance 2.0',
   'Seedance 2.0 Fast',
   'Seedance 2.0 Mini',
@@ -408,9 +418,9 @@ export const ADMIN_MANAGED_MODEL_LABELS = [
 ] as const;
 
 const ADMIN_MANAGED_MODEL_IDS = [
-  'nano-banana-2',
+  'nano-banana-2.1',
+  'nano-banana-3',
   'nano-banana-pro',
-  'image-gpt-2',
   'image-gpt-2.5-flare',
   'image-gpt-2.5-sunburst',
   'gpt-image-2.5-flare',
@@ -436,6 +446,11 @@ const ADMIN_MANAGED_MODEL_IDS = [
   'grok-i2v',
   'motion-control-2.6',
   'motion-control-3.0',
+  'minimax-h3-max',
+  'minimax-h3-max-turbo',
+  'kling-v3-pro',
+  'ltx-2.5-pro',
+  'ltx-2.5-fast',
   'magic_editor_pro',
   'remove_bg_pro',
   'sharpen_upscale',
@@ -823,7 +838,8 @@ const isCacheFresh = (fetchedAt: number) => fetchedAt > 0 && Date.now() - fetche
 const getFallbackImageSpec = (tier: TstGenerationTier): TstImageModelSpec => {
   const modelId = tierToModelId[tier];
   const displayName =
-    tier === 'flash' ? 'Nano Banana 2' :
+    tier === 'flash' ? 'Nano Banana 2.1' :
+    tier === 'nano_3' ? 'Nano Banana 3' :
     tier === 'pro' ? 'Nano Banana PRO' :
     tier === 'gpt_flare' ? 'GPT Image 2.5 Flare' :
     tier === 'gpt_sunburst' ? 'GPT Image 2.5 Sunburst' :
@@ -2016,6 +2032,24 @@ export const getMotionCostBreakdown = ({
 
   return { available: false, credits: 0, vcoin: 0, modelId };
 };
+
+export const getMaxH3PricingRows = (): TstPricingRow[] =>
+  MAXH3_VIDEO_MODEL_SPECS.flatMap((spec) => {
+    const resolutions = spec.resolutions.length > 0 ? spec.resolutions : [''];
+    return resolutions.map((res) => ({
+      type: 'video' as const,
+      modelId: spec.id,
+      modelName: `${spec.name} (MaxH3)`,
+      server: 'maxh3',
+      resolution: res ? res.toUpperCase() : undefined,
+      speed: 'fast',
+      credits: 0,
+      vcoin: spec.defaultVcoinPerVideo,
+      configKey: buildMaxH3PricingOptionId({ modelId: spec.id, resolution: res }),
+      billingUnit: 'flat' as const,
+      defaultAuditionVcoin: spec.defaultVcoinPerVideo,
+    }));
+  });
 
 export const getPricingRows = async (forceRefresh = false): Promise<TstPricingRow[]> => {
   const [rawPricingEntries, runtimeModels] = await Promise.all([fetchTstPricing(forceRefresh), fetchTstModels(forceRefresh)]);

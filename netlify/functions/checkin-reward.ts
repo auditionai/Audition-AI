@@ -14,7 +14,58 @@ type RewardRepairWindow = {
 };
 
 const VIETNAM_TIMEZONE = 'Asia/Ho_Chi_Minh';
-const DAILY_REWARD = 5;
+const DEFAULT_CHECKIN_STREAK_CONFIG = {
+  dailyCheckinVcoin: 5,
+  streakEnabled: true,
+  requiredImagesPerDay: 2,
+  requiredVideosPerDay: 1,
+  requiredVcoinSpentPerDay: 20,
+  milestones: [
+    { days: 7, rewardVcoin: 35 },
+    { days: 14, rewardVcoin: 70 },
+    { days: 30, rewardVcoin: 150 },
+    { days: 60, rewardVcoin: 300 },
+    { days: 90, rewardVcoin: 450 },
+    { days: 180, rewardVcoin: 900 },
+  ],
+};
+
+const loadCheckinStreakConfig = async () => {
+  try {
+    const admin = getServiceRoleClient();
+    const { data } = await admin
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'checkin_streak_config')
+      .maybeSingle();
+    const v = data?.value || {};
+    const milestones = Array.isArray(v.milestones) && v.milestones.length > 0
+      ? v.milestones
+          .map((m: any) => ({
+            days: Math.max(1, Math.floor(Number(m?.days || 7))),
+            rewardVcoin: Math.max(1, Math.floor(Number(m?.rewardVcoin || 10))),
+          }))
+          .sort((a: any, b: any) => a.days - b.days)
+      : DEFAULT_CHECKIN_STREAK_CONFIG.milestones;
+    return {
+      dailyCheckinVcoin: Math.max(1, Math.min(1000, Math.floor(Number(v.dailyCheckinVcoin ?? 5)))),
+      streakEnabled: v.streakEnabled !== false,
+      requiredImagesPerDay: Math.max(0, Math.min(50, Math.floor(Number(v.requiredImagesPerDay ?? 2)))),
+      requiredVideosPerDay: Math.max(0, Math.min(50, Math.floor(Number(v.requiredVideosPerDay ?? 1)))),
+      requiredVcoinSpentPerDay: Math.max(0, Math.min(100000, Math.floor(Number(v.requiredVcoinSpentPerDay ?? 20)))),
+      milestones,
+    };
+  } catch {
+    return DEFAULT_CHECKIN_STREAK_CONFIG;
+  }
+};
+
+const addDaysVietnam = (dateStr: string, deltaDays: number) => {
+  const dt = new Date(`${dateStr}T12:00:00+07:00`);
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  const parts = getVietnamDateParts(dt);
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
 
 const getVietnamDateParts = (date = new Date()) => {
   const formatter = new Intl.DateTimeFormat('en-CA', {
@@ -176,11 +227,13 @@ const applyDailyRewardIfMissing = async ({
   today,
   startAt,
   endAt,
+  dailyReward,
 }: {
   userId: string;
   today: string;
   startAt: string;
   endAt: string;
+  dailyReward: number;
 }) => {
   const admin = getServiceRoleClient();
   const referenceId = `${userId}:${today}`;
@@ -199,7 +252,7 @@ const applyDailyRewardIfMissing = async ({
 
   const { data, error } = await admin.rpc('apply_balance_transaction', {
     p_target_user_id: userId,
-    p_amount: DAILY_REWARD,
+    p_amount: dailyReward,
     p_reason: reason,
     p_log_type: 'reward',
     p_reference_type: 'daily_checkin_reward',
@@ -217,7 +270,7 @@ const applyDailyRewardIfMissing = async ({
   return data !== false;
 };
 
-const handleDailyCheckin = async (userId: string) => {
+const handleDailyCheckin = async (userId: string, dailyReward: number) => {
   const admin = getServiceRoleClient();
   const today = getVietnamTodayStr();
   const startAt = getDayBoundaryIso(today, 'start');
@@ -242,6 +295,7 @@ const handleDailyCheckin = async (userId: string) => {
     today,
     startAt,
     endAt,
+    dailyReward,
   });
   const reconcileResult = await reconcileBalanceToLedger(userId);
 
@@ -256,11 +310,199 @@ const handleDailyCheckin = async (userId: string) => {
 
   return {
     success: true,
-    reward: rewardApplied || reconcileResult.repaired ? DAILY_REWARD : 0,
+    reward: rewardApplied || reconcileResult.repaired ? dailyReward : 0,
     balance: reconcileResult.balance,
     message: checkinAlreadyExists
       ? 'Đã đồng bộ lại phần thưởng điểm danh hôm nay.'
       : undefined,
+  };
+};
+
+const getStreakStateForUser = async (userId: string) => {
+  const admin = getServiceRoleClient();
+  const today = getVietnamTodayStr();
+  const yesterday = addDaysVietnam(today, -1);
+  const startAt = getDayBoundaryIso(today, 'start');
+  const endAt = getDayBoundaryIso(today, 'end');
+
+  const [{ data: todayJobs }, { data: todaySpendLogs }, { data: streakLogs }, { data: dailyCheckinRow }] = await Promise.all([
+    admin
+      .from('generated_images')
+      .select('id, asset_type, status')
+      .eq('user_id', userId)
+      .gte('created_at', startAt)
+      .lte('created_at', endAt)
+      .eq('status', 'completed'),
+    admin
+      .from('vcoin_transactions')
+      .select('amount, type, reference_type')
+      .eq('user_id', userId)
+      .gte('created_at', startAt)
+      .lte('created_at', endAt)
+      .in('type', ['usage', 'refund']),
+    admin
+      .from('vcoin_transactions')
+      .select('reference_type, reference_id, metadata, created_at')
+      .eq('user_id', userId)
+      .in('reference_type', ['streak_checkin', 'streak_milestone'])
+      .order('created_at', { ascending: false })
+      .limit(200),
+    admin
+      .from('daily_check_ins')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('check_in_date', today)
+      .maybeSingle(),
+  ]);
+
+  const todayImages = (todayJobs || []).filter((j: any) => (j.asset_type || 'image') !== 'video').length;
+  const todayVideos = (todayJobs || []).filter((j: any) => j.asset_type === 'video').length;
+  const rawUsedVcoin = (todaySpendLogs || []).reduce((sum: number, row: any) => {
+    if (row.type === 'usage') {
+      return sum + Math.abs(Number(row.amount || 0));
+    }
+    if (row.type === 'refund' && row.reference_type === 'generated_image_refund') {
+      return sum - Math.max(0, Number(row.amount || 0));
+    }
+    return sum;
+  }, 0);
+  const todaySpentVcoin = Math.max(0, Math.round(rawUsedVcoin));
+
+  const dateSet = new Set<string>();
+  const claimedMilestones = new Set<number>();
+  for (const row of streakLogs || []) {
+    if (row.reference_type === 'streak_checkin') {
+      const d = String(row.metadata?.streak_date || String(row.reference_id || '').split(':').pop() || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) dateSet.add(d);
+    } else if (row.reference_type === 'streak_milestone') {
+      const md = Number(row.metadata?.milestone_days || 0);
+      if (md > 0) claimedMilestones.add(md);
+    }
+  }
+
+  const checkedStreakToday = dateSet.has(today);
+  let streakDays = 0;
+  let cursor = checkedStreakToday ? today : dateSet.has(yesterday) ? yesterday : '';
+  while (cursor && dateSet.has(cursor)) {
+    streakDays += 1;
+    cursor = addDaysVietnam(cursor, -1);
+  }
+
+  const checkedDailyToday = Boolean(dailyCheckinRow);
+
+  return {
+    today,
+    checkedDailyToday,
+    todayImages,
+    todayVideos,
+    todaySpentVcoin,
+    streakDays,
+    checkedStreakToday,
+    claimedMilestones: Array.from(claimedMilestones),
+  };
+};
+
+const handleStreakCheckin = async (
+  userId: string,
+  config: Awaited<ReturnType<typeof loadCheckinStreakConfig>>,
+) => {
+  if (!config.streakEnabled) {
+    return {
+      success: false,
+      streakDays: 0,
+      milestoneReward: 0,
+      message: 'Nhiệm vụ điểm danh tích lũy đang tạm tắt.',
+    };
+  }
+
+  const state = await getStreakStateForUser(userId);
+  if (state.checkedStreakToday) {
+    return {
+      success: false,
+      streakDays: state.streakDays,
+      milestoneReward: 0,
+      message: 'Hôm nay bạn đã điểm danh tích lũy rồi!',
+    };
+  }
+
+  const completedMissionsCount =
+    (state.checkedDailyToday ? 1 : 0) +
+    (state.todayImages >= config.requiredImagesPerDay ? 1 : 0) +
+    (state.todayVideos >= config.requiredVideosPerDay ? 1 : 0) +
+    (state.todaySpentVcoin >= config.requiredVcoinSpentPerDay ? 1 : 0);
+
+  if (completedMissionsCount < 3) {
+    return {
+      success: false,
+      streakDays: state.streakDays,
+      milestoneReward: 0,
+      message: `Cần hoàn thành ít nhất 3/4 nhiệm vụ hôm nay (hiện đạt ${completedMissionsCount}/4: điểm danh ${state.checkedDailyToday ? '1/1' : '0/1'}, ${state.todayImages}/${config.requiredImagesPerDay} ảnh, ${state.todayVideos}/${config.requiredVideosPerDay} video, ${state.todaySpentVcoin}/${config.requiredVcoinSpentPerDay} Vcoin).`,
+    };
+  }
+
+  const admin = getServiceRoleClient();
+  const nextStreakDays = state.streakDays + 1;
+  const refId = `${userId}:${state.today}`;
+
+  const { error: streakInsertError } = await admin.from('vcoin_transactions').insert({
+    user_id: userId,
+    amount: 0,
+    type: 'reward',
+    description: `Điểm danh nhiệm vụ tích lũy (Ngày ${nextStreakDays})`,
+    reference_type: 'streak_checkin',
+    reference_id: refId,
+    metadata: {
+      streak_date: state.today,
+      streak_days: nextStreakDays,
+    },
+  });
+
+  if (streakInsertError) {
+    if (isDuplicateError(streakInsertError)) {
+      return {
+        success: false,
+        streakDays: state.streakDays,
+        milestoneReward: 0,
+        message: 'Hôm nay bạn đã điểm danh tích lũy rồi!',
+      };
+    }
+    throw streakInsertError;
+  }
+
+  let milestoneReward = 0;
+  const hitMilestone = config.milestones.find((m: any) => m.days === nextStreakDays);
+  if (hitMilestone && !state.claimedMilestones.includes(hitMilestone.days)) {
+    const { data: applied, error: milestoneRpcError } = await admin.rpc('apply_balance_transaction', {
+      p_target_user_id: userId,
+      p_amount: hitMilestone.rewardVcoin,
+      p_reason: `Thưởng mốc điểm danh tích lũy ${hitMilestone.days} ngày`,
+      p_log_type: 'reward',
+      p_reference_type: 'streak_milestone',
+      p_reference_id: `${userId}:${state.today}:m${hitMilestone.days}`,
+      p_metadata: {
+        milestone_days: hitMilestone.days,
+        streak_date: state.today,
+      },
+    });
+    if (milestoneRpcError) {
+      console.error('[checkin-reward] Streak milestone credit failed:', milestoneRpcError);
+      throw milestoneRpcError;
+    }
+    if (applied !== false) {
+      milestoneReward = hitMilestone.rewardVcoin;
+    }
+  }
+
+  const reconcileResult = await reconcileBalanceToLedger(userId);
+  return {
+    success: true,
+    streakDays: nextStreakDays,
+    milestoneReward,
+    balance: reconcileResult.balance,
+    message:
+      milestoneReward > 0
+        ? `Chúc mừng! Đạt mốc ${nextStreakDays} ngày liên tiếp (+${milestoneReward} Vcoin)!`
+        : `Điểm danh tích lũy ngày ${nextStreakDays} thành công!`,
   };
 };
 
@@ -286,9 +528,34 @@ export const handler: Handler = async (event) => {
       bindBrowserKey: true,
       checkAccountStatus: true,
     });
-    await ensureBrowserKeyCheckinAllowed(user.id, browserKeyHash);
+    const body = JSON.parse(event.body || '{}');
+    const action = String(body?.action || 'daily');
+    if (action === 'streak_status') {
+      const [config, state] = await Promise.all([
+        loadCheckinStreakConfig(),
+        getStreakStateForUser(user.id),
+      ]);
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify({ success: true, config, ...state }),
+      };
+    }
 
-    const result = await handleDailyCheckin(user.id);
+    const config = await loadCheckinStreakConfig();
+
+    if (action === 'streak_checkin') {
+      await ensureBrowserKeyCheckinAllowed(user.id, browserKeyHash);
+      const result = await handleStreakCheckin(user.id, config);
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify(result),
+      };
+    }
+
+    await ensureBrowserKeyCheckinAllowed(user.id, browserKeyHash);
+    const result = await handleDailyCheckin(user.id, config.dailyCheckinVcoin);
     return {
       statusCode: 200,
       headers,

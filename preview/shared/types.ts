@@ -26,6 +26,7 @@ export type PreviewPageKey =
   | 'prompt_library'
   | 'gallery'
   | 'topup'
+  | 'free_vcoin'
   | 'payment_gateway'
   | 'profile'
   | 'guide'

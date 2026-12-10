@@ -1,5 +1,6 @@
 import type { Handler } from '@netlify/functions';
 import { getAuthenticatedRequestErrorStatus, getServiceRoleClient, requireAuthenticatedUser } from './_supabase';
+import { creditReferralCommissionForPayment } from './_referral-commission';
 import {
   extractSePayPaidAmount,
   extractSePayProviderOrderId,
@@ -34,6 +35,9 @@ const settleFromBankTransaction = async (admin: any, tx: any, bankTransaction: a
   if (giftcodeApplyResult.error && !/function|schema|topup_gift_code/i.test(giftcodeApplyResult.error.message || '')) {
     throw giftcodeApplyResult.error;
   }
+  await creditReferralCommissionForPayment(admin, tx.id).catch((err) => {
+    console.warn('[sepay-sync-transaction] Referral commission credit warning:', err);
+  });
   return data;
 };
 
@@ -165,6 +169,9 @@ export const handler: Handler = async (event) => {
             });
 
         if (error) throw error;
+        await creditReferralCommissionForPayment(admin, existingTransaction.id).catch((err) => {
+          console.warn('[sepay-sync-transaction] Referral commission credit warning:', err);
+        });
         const giftcodeApplyResult = await admin.rpc('mark_topup_giftcode_applied', {
           p_transaction_id: existingTransaction.id,
         });

@@ -127,6 +127,8 @@ import {
     getGommoPriceComparison,
     GPTI2_SERVER_ID,
     GPTI2_SERVER_LABEL,
+    MAXH3_SERVER_ID,
+    MAXH3_SERVER_LABEL,
     type GommoProviderCatalog,
 } from '../services/providerCatalog';
 import { getGommoServerGroups } from '../shared/gommoServerRouting';
@@ -1080,7 +1082,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
   }, [gommoCatalog]);
 
   const isGpti2ModelId = (modelId: string) =>
-      ['image-gpt-2', 'gpt-image-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro'].includes(modelId.trim().toLowerCase());
+      ['image-gpt-2', 'gpt-image-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-3', 'nano-banana-pro'].includes(modelId.trim().toLowerCase());
 
   const allPricingRows = useMemo(() => {
       const union = new Map<string, TstPricingRow>();
@@ -1148,7 +1150,8 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
               models.set('gpt-image-2.5-sunburst', 'GPT · GPT Image 2.5 Sunburst');
               models.set('gpt-image-2.6-flare', 'GPT · GPT Image 2.6 Flare');
               models.set('gpt-image-2.6-sunburst', 'GPT · GPT Image 2.6 Sunburst');
-              models.set('nano-banana-2', 'GPTi2 · Nano Banana 2');
+              models.set('nano-banana-2.1', 'GPTi2 · Nano Banana 2.1');
+              models.set('nano-banana-3', 'GPTi2 · Nano Banana 3');
               models.set('nano-banana-pro', 'GPTi2 · Nano Banana Pro');
           }
           if (route.key === 'video_generation') {
@@ -3331,7 +3334,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                               TRANG QUẢN TRỊ AUDITION 3D
                           </h1>
                           <span className="neu-inset-sm px-2.5 py-0.5 rounded-full text-[9px] font-mono font-bold text-[#00F2FE]">
-                              v42.0 PRO
+                              2027 PRO
                           </span>
                       </div>
                       <p className="text-[10px] text-slate-700 dark:text-slate-400 font-semibold dark:text-slate-700 dark:text-slate-300 font-semibold font-mono tracking-widest mt-0.5">
@@ -4799,7 +4802,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                const usesDefaultModels = !explicitModels;
                                const allowsAllModels = explicitModels?.includes('*') || (!explicitModels && !DEFAULT_ALLOWED_MODELS_BY_FEATURE[route.key]);
                                const providerModelOptions = modelOptions.filter((model) => effectiveProvider === 'gpti2'
-                                   ? ['gpt-image-2', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro'].includes(model.id)
+                                   ? ['gpt-image-2', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-3', 'nano-banana-pro'].includes(model.id)
                                    : effectiveProvider === 'tst'
                                    ? pricingRows.some((row) => row.modelId.trim().toLowerCase() === model.id)
                                    : gommoCatalog?.models.some((entry) =>
@@ -4927,6 +4930,8 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                                    const gommoModel = gommoCatalog?.models.find((entry) => entry.auditionModelId.trim().toLowerCase() === model.id);
                                                    const serverOptions = effectiveProvider === 'gpti2'
                                                        ? [{ id: GPTI2_SERVER_ID, label: GPTI2_SERVER_LABEL, subtitle: 'Server mặc định của API GPTi2', modeTypes: [] as string[] }]
+                                                        : effectiveProvider === 'maxh3'
+                                                        ? [{ id: MAXH3_SERVER_ID, label: MAXH3_SERVER_LABEL, subtitle: 'Server mặc định của API MaxH3', modeTypes: [] as string[] }]
                                                        : effectiveProvider === 'tst'
                                                        ? (tstGroup?.servers || []).map((serverId) => ({
                                                            id: serverId,
@@ -4944,13 +4949,13 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                                            </div>
                                                            <div className="mt-1.5 flex flex-wrap gap-1.5">
                                                                {serverOptions.map((serverOption) => {
-                                                                   const enabled = effectiveProvider === 'gpti2' ? true : isProviderServerEnabledForModel(serverAvailabilityConfig, effectiveProvider, model.id, serverOption.id);
+                                                                   const enabled = effectiveProvider === 'gpti2' || effectiveProvider === 'maxh3' ? true : isProviderServerEnabledForModel(serverAvailabilityConfig, effectiveProvider, model.id, serverOption.id);
                                                                    return (
                                                                        <button
                                                                            key={`${route.key}_${effectiveProvider}_${model.id}_${serverOption.id}`}
                                                                            type="button"
                                                                            title={serverOption.subtitle || serverOption.modeTypes.join(', ')}
-                                                                           onClick={() => { if (effectiveProvider !== 'gpti2') handleToggleProviderServer(effectiveProvider, model.id, serverOption.id); }}
+                                                                           onClick={() => { if (effectiveProvider !== 'gpti2' && effectiveProvider !== 'maxh3') handleToggleProviderServer(effectiveProvider, model.id, serverOption.id); }}
                                                                            className={`rounded-lg border px-2 py-1.5 text-[9px] font-black uppercase ${enabled ? 'border-audi-cyan/35 bg-audi-cyan/10 text-audi-cyan' : 'border-red-500/30 bg-red-500/10 text-red-300'}`}
                                                                        >
                                                                            {serverOption.label} · {enabled ? 'Bật' : 'Khóa'}
@@ -5002,7 +5007,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                       <div className="neu-card p-5 rounded-3xl border border-slate-300 dark:border-slate-800 shadow-xl p-4">
                           <div className="text-xs uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold font-bold">Cấu hình live</div>
                           <div className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{allPricingRows.length}</div>
-                          <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold mt-1">Bao gồm image, video, motion control, Grok và 3 tool Nano Banana 2.</div>
+                          <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold mt-1">Bao gồm image, video, motion control, Grok và 3 tool Nano Banana 2.1.</div>
                       </div>
                       <div className="neu-card p-5 rounded-3xl border border-slate-300 dark:border-slate-800 shadow-xl p-4">
                           <div className="text-xs uppercase tracking-wider text-slate-700 dark:text-slate-400 font-semibold font-bold">Models</div>
@@ -5204,7 +5209,7 @@ export const Admin: React.FC<AdminProps> = ({ lang, isAdmin = false }) => {
                                                   </td>
                                                   <td className="px-4 py-3 text-white">
                                                       <div className="flex items-center gap-2">
-                                                          <span>{row.provider === 'gpti2' ? GPTI2_SERVER_LABEL : row.server === 'gommo' ? row.providerServerLabel || 'AI Gateway' : tstServerToUi(row.server) || '-'}</span>
+                                                          <span>{row.provider === 'gpti2' ? GPTI2_SERVER_LABEL : row.server === 'maxh3' ? MAXH3_SERVER_LABEL : row.server === 'gommo' ? row.providerServerLabel || 'AI Gateway' : tstServerToUi(row.server) || '-'}</span>
                                                           {row.provider !== 'gpti2' && !isProviderServerEnabledForModel(
                                                               serverAvailabilityConfig,
                                                               row.server === 'gommo' ? 'gommo' : 'tst',

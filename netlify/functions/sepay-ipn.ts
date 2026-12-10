@@ -1,5 +1,6 @@
 import type { Handler } from '@netlify/functions';
 import { getServiceRoleClient } from './_supabase';
+import { creditReferralCommissionForPayment } from './_referral-commission';
 import {
   extractSePayBankAmountIn,
   extractSePayOrderCode,
@@ -157,6 +158,9 @@ export const handler: Handler = async (event) => {
       if (giftcodeApplyError && !/function|schema|topup_gift_code/i.test(giftcodeApplyError.message || '')) {
         throw giftcodeApplyError;
       }
+      await creditReferralCommissionForPayment(admin, existingTransaction.id).catch((err) => {
+        console.warn('[sepay-ipn] Referral commission credit warning:', err);
+      });
     }
 
     return {

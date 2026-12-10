@@ -102,7 +102,7 @@ const MODEL_TABS: Array<{
     tier: 'flash',
     label: 'Flash',
     tag: 'GIÁ RẺ',
-    title: 'Nano Banana 2',
+    title: 'Nano Banana 2.1',
     description: 'Nhanh và tiết kiệm, hợp thử ý tưởng và ảnh cơ bản.',
     icon: Zap,
     accent: 'from-cyan-400 via-sky-500 to-blue-500',

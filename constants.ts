@@ -3,8 +3,8 @@ import { SHARPEN_UPSCALE_CHARACTER_LOCK_PROMPT } from './shared/imageEditPrompts
 
 export const APP_CONFIG: AppConfig = {
   app: {
-    name: "AUDITION AI Studio 42.0",
-    version: "42.0",
+    name: "AUDITION AI Studio 2027",
+    version: "2027",
     copyright: "© 2025 AUDITION AI Team. All rights reserved."
   },
   ui: {
@@ -150,16 +150,29 @@ export const APP_CONFIG: AppConfig = {
     // --- 2. VIDEO LAB (Tạo Video) ---
     {
       id: "video_ai_gen",
-      name: {vi: "Tạo Video AI", en: "AI Video Generation"},
+      name: {vi: "Tạo Video AI (TST)", en: "AI Video (TST)"},
       description: {
-        vi: "Tạo video từ prompt hoặc ảnh keyframe với các model AI Motion đỉnh cao.",
-        en: "Generate video from prompt or keyframe image with top AI Motion models."
+        vi: "Tạo video từ prompt hoặc ảnh keyframe với các model Grok, Seedance, Kling qua API TST.",
+        en: "Generate video from prompt or keyframe image via TST API."
       },
       engine: "Giá chỉ từ 15 Vcoin",
       preview_image: "https://picsum.photos/400/310?grayscale",
       toolType: 'video',
       category: 'video',
-      tag: "HOT"
+      tag: "TST"
+    },
+    {
+      id: "video_maxh3_gen",
+      name: {vi: "Tạo Video AI", en: "AI Video"},
+      description: {
+        vi: "Tạo video từ chữ, 1 ảnh, khung đầu/cuối hoặc nhiều tệp mẫu với MiniMax H3, Kling V3 Pro, LTX 2.5.",
+        en: "Generate video from text, image, start/end frames or references with MiniMax H3, Kling V3 Pro, LTX 2.5."
+      },
+      engine: "Giá chỉ từ 10 Vcoin",
+      preview_image: "https://picsum.photos/400/312?grayscale",
+      toolType: 'video',
+      category: 'video',
+      tag: "MỚI"
     },
     {
       id: "motion_control_gen",

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+  <rect width="800" height="800" fill="#000000" />
+  <rect x="28" y="28" width="744" height="744" rx="36" fill="none" stroke="#1f2937" stroke-width="2" />
+  <g transform="translate(400, 315)">
+    <rect x="-78" y="-66" width="156" height="132" rx="22" fill="#0f172a" stroke="#334155" stroke-width="4" />
+    <circle cx="-32" cy="-24" r="14" fill="#475569" />
+    <path d="M-56 36 L-18 -4 L12 24 L34 2 L56 36 Z" fill="#334155" />
+    <line x1="-66" y1="62" x2="66" y2="-62" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" />
+  </g>
+  <text x="400" y="456" text-anchor="middle" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="34" font-weight="800">
+    Ảnh đã bị xóa bởi hệ thống
+  </text>
+  <text x="400" y="508" text-anchor="middle" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="21" font-weight="500">
+    Quá thời hạn lưu trữ 7 ngày trên máy chủ R2
+  </text>
+</svg>

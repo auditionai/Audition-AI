@@ -3,7 +3,7 @@ import type { QueueErrorCategory } from './shared/queueErrorClassifier';
 
 export type Language = 'vi' | 'en';
 export type Theme = 'light' | 'dark';
-export type ViewId = 'home' | 'tools' | 'video' | 'prompt_library' | 'dance_video_orders' | 'gallery' | 'admin' | 'guide' | 'about' | 'tool_workspace' | 'support' | 'settings' | 'topup' | 'payment_gateway';
+export type ViewId = 'home' | 'tools' | 'video' | 'prompt_library' | 'dance_video_orders' | 'gallery' | 'admin' | 'guide' | 'about' | 'support' | 'settings' | 'topup' | 'free_vcoin' | 'payment_gateway' | 'tool_workspace';
 
 export type DanceVideoJobStatus = 'pending' | 'accepted' | 'processing' | 'completed';
 export interface DanceVideoTemplate {
@@ -16,6 +16,8 @@ export interface DanceVideoTemplate {
   required_image_count: number;
   is_active: boolean;
   display_order: number;
+  created_at?: string;
+  updated_at?: string;
 }
 export interface DanceVideoJob {
   id: string;
@@ -403,6 +405,10 @@ export interface Transaction {
   code?: string; // Order Code
   order_code?: string; // New field
   checkoutUrl?: string; // URL thanh toan SePay
+  sepayCheckout?: {
+    actionUrl: string;
+    fields: Record<string, string | number>;
+  };
 }
 
 export interface VcoinLog {

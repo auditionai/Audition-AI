@@ -7,8 +7,8 @@ const GPTI2_BASE = 'https://gpti2.store/v1';
 // unsafe because the provider may have accepted it before the response was lost.
 const GPTI2_TIMEOUT_MS = 295_000;
 const GPTI2_REFERENCE_TIMEOUT_MS = 30_000;
-const MODEL_ALIASES: Record<string, string> = { 'image-gpt-2': 'gpt-image-2' };
-const ALLOWED_MODELS = new Set(['gpt-image-2', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro']);
+const MODEL_ALIASES: Record<string, string> = { 'image-gpt-2': 'gpt-image-2', 'nano-banana-2.1': 'nano-banana-2' };
+const ALLOWED_MODELS = new Set(['gpt-image-2', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-3', 'nano-banana-pro']);
 const NANO_ASPECT_RATIOS = new Set(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3']);
 const MAX_NANO_REFERENCE_IMAGES = 8;
 const NANO_OUTPUT_RESOLUTION = '2K';
@@ -203,7 +203,7 @@ export const submitGpti2Job = async (queueKind: string, payload: Record<string, 
     if (sources.length > MAX_NANO_REFERENCE_IMAGES) {
       throw new Error(`GPTI2_NANO_TOO_MANY_REFERENCES: maximum is ${MAX_NANO_REFERENCE_IMAGES}`);
     }
-    const nanoRequest = buildNanoRequest(prompt, model, aspectRatio);
+    const nanoRequest = buildNanoRequest(prompt.slice(0, 4000), model, aspectRatio);
     let init: RequestInit;
     if (sources.length) {
       const form = new FormData(); form.set('prompt', nanoRequest.request.prompt); form.set('model', nanoRequest.request.model); form.set('aspect_ratio', nanoRequest.request.aspect_ratio);
@@ -258,13 +258,14 @@ export const cancelGpti2Job = async () => false;
 export const runGpti2ImageEdit = async (params: {
   sourceImage: string;
   instruction: string;
+  modelId?: string;
   aspectRatio?: string;
 }) => {
   if (!/^https?:\/\//i.test(params.sourceImage)) {
     throw new Error('GPTI2_ERROR: Direct image editing requires an uploaded HTTPS source image.');
   }
   const submission = await submitGpti2Job('image_generate', {
-    model: 'gpt-image-2',
+    model: params.modelId || 'gpt-image-2.5-flare',
     prompt: params.instruction,
     image_urls: [params.sourceImage],
     aspect_ratio: params.aspectRatio || '1:1',

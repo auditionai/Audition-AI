@@ -77,7 +77,7 @@ export const PreviewAuthView: React.FC<{
           <ThreeStage preset={threePreset} className="p1-hero-3d" />
         )}
         <div style={{ position: 'relative', zIndex: 2 }}>
-          <span className="pv-badge">AUDITION AI STUDIO 42.0</span>
+          <span className="pv-badge">AUDITION AI STUDIO 2027</span>
           <h1 className="pv-page-title" style={{ marginTop: 14, fontSize: 'clamp(28px, 4vw, 42px)' }}>
             {title}
           </h1>
@@ -193,7 +193,7 @@ export const PreviewLandingView: React.FC<{
       <section className={`${heroClassName} pv-land-anim`}>
         {threePreset && <ThreeStage preset={threePreset} className="p1-hero-3d" />}
         <div style={{ position: 'relative', zIndex: 2, maxWidth: 720 }}>
-          <span className="pv-badge">THÀNH PHỐ VŨ HỘI • AI STUDIO 42.0</span>
+          <span className="pv-badge">THÀNH PHỐ VŨ HỘI • AI STUDIO 2027</span>
           <h1 className="pv-page-title" style={{ marginTop: 14, fontSize: 'clamp(30px, 5vw, 52px)', lineHeight: 1.08 }}>
             {tagline}
           </h1>

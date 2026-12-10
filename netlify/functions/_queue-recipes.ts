@@ -7,6 +7,8 @@ import {
   getImageRenderReferenceEntries,
   getImageRenderReferenceSources,
   isProImageGenerationModel,
+  resolveReferenceMentionsForImagePrompt,
+  resolveReferenceMentionsForVideoPrompt,
   trimProviderPromptForServer,
 } from '../../shared/queueRecipes';
 import { getTstApiKey as getSecretTstApiKey } from './_secrets';
@@ -725,45 +727,80 @@ const prepareProviderPayloadFromQueueRecipe = async (
     }
 
     case 'video_generate_recipe_v1': {
-      const providerPrompt = await prepareDirectPromptWithinLimit(
-        payload.prompt || 'Create a cinematic video',
-        'video generation',
-      );
+      const isMaxH3 = payload.provider === 'maxh3';
+      let providerPrompt: string;
+      if (isMaxH3) {
+        // MaxH3 (especially MiniMax H3 Max reference mode) supports up to 20,000 chars natively
+        // and expects clean "Image 1", "Image 2", "Video 1", "Audio 1" references directly —
+        // do NOT wrap with TST keyframe mapping or truncate/rewrite via TST prompt limiter.
+        const rawMaxH3Prompt = String(payload.prompt || '').trim() || 'Create a cinematic video';
+        providerPrompt = rawMaxH3Prompt
+          .replace(/@image(\d+)\b/gi, 'Image $1')
+          .replace(/@video(\d+)\b/gi, 'Video $1')
+          .replace(/@audio(\d+)\b/gi, 'Audio $1')
+          .slice(0, 20000);
+      } else {
+        const resolvedVideoPrompt = resolveReferenceMentionsForVideoPrompt(
+          payload.prompt || 'Create a cinematic video',
+          { mode: 'video', hasCharacterImage: Boolean(payload.keyframeImage) },
+        );
+        providerPrompt = await prepareDirectPromptWithinLimit(
+          resolvedVideoPrompt || 'Create a cinematic video',
+          'video generation',
+        );
+      }
       const providerPayload: Record<string, unknown> = {
         prompt: providerPrompt,
         model: payload.modelId,
         duration: payload.duration,
       };
 
-      if (payload.resolution) providerPayload.resolution = payload.resolution.toLowerCase();
+      if (isMaxH3) providerPayload.provider = 'maxh3';
+      if (payload.mode) providerPayload.mode = payload.mode;
+      if (payload.resolution) providerPayload.resolution = isMaxH3 ? payload.resolution : payload.resolution.toLowerCase();
+      if (payload.fps) providerPayload.fps = payload.fps;
       if (payload.aspectRatio) providerPayload.aspect_ratio = payload.aspectRatio;
+      if (payload.promptExpansionMode) providerPayload.prompt_expansion_mode = payload.promptExpansionMode;
       if (payload.speed) providerPayload.speed = payload.speed;
       if (payload.serverId) providerPayload.server_id = payload.serverId;
       if (payload.providerMode) providerPayload.provider_mode = payload.providerMode;
       if (typeof payload.audio === 'boolean') providerPayload.audio = payload.audio;
+      if (payload.referenceImageUrls?.length) providerPayload.reference_image_urls = payload.referenceImageUrls;
+      if (payload.referenceVideoUrls?.length) providerPayload.reference_video_urls = payload.referenceVideoUrls;
+      if (payload.referenceAudioUrls?.length) providerPayload.reference_audio_urls = payload.referenceAudioUrls;
       if (payload.keyframeImage) {
-        const keyframeUrl = !uploadReferencesToTst || isHttpUrl(payload.keyframeImage)
+        const keyframeUrl = isMaxH3 || !uploadReferencesToTst || isHttpUrl(payload.keyframeImage)
           ? String(payload.keyframeImage).trim()
           : await uploadImageToTst(payload.keyframeImage);
         providerPayload.img_url = keyframeUrl;
         providerPayload.image_url = keyframeUrl;
         if (payload.endFrameImage) {
-          const endFrameUrl = !uploadReferencesToTst || isHttpUrl(payload.endFrameImage)
+          const endFrameUrl = isMaxH3 || !uploadReferencesToTst || isHttpUrl(payload.endFrameImage)
             ? String(payload.endFrameImage).trim()
             : await uploadImageToTst(payload.endFrameImage);
+          providerPayload.end_image_url = endFrameUrl;
           providerPayload.image_urls = [keyframeUrl, endFrameUrl];
         }
-        if (payload.modelId === 'kling-2.5-turbo') {
+        if (!isMaxH3 && payload.modelId === 'kling-2.5-turbo') {
           providerPayload.mode = 'i2v';
         }
+      } else if (isMaxH3 && payload.endFrameImage) {
+        providerPayload.end_image_url = String(payload.endFrameImage).trim();
       }
 
       return providerPayload;
     }
 
     case 'motion_generate_recipe_v1': {
-      const providerPrompt = payload.prompt?.trim()
-        ? await prepareDirectPromptWithinLimit(payload.prompt, 'motion generation')
+      const resolvedMotionPrompt = payload.prompt?.trim()
+        ? resolveReferenceMentionsForVideoPrompt(payload.prompt, {
+            mode: 'motion',
+            hasCharacterImage: Boolean(payload.characterImage),
+            hasMotionVideo: Boolean(payload.motionVideoDataUrl),
+          })
+        : '';
+      const providerPrompt = resolvedMotionPrompt
+        ? await prepareDirectPromptWithinLimit(resolvedMotionPrompt, 'motion generation')
         : '';
       const [characterImageUrl, motionVideoUrl] = await Promise.all([
         uploadImageToTst(payload.characterImage),
@@ -811,7 +848,10 @@ export const prepareGpti2ProviderPayloadFromQueueRecipe = (payload: QueueRecipeP
     const references = getImageRenderReferenceSources(imagePayload);
     return Promise.resolve({
       model: imagePayload.modelId,
-      prompt: String(imagePayload.userPromptInput || imagePayload.prompt || '').trim(),
+      prompt: resolveReferenceMentionsForImagePrompt(
+        String(imagePayload.userPromptInput || imagePayload.prompt || '').trim(),
+        imagePayload,
+      ),
       img_url: references,
       resolution: imagePayload.resolution?.toLowerCase(),
       aspect_ratio: imagePayload.aspectRatio,
@@ -835,9 +875,16 @@ export const prepareGpti2ProviderPayloadFromQueueRecipe = (payload: QueueRecipeP
 
 export const prepareGommoProviderPayloadFromQueueRecipe = (payload: QueueRecipePayload) => {
   if (payload.recipeType === 'motion_generate_recipe_v1') {
+    const resolvedMotionPrompt = payload.prompt?.trim()
+      ? resolveReferenceMentionsForVideoPrompt(payload.prompt, {
+          mode: 'motion',
+          hasCharacterImage: Boolean(payload.characterImage),
+          hasMotionVideo: Boolean(payload.motionVideoDataUrl),
+        })
+      : '';
     return Promise.resolve({
       model: payload.modelId,
-      prompt: String(payload.prompt || '').trim(),
+      prompt: resolvedMotionPrompt,
       resolution: payload.resolution?.toLowerCase(),
       provider_mode: payload.providerMode,
       config_key: payload.pricingOptionId,

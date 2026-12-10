@@ -32,6 +32,7 @@ export const handler: Handler = async (event) => {
       customerName: String(body.customerName || '').slice(0, 120) || null,
       contactZalo: String(body.contactZalo || '').slice(0, 120) || null,
       characterImageCount: imageUrls.length,
+      characterImageUrls: imageUrls,
       costVcoin: Number(template?.price_vcoin || 0),
       note: String(body.note || '').slice(0, 1000) || null,
       createdAt: new Date().toISOString(),

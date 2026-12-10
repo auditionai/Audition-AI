@@ -1,5 +1,6 @@
 import type { Handler } from '@netlify/functions';
 import { getServiceRoleClient } from './_supabase';
+import { creditReferralCommissionForPayment } from './_referral-commission';
 import {
   extractSePayPaidAmount,
   extractSePayProviderOrderId,
@@ -191,6 +192,10 @@ export const runSePayPendingReconcile = async (options: SePayPendingReconcileOpt
       results.push({ id: tx.id, orderCode, success: false, reason: giftcodeApplyResult.error.message });
       continue;
     }
+
+    await creditReferralCommissionForPayment(admin, tx.id).catch((err) => {
+      console.warn('[sepay-reconcile-pending] Referral commission credit warning:', err);
+    });
 
     results.push({ id: tx.id, orderCode, providerOrderId, success: true, providerStatus: 'PAID', data });
   }

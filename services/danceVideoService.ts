@@ -3,7 +3,7 @@ import type { DanceVideoJob, DanceVideoTemplate } from '../types';
 
 export const getDanceVideoTemplates = async (): Promise<DanceVideoTemplate[]> => {
   if (!supabase) return [];
-  const { data, error } = await supabase.from('dance_video_templates').select('*').eq('is_active', true).order('display_order').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('dance_video_templates').select('*').eq('is_active', true).order('created_at', { ascending: false });
   if (error) throw error;
   return data || [];
 };

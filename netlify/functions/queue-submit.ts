@@ -3,7 +3,8 @@ import type { Handler } from '@netlify/functions';
 import { getServiceRoleClient, requireAuthenticatedUser } from './_supabase';
 import { triggerBackgroundQueueWorker } from './_queue-launcher';
 import { isDedicatedQueueWorkerMode } from './_queue-runtime-mode';
-import { getTstApiKey } from './_secrets';
+import { getMaxH3ApiKey, getTstApiKey } from './_secrets';
+import { buildMaxH3PricingOptionId, getMaxH3ModelSpec, isMaxH3VideoModel } from '../../shared/maxh3Models';
 import { validateQueuePayloadAgainstLiveCatalog } from './_tst-live-catalog';
 import { normalizeAndValidateGommoPayload } from './_disabled-provider';
 import { isProviderServerAllowedByConfig } from './_server-availability';
@@ -33,11 +34,12 @@ const PROVIDER_CONCURRENCY_LIMITS = {
   tst: { userImage: 3, userVideo: 3 },
   gommo: { userImage: 3, userVideo: 3 },
   gpti2: { userImage: Number.POSITIVE_INFINITY, userVideo: 0 },
+  maxh3: { userImage: 0, userVideo: 3 },
 } as const;
 const TST_QUEUE_KINDS = new Set(['image_generate', 'video_generate', 'motion_generate']);
 const VIDEO_OR_MOTION_QUEUE_KINDS = new Set(['video_generate', 'motion_generate']);
 const TST_QUEUE_KIND_VALUES = Array.from(TST_QUEUE_KINDS);
-type GenerationProvider = 'tst' | 'gommo' | 'gpti2';
+type GenerationProvider = 'tst' | 'gommo' | 'gpti2' | 'maxh3';
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PHONE_USER_AGENT_PATTERN = /iphone|ipod|android.+mobile|windows phone|blackberry|opera mini|mobile safari/i;
@@ -114,6 +116,27 @@ const getGenerationProvider = async (
   modelId: string,
   featureKey?: GenerationProviderRouteKey | null,
 ): Promise<{ provider: GenerationProvider; smartFallbackEnabled: boolean; allowedModels: string[] | null; priority: GenerationProvider[] }> => {
+  if (featureKey === 'video_maxh3' || isMaxH3VideoModel(modelId)) {
+    let allowedModels: string[] | null = null;
+    if (featureKey) {
+      try {
+        const { data } = await admin
+          .from('system_settings')
+          .select('value')
+          .eq('key', 'generation_provider_mode')
+          .maybeSingle();
+        allowedModels = getAllowedModelsForFeature(data?.value, featureKey);
+      } catch {
+        allowedModels = null;
+      }
+    }
+    return {
+      provider: 'maxh3',
+      smartFallbackEnabled: false,
+      allowedModels,
+      priority: featureKey === 'motion_control' ? ['maxh3', 'tst'] : ['maxh3'],
+    };
+  }
   const fallback = String(process.env.GENERATION_PROVIDER_DEFAULT || 'tst').trim().toLowerCase() === 'gommo'
     ? 'gommo'
     : 'tst';
@@ -190,6 +213,13 @@ const ensureProviderConfiguredForQueueKind = (queueKind: string | undefined, pro
     throw new Error('GPTi2 chỉ hỗ trợ tạo ảnh; video và Motion Control chỉ dùng API 2 (TST) hoặc API 3 (Gommo).');
   }
 
+  if (provider === 'maxh3') {
+    const hasMaxH3 = Boolean(String(getMaxH3ApiKey() || '').trim());
+    if (!hasMaxH3) {
+      throw new Error('Máy chủ Audition AI đang thiếu MAXH3_API_KEY nên tạm thời không thể nhận job MaxH3 mới.');
+    }
+    return;
+  }
   const hasTst = Boolean(String(getTstApiKey() || '').trim());
   const hasGommo = false;
   if (provider === 'tst' && !hasTst) {
@@ -346,7 +376,7 @@ const getImageBillingMultiplier = (queuePayload: Record<string, unknown>) => {
     const referenceCount = Array.isArray((queuePayload as any).referenceImages)
       ? (queuePayload as any).referenceImages.filter(Boolean).length
       : 0;
-    return Math.max(1, Math.min(8, explicitUnits || referenceCount || 1));
+    return Math.max(1, Math.min(8, Math.max(explicitUnits, referenceCount, 1)));
   }
 
   if (recipeType === 'image_generate_recipe_v1') {
@@ -357,7 +387,7 @@ const getImageBillingMultiplier = (queuePayload: Record<string, unknown>) => {
       ? (queuePayload as any).characterImages.length
       : 0;
     const characterCount = Math.floor(Number((queuePayload as any).characterCount || 0));
-    return Math.max(1, Math.min(8, characterCount || groupCount || flatCount || 1));
+    return Math.max(1, Math.min(8, Math.max(characterCount, groupCount, flatCount, 1)));
   }
 
   return 1;
@@ -481,6 +511,47 @@ const resolveServerCostVcoin = async (
   const modelId = getQueueModelId(queuePayload);
   let optionCandidates = buildLocalPricingOptionCandidates(queuePayload);
   const requestedProvider = String(queuePayload.__targetProvider || '').trim().toLowerCase();
+  if (requestedProvider === 'maxh3' || targetProvider === 'maxh3' || isMaxH3VideoModel(modelId)) {
+    const spec = getMaxH3ModelSpec(modelId);
+    const recipe = queuePayload.__recipePayload && typeof queuePayload.__recipePayload === 'object'
+      ? queuePayload.__recipePayload as Record<string, unknown>
+      : queuePayload;
+    const optionCandidates = Array.from(new Set([
+      String(recipe.pricingOptionId || '').trim().toLowerCase(),
+      buildMaxH3PricingOptionId({ modelId, resolution: String(recipe.resolution || '') }),
+      'maxh3-default',
+      'default',
+    ].filter(Boolean)));
+    const maxh3PricingModels = modelId === 'minimax-h3-motion' ? ['minimax-h3-motion', 'minimax-h3-max'] : [modelId];
+    const { data, error } = await admin
+      .from('model_pricing')
+      .select('model_id, option_id, audition_price_vcoin, tst_price_credits')
+      .in('model_id', maxh3PricingModels)
+      .in('option_id', optionCandidates);
+    if (error) throw error;
+    const rows = Array.isArray(data) ? data : [];
+    const selected = optionCandidates
+      .map((opt) => rows.find((row) => row.model_id === modelId && normalizePricingPart(row.option_id) === opt)
+        || rows.find((row) => normalizePricingPart(row.option_id) === opt))
+      .find((row) => Number(row?.audition_price_vcoin) > 0);
+    const baseVcoin = selected ? Math.ceil(Number(selected.audition_price_vcoin)) : spec.defaultVcoinPerVideo;
+    if (!Number.isFinite(baseVcoin) || baseVcoin <= 0) {
+      throw new Error('INVALID_SERVER_PRICE');
+    }
+    return {
+      costVcoin: baseVcoin,
+      pricing: {
+        model_id: modelId,
+        config_key: String(selected?.option_id || optionCandidates[0] || 'maxh3-default'),
+        provider_credits: Number(selected?.tst_price_credits || 0),
+        base_vcoin: baseVcoin,
+        multiplier: 1,
+        original_cost_vcoin: baseVcoin,
+        discount_percent: 0,
+        source: selected ? 'admin_pricing' : 'maxh3_default',
+      },
+    };
+  }
   if (requestedProvider !== 'gpti2') {
     const validation = await validateQueuePayloadAgainstLiveCatalog(queueKind, queuePayload, {
       ignoreServerAvailability: false,
@@ -497,6 +568,8 @@ const resolveServerCostVcoin = async (
   const pricingModelIds = [modelId];
   if (['image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst'].includes(modelId)) {
     pricingModelIds.push('image-gpt-2');
+  } else if (modelId === 'nano-banana-3') {
+    pricingModelIds.push('nano-banana-pro');
   }
 
   // Billing is always controlled by the Admin pricing table. Provider costs
@@ -526,7 +599,7 @@ const resolveServerCostVcoin = async (
     && (appliesTo === 'all' || appliesTo === (queueKind === 'image_generate' ? 'image' : 'video'))
     && Date.parse(String(discount.startTime || '')) <= Date.now()
     && Date.parse(String(discount.endTime || '')) > Date.now();
-  const costVcoin = activeDiscount ? Math.max(1, Math.ceil(originalCostVcoin * (100 - discountPercent) / 100)) : originalCostVcoin;
+  const costVcoin = activeDiscount ? Math.max(1, Math.floor(originalCostVcoin * (100 - discountPercent) / 100)) : originalCostVcoin;
 
   if (!Number.isFinite(costVcoin) || costVcoin <= 0) {
     throw new Error('INVALID_SERVER_PRICE');
@@ -555,11 +628,11 @@ export const enqueueDirectly = async (userId: string, body: QueueBody) => {
   const clientPlatform = normalizeQueueClientPlatform(body.clientPlatform) || 'unknown';
   const queuePayload = body.queuePayload ?? {};
   const requestedProvider = String(queuePayload.__targetProvider || '').trim().toLowerCase();
-  const targetProvider: GenerationProvider = requestedProvider === 'gommo' || requestedProvider === 'gpti2'
+  const targetProvider: GenerationProvider = requestedProvider === 'gommo' || requestedProvider === 'gpti2' || requestedProvider === 'maxh3'
     ? requestedProvider
     : 'tst';
   const providerLimits = PROVIDER_CONCURRENCY_LIMITS[targetProvider];
-  const serverPrice = await resolveServerCostVcoin(admin, queueKind, queuePayload);
+  const serverPrice = await resolveServerCostVcoin(admin, queueKind, queuePayload, targetProvider);
   const costVcoin = serverPrice.costVcoin;
   const normalizedToolMeta = getImageGenerateToolMetadata(queueKind, queuePayload, body.toolId, body.toolName);
   const effectiveToolId = normalizedToolMeta.toolId;
@@ -775,6 +848,7 @@ const runSafeWorkerTick = async (rawUrl?: string | null) => {
 
 const getCloudflareQueueProvider = (provider: GenerationProvider, queueKind?: string, queuePayload?: Record<string, unknown>) => {
   const recipeType = String(queuePayload?.recipeType || '').trim().toLowerCase();
+  if (provider === 'maxh3') return 'maxh3_video';
   if (provider === 'gpti2') return recipeType === 'image_edit_recipe_v1' || queueKind === 'image_edit_direct' ? 'gpti2_edit' : 'gpti2_image';
   if (provider === 'tst') {
     if (recipeType === 'image_edit_recipe_v1' || queueKind === 'image_edit_direct') return 'tst_edit';
@@ -848,6 +922,15 @@ export const handler: Handler = async (event) => {
     }
 
     const modelId = getQueueModelId(body.queuePayload);
+    if (modelId === 'image-gpt-2' || modelId === 'gpt-image-2') {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({
+          error: 'MODEL_RETIRED: GPT Image 2 đã ngừng sử dụng. Vui lòng tải lại trang và chọn GPT Image 2.5 hoặc 2.6.',
+        }),
+      };
+    }
     const providerRouteKey = inferGenerationProviderRouteKey({
       queueKind: body.queueKind,
       toolId: body.toolId,
@@ -855,7 +938,7 @@ export const handler: Handler = async (event) => {
     });
     const routingConfig = await getGenerationProvider(admin, modelId, providerRouteKey);
     if (routingConfig.allowedModels && !routingConfig.allowedModels.includes(modelId)
-      && !(providerRouteKey !== 'video_generation' && providerRouteKey !== 'motion_control' && routingConfig.provider === 'gpti2' && ['image-gpt-2', 'gpt-image-2', 'image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2', 'nano-banana-pro'].includes(modelId))) {
+      && !(providerRouteKey !== 'video_generation' && providerRouteKey !== 'motion_control' && routingConfig.provider === 'gpti2' && ['image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'nano-banana-2.1', 'nano-banana-3', 'nano-banana-pro'].includes(modelId))) {
       return {
         statusCode: 400,
         headers,
@@ -928,7 +1011,7 @@ export const handler: Handler = async (event) => {
     // The deployed queue RPC predates GPTi2 and coerces every non-Gommo job
     // to TST. Use the server-side direct path until the database migration is
     // installed, otherwise a valid GPTi2 job is dispatched to the wrong API.
-    if (targetProvider === 'gpti2') {
+    if (targetProvider === 'gpti2' || targetProvider === 'maxh3') {
       row = await enqueueDirectly(user.id, normalizedBody);
     } else {
       const rpcResult = await admin.rpc('server_enqueue_generated_job', {

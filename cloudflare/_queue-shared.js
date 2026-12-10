@@ -148,7 +148,7 @@ export const compactWorkerPayload = (value) => {
     if (depth > 8 || entry == null) return undefined;
     if (typeof entry === 'string') {
       if (entry.startsWith('data:')) return undefined;
-      return entry.length > 8_000 && !isHttpUrl(entry) ? entry.slice(0, 8_000) : entry;
+      return entry.length > 20_000 && !isHttpUrl(entry) ? entry.slice(0, 20_000) : entry;
     }
     if (Array.isArray(entry)) return entry.map((item) => trim(item, depth + 1)).filter((item) => item !== undefined);
     if (typeof entry !== 'object') return entry;
@@ -218,9 +218,12 @@ export const notifyTelegramJob = async (env, eventType, row, overrides = {}) => 
   await recordTelegramDelivery(env, row, eventType);
 };
 
-export const claimJob = async (env, jobId, action) => {
+export const claimJob = async (env, jobId, action, provider = '') => {
   const poll = action === 'poll';
-  const response = await rpc(env, poll ? 'claim_cloudflare_tst_poll_job_by_id' : 'claim_cloudflare_generated_job_by_id', {
+  const pollRpc = String(provider || '').toLowerCase().startsWith('maxh3_')
+    ? 'claim_cloudflare_maxh3_poll_job_by_id'
+    : 'claim_cloudflare_tst_poll_job_by_id';
+  const response = await rpc(env, poll ? pollRpc : 'claim_cloudflare_generated_job_by_id', {
     p_job_id: jobId,
     p_lease_seconds: poll ? 120 : 900,
   });

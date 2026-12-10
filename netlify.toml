@@ -89,6 +89,21 @@
   status = 200
 
 [[redirects]]
+  from = "/api/maxh3-models"
+  to = "/.netlify/functions/maxh3-models"
+  status = 200
+
+[[redirects]]
+  from = "/api/video-templates"
+  to = "/.netlify/functions/video-templates"
+  status = 200
+
+[[redirects]]
+  from = "/api/admin-account-lock"
+  to = "/.netlify/functions/admin-account-lock"
+  status = 200
+
+[[redirects]]
   from = "/api/provider-catalog"
   to = "/.netlify/functions/provider-catalog"
   status = 200
@@ -244,6 +259,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/rewards-action"
+  to = "/.netlify/functions/rewards-action"
+  status = 200
+
+[[redirects]]
   from = "/api/redeem-giftcode"
   to = "/.netlify/functions/redeem-giftcode"
   status = 200
@@ -316,6 +336,11 @@
 [[redirects]]
   from = "/api/supabase-health"
   to = "/.netlify/functions/supabase-health"
+  status = 200
+
+[[redirects]]
+  from = "/api/send-welcome-email"
+  to = "/.netlify/functions/send-welcome-email"
   status = 200
 
 # Fallback cho React Router (SPA)

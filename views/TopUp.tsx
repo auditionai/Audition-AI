@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Language, CreditPackage, PromotionCampaign, ViewId } from '../types';
 import { Icons } from '../components/Icons';
-import { getPackages, createPaymentLink, getActivePromotion, updateLastActive, getTopupGiftcodes, TopupGiftcodeOffer } from '../services/economyService';
+import { getPackages, createPaymentLink, getActivePromotion, updateLastActive, getTopupGiftcodes, submitSePayCheckoutDirect, TopupGiftcodeOffer } from '../services/economyService';
 import { useNotification } from '../components/NotificationSystem';
 
 interface TopUpProps {
@@ -183,9 +183,13 @@ export const TopUp: React.FC<TopUpProps> = ({ lang, onNavigate }) => {
   const handleBuyPackage = async (pkg: CreditPackage, code?: string) => {
       setLoading(true);
       updateLastActive();
+      let redirecting = false;
       try {
           const tx = await createPaymentLink(pkg.id, code);
-          if (tx.checkoutUrl) {
+          if (submitSePayCheckoutDirect(tx)) {
+              redirecting = true;
+          } else if (tx.checkoutUrl) {
+              redirecting = true;
               window.location.href = tx.checkoutUrl;
           } else {
               onNavigate('payment_gateway', { transaction: tx });
@@ -195,7 +199,9 @@ export const TopUp: React.FC<TopUpProps> = ({ lang, onNavigate }) => {
           notify(e instanceof Error ? e.message : (lang === 'vi' ? 'Có lỗi khi tạo giao dịch' : 'Error creating transaction'), 'error');
           await loadTopupGiftcodes();
       } finally {
-          setLoading(false);
+          if (!redirecting) {
+              setLoading(false);
+          }
       }
   };
 

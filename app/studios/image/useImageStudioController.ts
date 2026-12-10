@@ -1171,14 +1171,28 @@ const { notify } = useNotification();
             : await uploadFileToR2(poseImage, `inputs/generation/${feature.id}/sample`)
           : null;
 
-        const styleDirective = buildAuditionKoreaMmoStylePrompt(prompt.trim() || feature.defaultPrompt || '');
-        const fullPrompt = `${GPT_IMAGE_25_REFERENCE_LOCK_PROMPT} ${styleDirective}`.trim();
+        const userPromptText = prompt.trim();
+        const styleDirective = buildAuditionKoreaMmoStylePrompt(feature.defaultPrompt || '');
+        const fullPrompt = isGptImageTier
+          ? [
+              GPT_IMAGE_25_REFERENCE_LOCK_PROMPT,
+              styleDirective,
+              userPromptText || feature.defaultPrompt || '',
+            ]
+              .filter(Boolean)
+              .join('\n\n')
+              .trim()
+          : (userPromptText
+              ? (userPromptText.length > 3400
+                  ? userPromptText.slice(0, 4000)
+                  : `${styleDirective}\n\n${userPromptText}`.slice(0, 4000))
+              : styleDirective.slice(0, 4000));
 
         const queuePayload: ImageGenerateRecipePayload = {
           recipeType: 'image_generate_recipe_v1',
           modelId,
           prompt: fullPrompt,
-          userPromptInput: prompt.trim(),
+          userPromptInput: userPromptText,
           systemPromptPrefix: `${GPT_IMAGE_25_REFERENCE_LOCK_PROMPT} ${feature.defaultPrompt || ''}`.trim(),
           characterCount: characters.length,
           resolution: resolution.toLowerCase(),
@@ -1199,7 +1213,7 @@ const { notify } = useNotification();
 
         const enqueueRes = await enqueueServerJob({
           id: jobId,
-          prompt: fullPrompt,
+          prompt: userPromptText || fullPrompt,
           toolId: feature.id,
           toolName: feature.name.en,
           engine: `${aiModel.toUpperCase()} ${resolution}`,

@@ -510,12 +510,20 @@ const { notify } = useNotification();
 
   const videoJobs = useMemo(
     () =>
-      allJobs.filter(
-        (j) =>
-          j.assetType === 'video' &&
-          (j.toolId === 'video_maxh3_gen' ||
-            MAXH3_VIDEO_MODEL_SPECS.some((m) => String(j.engine || '').toLowerCase().includes(m.name.toLowerCase()))),
-      ),
+      allJobs.filter((j) => {
+        if (j.assetType !== 'video') return false;
+        const isMotionJob =
+          j.toolId === 'motion_control_gen' ||
+          j.queueKind === 'motion_generate' ||
+          String(j.toolName || '').toLowerCase().includes('motion') ||
+          String(j.engine || '').toLowerCase().includes('motion') ||
+          String(j.id || '').startsWith('mc-');
+        if (isMotionJob) return false;
+        return (
+          j.toolId === 'video_maxh3_gen' ||
+          MAXH3_VIDEO_MODEL_SPECS.some((m) => String(j.engine || '').toLowerCase().includes(m.name.toLowerCase()))
+        );
+      }),
     [allJobs],
   );
 

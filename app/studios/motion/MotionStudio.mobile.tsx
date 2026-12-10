@@ -416,6 +416,39 @@ export const MotionStudioMobile: React.FC<{ ctx: MotionStudioController }> = ({ 
                   onChange={setMotionModel}
                 />
 
+                {/* Thời lượng (khóa chết đúng bằng độ dài Video 1 tải lên) */}
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="flex items-center justify-between px-0.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                      Thời lượng
+                    </span>
+                    <span className="text-[11px] font-bold text-[#076f77] pv-mono">
+                      {refVideos.length > 0
+                        ? `${Math.max(1, Math.min(MAX_MOTION_VIDEO_SECONDS, primaryVideoDurationSec))} giây · Khóa theo Video 1`
+                        : 'Tự khóa theo Video 1'}
+                    </span>
+                  </div>
+                  <div className="px-3 py-2.5 rounded-xl border border-[#cfd9e2] bg-[#f3f6f9]/80 space-y-1.5">
+                    <input
+                      type="range"
+                      min={1}
+                      max={MAX_MOTION_VIDEO_SECONDS}
+                      value={Math.max(1, Math.min(MAX_MOTION_VIDEO_SECONDS, primaryVideoDurationSec))}
+                      disabled
+                      readOnly
+                      aria-label="Thời lượng video (tự động khóa theo Video 1)"
+                      className="w-full h-1.5 accent-[#0ea5ad] opacity-85 cursor-not-allowed"
+                    />
+                    <div className="flex items-center justify-between text-[10px] text-[#64748b] pv-mono">
+                      <span>1s</span>
+                      <span className="font-sans font-medium text-[#076f77]">
+                        🔒 Khóa cố định theo Video 1 (≤ {MAX_MOTION_VIDEO_SECONDS}s)
+                      </span>
+                      <span>{MAX_MOTION_VIDEO_SECONDS}s</span>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Độ phân giải (MaxH3 style) */}
                 <div className="space-y-1.5 pt-0.5">
                   <div className="flex items-center justify-between px-0.5">

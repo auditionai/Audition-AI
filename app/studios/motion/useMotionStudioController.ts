@@ -102,17 +102,108 @@ export const buildUniversalMotionPrompt = (
   const vidTag = videoTokens.length > 0 ? videoTokens.join(', ') : '@video1';
   const audioLine =
     audioTokens.length > 0
-      ? `\n- Âm thanh: đồng bộ nhịp chuyển động và khẩu hình khớp với ${audioTokens.join(', ')}.`
+      ? `\n\nĐỒNG BỘ ÂM THANH: Đồng bộ chính xác nhịp chuyển động và khẩu hình theo ${audioTokens.join(', ')}.`
       : '';
-  const extraLine = extraSceneHint?.trim() ? `\n- Phong cách & bối cảnh bổ sung: ${extraSceneHint.trim()}` : '';
+  const extraLine = extraSceneHint?.trim() ? `\n\nBỔ SUNG PHONG CÁCH & BỐI CẢNH: ${extraSceneHint.trim()}` : '';
 
-  return [
-    `NHIỆM VỤ CHÍNH — THAY THẾ NHÂN VẬT & CHUYỂN GIAO CHUYỂN ĐỘNG:`,
-    `Thay thế hoàn toàn người xuất hiện trong ${vidTag} bằng nhân vật nguyên bản từ ${imgTag}. Nhân vật trong video đầu ra PHẢI là nhân vật của ${imgTag}, tuyệt đối không được giữ lại khuôn mặt, kiểu tóc, cơ thể hay trang phục của người trong ${vidTag}.`,
-    `- Vai trò của ${imgTag} (nguồn nhân vật duy nhất, ưu tiên tuyệt đối): giữ chính xác 100% khuôn mặt, ngũ quan, mắt, kiểu tóc, màu tóc, màu da, tỷ lệ đầu-cơ thể, trang phục, giày dép, phụ kiện và phong cách đồ họa 3D Game cách điệu nguyên bản (không biến thành người thật).`,
-    `- Vai trò của ${vidTag} (chỉ làm nguồn điều khiển chuyển động): tái tạo chính xác từng khung hình vũ đạo, tư thế toàn thân, chuyển động tay/ngón tay/đầu/hông/chân, biểu cảm khuôn mặt, hướng nhìn, nhịp điệu, góc camera và bối cảnh của ${vidTag} áp dụng lên nhân vật ${imgTag} (không sao chép nền đen từ ${imgTag}).${audioLine}${extraLine}`,
-    `- Chất lượng đầu ra: sắc nét, ánh sáng tự nhiên hòa hợp với bối cảnh ${vidTag}, giữ ổn định nhận diện nhân vật ${imgTag} xuyên suốt toàn bộ video, không biến dạng mặt/tay, không nhấp nháy.`,
-  ].join('\n');
+  return `I. NHIỆM VỤ CHÍNH – CHARACTER REPLACEMENT & MOTION CONTROL
+
+Thay thế hoàn toàn nhân vật chính xuất hiện trong ${vidTag} bằng nhân vật từ ${imgTag}
+
+Tái tạo chính xác toàn bộ chuyển động, hành động, tư thế, biểu cảm, nhịp độ, diễn biến, bố cục và chuyển động camera của ${vidTag}, nhưng sử dụng nhân vật có nhận diện và phong cách đồ họa nguyên bản từ ${imgTag}.
+
+Đây là nhiệm vụ thay thế nhân vật và chuyển giao chuyển động (Character Replacement & Motion Transfer), không phải nhiệm vụ thiết kế lại, sáng tạo lại hoặc cải biên nhân vật.
+
+II. PHÂN ĐỊNH NGUỒN THAM CHIẾU
+
+${imgTag} là nguồn tham chiếu duy nhất và có mức ưu tiên cao nhất đối với toàn bộ đặc điểm ngoại hình, nhận diện, tỷ lệ cơ thể, trang phục, phụ kiện, chất liệu và phong cách đồ họa của nhân vật đầu ra.
+
+${vidTag} là nguồn tham chiếu cho chuyển động, hành động, tư thế, biểu cảm động, hướng nhìn, nhịp độ, thời gian, vị trí, bố cục, bối cảnh, ánh sáng và chuyển động camera.
+
+Tuyệt đối không sử dụng ngoại hình, khuôn mặt, hình thể, kiểu tóc, trang phục hoặc phong cách tạo hình của nhân vật trong ${vidTag} để thay đổi nhân vật từ ${imgTag}.
+
+Không trộn lẫn đặc điểm nhận diện giữa hai nguồn tham chiếu.
+
+III. KHÓA NHẬN DIỆN NHÂN VẬT – STRICT CHARACTER IDENTITY LOCK
+
+Bảo toàn tối đa và nhất quán toàn bộ nhận diện nhân vật từ ${imgTag} trong tất cả các khung hình, bao gồm:
+- Cấu trúc khuôn mặt và hình dáng đầu.
+- Đường nét, tỷ lệ và vị trí của các ngũ quan.
+- Hình dáng mắt, kích thước mắt và màu mắt.
+- Lông mày, mũi, môi, má, cằm và đường viền hàm.
+- Màu da, đặc điểm bề mặt da và lớp trang điểm.
+- Tóc, kiểu tóc, màu tóc, độ dài tóc và cấu trúc mái tóc.
+- Độ tuổi biểu kiến và đặc điểm nhận diện nguyên bản.
+- Tỷ lệ đầu so với cơ thể.
+- Chiều cao tương đối và vóc dáng.
+- Tỷ lệ vai, thân người, eo, hông, tay và chân.
+- Toàn bộ các đặc điểm nhận diện riêng biệt.
+
+Không tái thiết kế khuôn mặt. Không làm đẹp hoặc chỉnh sửa ngũ quan. Không tự động chuẩn hóa tỷ lệ cơ thể theo người thật. Không thay đổi chiều dài tay, chân hoặc kích thước đầu. Không thay đổi độ tuổi biểu kiến. Không biến nhân vật thành một phiên bản khác.
+
+Nhân vật phải duy trì cùng một nhận diện ổn định từ khung hình đầu tiên đến khung hình cuối cùng, kể cả khi xoay đầu, thay đổi biểu cảm, thay đổi góc nhìn hoặc thực hiện chuyển động nhanh.
+
+IV. BẢO TOÀN PHONG CÁCH ĐỒ HỌA NGUYÊN BẢN
+
+Bảo toàn tuyệt đối phong cách tạo hình nguyên bản của nhân vật trong ${imgTag}.
+Nếu ${imgTag} là nhân vật 3D Game cách điệu, nhân vật trong video đầu ra phải tiếp tục mang đúng phong cách 3D Game cách điệu đó.
+Duy trì nhất quán: phong cách thiết kế nhân vật, hình khối và cấu trúc mô hình 3D, tỷ lệ cách điệu nguyên bản, chất liệu bề mặt da, chất liệu tóc, chất liệu trang phục, đặc điểm kết cấu bề mặt, phong cách đổ bóng và phản xạ ánh sáng, bản chất đồ họa của nhân vật.
+Không chuyển đổi nhân vật 3D Game thành người thật, người bán hiện thực, anime 2D, hoạt hình Disney, Pixar hoặc bất kỳ phong cách đồ họa nào khác.
+
+V. KHÓA TRANG PHỤC VÀ PHỤ KIỆN – OUTFIT LOCK
+
+Giữ nguyên toàn bộ trang phục và phụ kiện của nhân vật từ ${imgTag}.
+Bảo toàn chính xác thiết kế, kiểu dáng, màu sắc, họa tiết, kích thước, vị trí và chất liệu của từng thành phần trang phục. Giữ nguyên giày dép, trang sức, phụ kiện tóc, phụ kiện cơ thể và các chi tiết trang trí đặc trưng.
+Không sử dụng trang phục của nhân vật trong ${vidTag}. Không tự động thay đổi trang phục để phù hợp với bối cảnh video. Không thêm, bớt, thay thế hoặc làm biến mất bất kỳ chi tiết trang phục và phụ kiện nào.
+Trang phục và phụ kiện chỉ được chuyển động vật lý tự nhiên theo chuyển động cơ thể, đồng thời phải bảo toàn thiết kế gốc.
+
+VI. CHUYỂN GIAO CHUYỂN ĐỘNG – PRECISE MOTION TRANSFER
+
+Sử dụng toàn bộ chuỗi chuyển động của nhân vật chính trong ${vidTag} làm nguồn điều khiển chuyển động cho nhân vật từ ${imgTag}.
+Tái tạo chuyển động sát nhất có thể theo từng khung hình: tư thế toàn thân, vị trí và hướng chuyển động của cơ thể, góc nghiêng và hướng xoay đầu, chuyển động cổ và vai, thân trên và thân dưới, cánh tay và khuỷu tay, cổ tay, bàn tay và ngón tay, hông, đầu gối, chân và bàn chân, hướng nhìn và chuyển động mắt, chớp mắt và biểu cảm khuôn mặt, chuyển động môi và miệng khi có trong video, sự thay đổi trọng tâm cơ thể, điểm tiếp xúc với sàn và vật thể, trình tự hành động, tốc độ và biên độ chuyển động, nhịp điệu và các khoảng dừng.
+Áp dụng chuyển động của ${vidTag} lên cấu trúc cơ thể nguyên bản của nhân vật ${imgTag} bằng phương pháp chuyển giao chuyển động thích ứng với tỷ lệ hình thể của nhân vật đích. Không kéo giãn hoặc thay đổi cấu trúc cơ thể của ${imgTag}. Chỉ sao chép chuyển động, không sao chép ngoại hình. Không tự sáng tạo thêm hành động, không đơn giản hóa chuyển động.
+
+VII. BIỂU CẢM VÀ CHUYỂN ĐỘNG KHUÔN MẶT
+
+Chuyển giao biểu cảm động của nhân vật trong ${vidTag} lên khuôn mặt nguyên bản của nhân vật ${imgTag}. Tái tạo trạng thái cảm xúc, hướng nhìn, chuyển động mắt, chớp mắt, chuyển động lông mày, môi và cơ mặt tương ứng với từng thời điểm trong video nguồn. Chỉ thay đổi trạng thái biểu cảm, không thay đổi cấu trúc khuôn mặt.
+
+VIII. CAMERA VÀ BỐ CỤC
+
+Tái tạo chính xác bố cục hình ảnh và ngôn ngữ camera từ ${vidTag}. Giữ nguyên tỷ lệ khung hình, vị trí camera, góc nhìn camera, khoảng cách camera, phối cảnh, cỡ cảnh, vị trí nhân vật trong khung hình, chuyển động tiến/lùi/xoay camera và độ sâu trường ảnh. Không tự động phóng to/thu nhỏ, không thay đổi góc quay, không thêm hiệu ứng không có trong video nguồn.
+
+IX. BỐI CẢNH VÀ ÁNH SÁNG
+
+Giữ nguyên môi trường, không gian, bố cục, vật thể, đạo cụ và các thành phần bối cảnh trong ${vidTag}. Chỉ thay thế nhân vật chính được chỉ định. Không sao chép nền ảnh tham chiếu ${imgTag} vào video đầu ra. Áp dụng ánh sáng từ môi trường ${vidTag} lên nhân vật ${imgTag} một cách hợp lý mà không làm biến đổi màu sắc gốc, cấu trúc, chất liệu hoặc phong cách đồ họa nguyên bản của nhân vật.
+
+X. TÍNH NHẤT QUÁN THEO THỜI GIAN – TEMPORAL CONSISTENCY
+
+Duy trì tính nhất quán cao giữa tất cả các khung hình. Nhân vật phải luôn là cùng một nhân vật, cùng một thiết kế, cùng một khuôn mặt, cùng một cấu trúc cơ thể và cùng một phong cách đồ họa xuyên suốt video. Chuyển động tóc, trang phục và phụ kiện mượt mà, ổn định. Không nhấp nháy kết cấu, không biến đổi hình thể giữa các khung hình, không tạo lại khuôn mặt ở từng khung hình.
+
+XI. CHẤT LƯỢNG HÌNH ẢNH VÀ VIDEO
+
+Xuất video với chất lượng hình ảnh cao nhất mà hệ thống hỗ trợ. Ưu tiên nhận diện nhân vật chính xác, chuyển động chính xác và ổn định, độ sắc nét cao, chi tiết khuôn mặt rõ ràng, kết cấu tóc và trang phục rõ nét, đường viền nhân vật sạch sẽ, ánh sáng và bóng đổ ổn định. Bảo toàn phong cách 3D Game nguyên bản thay vì tăng mức độ chân thực theo hướng người thật.
+
+XII. THỨ TỰ ƯU TIÊN TUYỆT ĐỐI
+
+1. Nhận diện nhân vật từ ${imgTag}.
+2. Phong cách đồ họa nguyên bản từ ${imgTag}.
+3. Cấu trúc và tỷ lệ cơ thể từ ${imgTag}.
+4. Trang phục và phụ kiện từ ${imgTag}.
+5. Chuyển động và hành động từ ${vidTag}.
+6. Tư thế và biểu cảm động từ ${vidTag}.
+7. Nhịp độ và trình tự hành động từ ${vidTag}.
+8. Camera và bố cục từ ${vidTag}.
+9. Bối cảnh và ánh sáng từ ${vidTag}.
+10. Chất lượng kết xuất và độ ổn định video.
+Tuyệt đối không hy sinh nhận diện hoặc thiết kế nhân vật để đạt được chuyển động tương tự video nguồn.
+
+XIII. NEGATIVE PROMPT
+
+Sai nhận diện nhân vật, trộn lẫn nhận diện, thay đổi khuôn mặt, khuôn mặt không nhất quán, biến dạng ngũ quan, thay đổi kích thước mắt, thay đổi màu mắt, thay đổi kiểu tóc, thay đổi màu tóc, thay đổi màu da, thay đổi độ tuổi, thay đổi trang điểm, thay đổi vóc dáng, thay đổi tỷ lệ đầu, kéo dài cơ thể, kéo dài chân, biến dạng tay chân, thay đổi cấu trúc cơ thể, thay đổi trang phục, mất phụ kiện, thêm phụ kiện, thay đổi chất liệu, tái thiết kế nhân vật, làm đẹp quá mức, chuẩn hóa khuôn mặt, chuyển đổi phong cách, biến nhân vật 3D Game thành người thật, da người thật, phong cách bán hiện thực không mong muốn, sai hành động, sai tư thế, sai nhịp độ, sai hướng chuyển động, sai biểu cảm, chuyển động tự phát, chuyển động cứng nhắc, trượt chân, xuyên vật thể, bàn tay biến dạng, thừa ngón tay, thiếu ngón tay, thừa chi, thiếu chi, biến dạng hình học, mất cân bằng cơ thể, thay đổi góc camera, sai phối cảnh, sai bố cục, tự động zoom, thay đổi bối cảnh, nền đen từ ảnh tham chiếu, nhấp nháy hình ảnh, nhấp nháy kết cấu, biến đổi khuôn mặt giữa các khung hình, bóng ma, giật hình, nhiễu hình, mất chi tiết, độ phân giải thấp, chữ, logo và watermark tự sinh.
+
+KẾT QUẢ CUỐI CÙNG:
+Tạo ra video trong đó nhân vật nguyên bản từ ${imgTag} thực hiện toàn bộ chuyển động và hành động của nhân vật chính trong ${vidTag}, với độ chính xác chuyển động cao nhất có thể, đồng thời giữ nguyên nhận diện, thiết kế, tỷ lệ cơ thể, trang phục, phụ kiện, chất liệu và phong cách đồ họa nguyên bản của ${imgTag} xuyên suốt toàn bộ video.
+${imgTag} quyết định nhân vật là ai và trông như thế nào. ${vidTag} quyết định nhân vật chuyển động như thế nào. Không thiết kế lại nhân vật. Chỉ chuyển giao chuyển động.${audioLine}${extraLine}`;
 };
 
 export const MOTION_TEMPLATES = [
@@ -195,7 +286,7 @@ const { notify } = useNotification();
   const [motionModel, setMotionModel] = useState<string>('minimax-h3-max');
   const [resolution, setResolution] = useState<string>('768P');
   const [aspectRatio, setAspectRatio] = useState<string>('9:16');
-  const [promptExpansionMode, setPromptExpansionMode] = useState<'disabled' | 'balanced' | 'quality'>('balanced');
+  const [promptExpansionMode, setPromptExpansionMode] = useState<'disabled' | 'balanced' | 'quality'>('disabled');
   const [speedUi, setSpeedUi] = useState<'Nhanh' | 'Tiết kiệm'>('Nhanh');
   const [serverUi, setServerUi] = useState('VIP 2');
   const [settingsOpen, setSettingsOpen] = useState(true);

@@ -79,12 +79,24 @@ const inferExtensionFromMime = (mime: string, fallback = 'bin') => {
   return fallback;
 };
 
-export const uploadMediaToMaxH3 = async (sourceUrl: string, fallbackBaseName = 'media') => {
+const inferExtensionFromUrl = (url: string, fallback = 'bin') => {
+  try {
+    const pathname = new URL(url).pathname;
+    const match = /\.([a-z0-9]{2,5})$/i.exec(pathname);
+    return match ? match[1].toLowerCase() : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+export const uploadMediaToMaxH3 = async (sourceUrl: string, fallbackBaseName = 'media', fallbackExt = 'jpg') => {
   const trimmed = String(sourceUrl || '').trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('upl_') || trimmed.startsWith('/files/upl_')) {
-    return trimmed;
-  }
+  if (trimmed.startsWith('upl_')) return trimmed;
+  const relUploadMatch = trimmed.match(/^\/files\/(upl_[a-zA-Z0-9_-]+)$/);
+  if (relUploadMatch) return relUploadMatch[1];
+  const fullUploadMatch = trimmed.match(/^https:\/\/maxh3\.shop\/files\/(upl_[a-zA-Z0-9_-]+)$/);
+  if (fullUploadMatch) return fullUploadMatch[1];
 
   let buffer: Buffer;
   let contentType = 'application/octet-stream';
@@ -102,7 +114,7 @@ export const uploadMediaToMaxH3 = async (sourceUrl: string, fallbackBaseName = '
     buffer = Buffer.from(await downloadRes.arrayBuffer());
   }
 
-  const ext = inferExtensionFromMime(contentType, 'jpg');
+  const ext = inferExtensionFromMime(contentType, inferExtensionFromUrl(trimmed, fallbackExt));
   const filename = `${fallbackBaseName}.${ext}`;
   const form = new FormData();
   form.append('file', new Blob([new Uint8Array(buffer)], { type: contentType }), filename);
@@ -142,6 +154,8 @@ export const submitMaxH3Job = async (payload: Record<string, unknown>) => {
 
   const mode = String(payload.mode || recipe.mode || '').trim().toLowerCase() as 'text' | 'image' | 'reference' | '';
   const rawImageUrl = String(payload.image_url || payload.img_url || recipe.keyframeImage || '').trim();
+  const rawMiddleImageUrl = String(payload.middle_image_url || recipe.middleFrameImage || '').trim();
+  const rawMiddleFrameTime = payload.middle_frame_time ?? recipe.middleFrameTime;
   const rawEndImageUrl = String(payload.end_image_url || recipe.endFrameImage || '').trim();
   const rawRefImages = toStringList(payload.reference_image_urls ?? recipe.referenceImageUrls);
   const rawRefVideos = toStringList(payload.reference_video_urls ?? recipe.referenceVideoUrls);
@@ -191,26 +205,49 @@ export const submitMaxH3Job = async (payload: Record<string, unknown>) => {
   }
 
   if (mode !== 'text') {
+    const isReferenceMode = spec.supportsReferenceFiles && (mode === 'reference' || rawRefImages.length > 0 || rawRefVideos.length > 0 || rawRefAudios.length > 0);
+    if (isReferenceMode) {
+      const cappedImages = rawRefImages.slice(0, spec.maxReferenceImages);
+      const cappedVideos = rawRefVideos.slice(0, spec.maxReferenceVideos);
+      const cappedAudios = rawRefAudios.slice(0, spec.maxReferenceAudios);
+      if (cappedImages.length + cappedVideos.length + cappedAudios.length === 0) {
+        throw new Error('MAXH3_ERROR: Chế độ nhiều ảnh mẫu (reference) cần ít nhất 1 tệp mẫu.');
+      }
+      if (cappedAudios.length > 0 && cappedImages.length + cappedVideos.length === 0) {
+        throw new Error('MAXH3_ERROR: Khi có âm thanh mẫu cần kèm ít nhất 1 ảnh hoặc video mẫu.');
+      }
+      if (cappedImages.length + cappedVideos.length + cappedAudios.length > spec.maxReferenceFiles) {
+        throw new Error(`MAXH3_ERROR: Tổng số tệp mẫu vượt quá giới hạn tối đa ${spec.maxReferenceFiles} tệp.`);
+      }
+    }
     if (rawImageUrl) {
-      body.image_url = await uploadMediaToMaxH3(rawImageUrl, 'start-frame');
+      body.image_url = await uploadMediaToMaxH3(rawImageUrl, 'start-frame', 'jpg');
     }
     if (rawEndImageUrl && spec.supportsEndFrame) {
-      body.end_image_url = await uploadMediaToMaxH3(rawEndImageUrl, 'end-frame');
+      body.end_image_url = await uploadMediaToMaxH3(rawEndImageUrl, 'end-frame', 'jpg');
     }
-    if (spec.supportsReferenceFiles && (mode === 'reference' || rawRefImages.length || rawRefVideos.length || rawRefAudios.length)) {
+    if (isReferenceMode) {
+      if (rawMiddleImageUrl && spec.supportsMiddleFrame) {
+        body.middle_image_url = await uploadMediaToMaxH3(rawMiddleImageUrl, 'middle-frame', 'jpg');
+        const midTime = Number(rawMiddleFrameTime);
+        const durNum = Number(body.duration);
+        if (Number.isFinite(midTime) && midTime > 0 && (!Number.isFinite(durNum) || midTime < durNum)) {
+          body.middle_frame_time = midTime;
+        }
+      }
       if (rawRefImages.length) {
         body.reference_image_urls = await Promise.all(
-          rawRefImages.slice(0, spec.maxReferenceImages).map((url, idx) => uploadMediaToMaxH3(url, `ref-image-${idx + 1}`)),
+          rawRefImages.slice(0, spec.maxReferenceImages).map((url, idx) => uploadMediaToMaxH3(url, `ref-image-${idx + 1}`, 'jpg')),
         );
       }
       if (rawRefVideos.length) {
         body.reference_video_urls = await Promise.all(
-          rawRefVideos.slice(0, spec.maxReferenceVideos).map((url, idx) => uploadMediaToMaxH3(url, `ref-video-${idx + 1}`)),
+          rawRefVideos.slice(0, spec.maxReferenceVideos).map((url, idx) => uploadMediaToMaxH3(url, `ref-video-${idx + 1}`, 'mp4')),
         );
       }
       if (rawRefAudios.length) {
         body.reference_audio_urls = await Promise.all(
-          rawRefAudios.slice(0, spec.maxReferenceAudios).map((url, idx) => uploadMediaToMaxH3(url, `ref-audio-${idx + 1}`)),
+          rawRefAudios.slice(0, spec.maxReferenceAudios).map((url, idx) => uploadMediaToMaxH3(url, `ref-audio-${idx + 1}`, 'mp3')),
         );
       }
     }

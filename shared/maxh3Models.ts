@@ -10,6 +10,7 @@ export interface MaxH3ModelSpec {
   modes: MaxH3VideoMode[];
   promptMaxChars: number;
   supportsEndFrame: boolean;
+  supportsMiddleFrame?: boolean;
   supportsReferenceFiles: boolean;
   maxReferenceFiles: number;
   maxReferenceImages: number;
@@ -45,7 +46,8 @@ export const MAXH3_VIDEO_MODEL_SPECS: MaxH3ModelSpec[] = [
     description: 'Hình đẹp, có tiếng. Nhận cả ảnh, video, âm thanh mẫu.',
     modes: ['image', 'reference'],
     promptMaxChars: 20000,
-    supportsEndFrame: false,
+    supportsEndFrame: true,
+    supportsMiddleFrame: true,
     supportsReferenceFiles: true,
     maxReferenceFiles: 12,
     maxReferenceImages: 9,
@@ -75,7 +77,7 @@ export const MAXH3_VIDEO_MODEL_SPECS: MaxH3ModelSpec[] = [
     description: 'Nhanh nhất, có tiếng.',
     modes: ['image'],
     promptMaxChars: 20000,
-    supportsEndFrame: false,
+    supportsEndFrame: true,
     supportsReferenceFiles: false,
     maxReferenceFiles: 0,
     maxReferenceImages: 0,
@@ -118,7 +120,7 @@ export const MAXH3_VIDEO_MODEL_SPECS: MaxH3ModelSpec[] = [
     resolutions: [],
     aspectRatios: [],
     defaultAspectRatio: '',
-    aspectRatioOnlyInTextMode: false,
+    aspectRatioOnlyInTextMode: true,
     aspectRatioModes: [],
     hasAudio: true,
     defaultVcoinPerVideo: 25,

@@ -500,6 +500,8 @@ export interface VideoGenerateRecipePayload {
   providerMode?: string;
   pricingOptionId?: string;
   keyframeImage?: string | null;
+  middleFrameImage?: string | null;
+  middleFrameTime?: number | null;
   endFrameImage?: string | null;
   audio?: boolean;
   provider?: 'tst' | 'maxh3';

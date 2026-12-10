@@ -12,8 +12,10 @@ const MAXH3_UPLOAD_TIMEOUT_MS = 90_000;
 const MAXH3_SPECS = {
   'minimax-h3-max': {
     promptMaxChars: 20000,
-    supportsEndFrame: false,
+    supportsEndFrame: true,
+    supportsMiddleFrame: true,
     supportsReferenceFiles: true,
+    maxReferenceFiles: 12,
     maxReferenceImages: 9,
     maxReferenceVideos: 3,
     maxReferenceAudios: 3,
@@ -23,8 +25,10 @@ const MAXH3_SPECS = {
   },
   'minimax-h3-max-turbo': {
     promptMaxChars: 20000,
-    supportsEndFrame: false,
+    supportsEndFrame: true,
+    supportsMiddleFrame: false,
     supportsReferenceFiles: false,
+    maxReferenceFiles: 0,
     maxReferenceImages: 0,
     maxReferenceVideos: 0,
     maxReferenceAudios: 0,
@@ -35,18 +39,22 @@ const MAXH3_SPECS = {
   'kling-v3-pro': {
     promptMaxChars: 2500,
     supportsEndFrame: true,
+    supportsMiddleFrame: false,
     supportsReferenceFiles: false,
+    maxReferenceFiles: 0,
     maxReferenceImages: 0,
     maxReferenceVideos: 0,
     maxReferenceAudios: 0,
     hasResolutions: false,
     hasFps: false,
-    aspectRatioOnlyInTextMode: false,
+    aspectRatioOnlyInTextMode: true,
   },
   'ltx-2.5-pro': {
     promptMaxChars: 5000,
     supportsEndFrame: false,
+    supportsMiddleFrame: false,
     supportsReferenceFiles: false,
+    maxReferenceFiles: 0,
     maxReferenceImages: 0,
     maxReferenceVideos: 0,
     maxReferenceAudios: 0,
@@ -57,7 +65,9 @@ const MAXH3_SPECS = {
   'ltx-2.5-fast': {
     promptMaxChars: 5000,
     supportsEndFrame: true,
+    supportsMiddleFrame: false,
     supportsReferenceFiles: false,
+    maxReferenceFiles: 0,
     maxReferenceImages: 0,
     maxReferenceVideos: 0,
     maxReferenceAudios: 0,
@@ -124,10 +134,24 @@ const inferExtFromMime = (mime, fallback = 'bin') => {
   return fallback;
 };
 
-const uploadMediaToMaxH3 = async (env, sourceUrl, fallbackBaseName = 'media') => {
+const inferExtFromUrl = (url, fallback = 'bin') => {
+  try {
+    const pathname = new URL(url).pathname;
+    const match = /\.([a-z0-9]{2,5})$/i.exec(pathname);
+    return match ? match[1].toLowerCase() : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const uploadMediaToMaxH3 = async (env, sourceUrl, fallbackBaseName = 'media', fallbackExt = 'jpg') => {
   const trimmed = String(sourceUrl || '').trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('upl_') || trimmed.startsWith('/files/upl_')) return trimmed;
+  if (trimmed.startsWith('upl_')) return trimmed;
+  const relUploadMatch = trimmed.match(/^\/files\/(upl_[a-zA-Z0-9_-]+)$/);
+  if (relUploadMatch) return relUploadMatch[1];
+  const fullUploadMatch = trimmed.match(/^https:\/\/maxh3\.shop\/files\/(upl_[a-zA-Z0-9_-]+)$/);
+  if (fullUploadMatch) return fullUploadMatch[1];
 
   let blob;
   let contentType = 'application/octet-stream';
@@ -146,7 +170,7 @@ const uploadMediaToMaxH3 = async (env, sourceUrl, fallbackBaseName = 'media') =>
     blob = new Blob([await downloadRes.arrayBuffer()], { type: contentType });
   }
 
-  const ext = inferExtFromMime(contentType, 'jpg');
+  const ext = inferExtFromMime(contentType, inferExtFromUrl(trimmed, fallbackExt));
   const form = new FormData();
   form.append('file', blob, `${fallbackBaseName}.${ext}`);
   const response = await maxh3Fetch(env, '/v1/uploads', { method: 'POST', body: form }, MAXH3_UPLOAD_TIMEOUT_MS);
@@ -158,12 +182,48 @@ const uploadMediaToMaxH3 = async (env, sourceUrl, fallbackBaseName = 'media') =>
 
 const toStringList = (value) => (Array.isArray(value) ? value.map((item) => String(item || '').trim()).filter(Boolean) : []);
 
-const persistMaxH3VideoToR2 = async (env, row, maxh3JobId) => {
-  const response = await maxh3Fetch(env, `/v1/videos/${encodeURIComponent(maxh3JobId)}/content`, { method: 'GET' }, 120_000);
+const persistMaxH3VideoToR2 = async (env, row, maxh3JobId, pollData = null) => {
   const publicBase = envText(env, 'R2_PUBLIC_URL').replace(/\/+$/, '');
   if (!env.RESULTS_BUCKET || !publicBase) {
     throw new Error('MAXH3_ERROR: RESULTS_BUCKET and R2_PUBLIC_URL are required to store MaxH3 video');
   }
+
+  const apiKey = envText(env, 'MAXH3_API_KEY');
+  if (!apiKey) throw new Error('MAXH3_NOT_CONFIGURED: Missing MAXH3_API_KEY');
+  const encodedId = encodeURIComponent(maxh3JobId);
+
+  let response = null;
+  if (pollData?.content_url_server2) {
+    try {
+      const s2 = await fetch(`${MAXH3_BASE}/v1/videos/${encodedId}/content?server=2`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        signal: AbortSignal.timeout(90_000),
+      });
+      if (s2.ok) response = s2;
+    } catch {
+      response = null;
+    }
+  }
+
+  if (!response) {
+    const s1 = await fetch(`${MAXH3_BASE}/v1/videos/${encodedId}/content?server=1`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (s1.status === 503) {
+      const retryAfter = Math.max(5, Math.min(60, Number(s1.headers.get('Retry-After') || 15)));
+      const err = new Error(`MAXH3_STORE_DOWN: Kho video MaxH3 tạm gián đoạn, thử lại sau ${retryAfter}s`);
+      err.retryAfterSeconds = retryAfter;
+      throw err;
+    }
+    if (!s1.ok) {
+      throw new Error(`MAXH3_ERROR: ${await parseMaxH3Error(s1)}`);
+    }
+    response = s1;
+  }
+
   const contentType = String(response.headers.get('content-type') || 'video/mp4').split(';', 1)[0].trim();
   const extension = mimeTypeToExtension(contentType, 'video');
   const key = `users/${encodeURIComponent(row.user_id)}/videos/generated/${encodeURIComponent(row.id)}.${extension}`;
@@ -202,6 +262,8 @@ const submitMaxH3 = async (env, row, report) => {
 
   const mode = String(payload.mode || recipe.mode || '').trim().toLowerCase();
   const rawImageUrl = String(payload.image_url || payload.img_url || recipe.keyframeImage || '').trim();
+  const rawMiddleImageUrl = String(payload.middle_image_url || recipe.middleFrameImage || '').trim();
+  const rawMiddleFrameTime = payload.middle_frame_time ?? recipe.middleFrameTime;
   const rawEndImageUrl = String(payload.end_image_url || recipe.endFrameImage || '').trim();
   const rawRefImages = toStringList(payload.reference_image_urls ?? recipe.referenceImageUrls);
   const rawRefVideos = toStringList(payload.reference_video_urls ?? recipe.referenceVideoUrls);
@@ -245,24 +307,49 @@ const submitMaxH3 = async (env, row, report) => {
   }
 
   if (mode !== 'text') {
-    const hasRefs = Boolean(rawImageUrl || rawEndImageUrl || rawRefImages.length || rawRefVideos.length || rawRefAudios.length);
+    const hasRefs = Boolean(
+      rawImageUrl || rawMiddleImageUrl || rawEndImageUrl || rawRefImages.length || rawRefVideos.length || rawRefAudios.length,
+    );
+    const isReferenceMode = spec.supportsReferenceFiles && (mode === 'reference' || rawRefImages.length || rawRefVideos.length || rawRefAudios.length);
+    if (isReferenceMode) {
+      const cappedImages = rawRefImages.slice(0, spec.maxReferenceImages);
+      const cappedVideos = rawRefVideos.slice(0, spec.maxReferenceVideos);
+      const cappedAudios = rawRefAudios.slice(0, spec.maxReferenceAudios);
+      if (cappedImages.length + cappedVideos.length + cappedAudios.length === 0) {
+        throw new Error('MAXH3_ERROR: Chế độ nhiều ảnh mẫu (reference) cần ít nhất 1 tệp mẫu (ảnh hoặc video).');
+      }
+      if (cappedAudios.length > 0 && cappedImages.length + cappedVideos.length === 0) {
+        throw new Error('MAXH3_ERROR: Khi có âm thanh mẫu cần kèm ít nhất 1 ảnh hoặc video mẫu.');
+      }
+      if (cappedImages.length + cappedVideos.length + cappedAudios.length > (spec.maxReferenceFiles || 12)) {
+        throw new Error(`MAXH3_ERROR: Tổng số tệp mẫu vượt quá giới hạn tối đa ${spec.maxReferenceFiles || 12} tệp.`);
+      }
+    }
     if (hasRefs) await report('uploading_refs', 'Đang tải tệp tham chiếu sang MaxH3.');
-    if (rawImageUrl) body.image_url = await uploadMediaToMaxH3(env, rawImageUrl, 'start-frame');
-    if (rawEndImageUrl && spec.supportsEndFrame) body.end_image_url = await uploadMediaToMaxH3(env, rawEndImageUrl, 'end-frame');
-    if (spec.supportsReferenceFiles && (mode === 'reference' || rawRefImages.length || rawRefVideos.length || rawRefAudios.length)) {
+    if (rawImageUrl) body.image_url = await uploadMediaToMaxH3(env, rawImageUrl, 'start-frame', 'jpg');
+    if (rawEndImageUrl && spec.supportsEndFrame) body.end_image_url = await uploadMediaToMaxH3(env, rawEndImageUrl, 'end-frame', 'jpg');
+    if (isReferenceMode) {
+      if (rawMiddleImageUrl && spec.supportsMiddleFrame) {
+        body.middle_image_url = await uploadMediaToMaxH3(env, rawMiddleImageUrl, 'middle-frame', 'jpg');
+        const midTime = Number(rawMiddleFrameTime);
+        const durNum = Number(body.duration);
+        if (Number.isFinite(midTime) && midTime > 0 && (!Number.isFinite(durNum) || midTime < durNum)) {
+          body.middle_frame_time = midTime;
+        }
+      }
       if (rawRefImages.length) {
         body.reference_image_urls = await Promise.all(
-          rawRefImages.slice(0, spec.maxReferenceImages).map((url, idx) => uploadMediaToMaxH3(env, url, `ref-image-${idx + 1}`)),
+          rawRefImages.slice(0, spec.maxReferenceImages).map((url, idx) => uploadMediaToMaxH3(env, url, `ref-image-${idx + 1}`, 'jpg')),
         );
       }
       if (rawRefVideos.length) {
         body.reference_video_urls = await Promise.all(
-          rawRefVideos.slice(0, spec.maxReferenceVideos).map((url, idx) => uploadMediaToMaxH3(env, url, `ref-video-${idx + 1}`)),
+          rawRefVideos.slice(0, spec.maxReferenceVideos).map((url, idx) => uploadMediaToMaxH3(env, url, `ref-video-${idx + 1}`, 'mp4')),
         );
       }
       if (rawRefAudios.length) {
         body.reference_audio_urls = await Promise.all(
-          rawRefAudios.slice(0, spec.maxReferenceAudios).map((url, idx) => uploadMediaToMaxH3(env, url, `ref-audio-${idx + 1}`)),
+          rawRefAudios.slice(0, spec.maxReferenceAudios).map((url, idx) => uploadMediaToMaxH3(env, url, `ref-audio-${idx + 1}`, 'mp3')),
         );
       }
     }
@@ -274,18 +361,45 @@ const submitMaxH3 = async (env, row, report) => {
     Array.isArray(body.reference_audio_urls) ? `${body.reference_audio_urls.length} audio` : '',
   ].filter(Boolean).join(', ');
   await report('dispatching', `Đang gửi yêu cầu tạo video tới MaxH3 (${modelId}${refSummary ? ` · ${refSummary}` : ''}).`);
+  const idempotencyKey = `audition-${String(row.id || crypto.randomUUID()).replace(/[^a-zA-Z0-9_.:-]/g, '')}`.slice(0, 100);
   const response = await maxh3Fetch(env, '/v1/videos', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Idempotency-Key': `audition-${crypto.randomUUID()}`,
+      'Idempotency-Key': idempotencyKey,
     },
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
   const providerJobId = String(data?.id || '').trim();
   if (!providerJobId) throw new Error(`MAXH3_ERROR: /v1/videos did not return id: ${JSON.stringify(data)}`);
-  return { id: providerJobId };
+  const debugSummary = {
+    sent: {
+      model: body.model,
+      mode: body.mode || null,
+      duration: body.duration ?? null,
+      resolution: body.resolution || null,
+      aspect_ratio: body.aspect_ratio || null,
+      prompt_expansion_mode: body.prompt_expansion_mode || null,
+      refImageIds: Array.isArray(body.reference_image_urls) ? body.reference_image_urls : [],
+      refVideoIds: Array.isArray(body.reference_video_urls) ? body.reference_video_urls : [],
+      refAudioIds: Array.isArray(body.reference_audio_urls) ? body.reference_audio_urls : [],
+      promptLength: body.prompt.length,
+      image1Mentions: (body.prompt.match(/\bImage 1\b/g) || []).length,
+      video1Mentions: (body.prompt.match(/\bVideo 1\b/g) || []).length,
+    },
+    accepted: {
+      id: providerJobId,
+      mode: data?.mode || null,
+      duration: data?.duration ?? null,
+      resolution: data?.resolution || null,
+      aspect_ratio: data?.aspect_ratio || null,
+      prompt_expansion_mode: data?.prompt_expansion_mode || null,
+      prompt_compacted: Boolean(data?.prompt_compacted),
+      price_credits: data?.price_credits ?? null,
+    },
+  };
+  return { id: providerJobId, debugSummary };
 };
 
 const dispatch = async (env, row, provider) => {
@@ -302,7 +416,12 @@ const dispatch = async (env, row, provider) => {
   };
   await report('preparing', 'Bắt đầu kiểm tra payload MaxH3.');
   const submission = await submitMaxH3(env, row, report);
-  const submittedPayload = appendLog({ ...activePayload, __cloudflareWorker: true }, 'submitted', '[API MaxH3 · Worker queue-maxh3] MaxH3 đã nhận job. Đang chờ kết quả.', 'success');
+  const submittedPayload = appendLog(
+    { ...activePayload, __cloudflareWorker: true, __maxh3Debug: submission.debugSummary },
+    'submitted',
+    '[API MaxH3 · Worker queue-maxh3] MaxH3 đã nhận job. Đang chờ kết quả.',
+    'success',
+  );
   await updateJob(env, row.id, {
     status: 'processing',
     progress: 60,
@@ -323,9 +442,17 @@ const pollRow = async (env, row, provider) => {
     const status = String(data?.status || '').trim().toLowerCase();
 
     if (status === 'completed' || status === 'succeeded' || status === 'done') {
-      const resultUrl = await persistMaxH3VideoToR2(env, row, row.job_id);
+      if (data?.video_deleted === true || data?.video_available === false) {
+        await failAndRefund(env, row, 'Video kết quả trên MaxH3 đã hết hạn lưu trữ (410 expired).');
+        return 'failed';
+      }
+      const resultUrl = await persistMaxH3VideoToR2(env, row, row.job_id, data);
       const finishedAt = new Date().toISOString();
-      const compacted = compactWorkerPayload(appendLog(payloadObject(row), 'completed', '[API MaxH3 · Worker queue-maxh3] Đã hoàn tất và lưu video vào R2.', 'success'));
+      const existingPayload = payloadObject(row);
+      const compacted = {
+        ...compactWorkerPayload({ queue_payload: appendLog(existingPayload, 'completed', '[API MaxH3 · Worker queue-maxh3] Đã hoàn tất và lưu video vào R2.', 'success') }),
+        ...(existingPayload.__maxh3Debug ? { __maxh3Debug: existingPayload.__maxh3Debug } : {}),
+      };
       await updateJob(env, row.id, {
         status: 'completed',
         progress: 100,
@@ -359,15 +486,16 @@ const pollRow = async (env, row, provider) => {
     await schedulePoll(env, row.id, provider);
     return 'pending';
   } catch (error) {
+    const retrySec = Number(error?.retryAfterSeconds) > 0 ? Number(error.retryAfterSeconds) : 30;
     await updateJob(env, row.id, {
       status: 'processing',
-      next_poll_at: new Date(Date.now() + 30_000).toISOString(),
+      next_poll_at: new Date(Date.now() + retrySec * 1000).toISOString(),
       lease_token: null,
       lease_expires_at: null,
       error_message: error instanceof Error ? error.message : String(error),
-      queue_payload: appendLog(payloadObject(row), 'polling', 'Cloudflare Worker poll MaxH3 gặp lỗi, sẽ thử lại.', 'warning'),
+      queue_payload: appendLog(payloadObject(row), 'polling', `Cloudflare Worker poll/tải MaxH3 gặp lỗi tạm thời, thử lại sau ${retrySec}s.`, 'warning'),
     });
-    await schedulePoll(env, row.id, provider, 30);
+    await schedulePoll(env, row.id, provider, retrySec);
     return 'retrying';
   }
 };

@@ -756,15 +756,15 @@ const { notify } = useNotification();
       const { duration: rawDuration, aspectRatio: detectedAspectRatio } = await measureVideoMetadata(objectUrl);
       URL.revokeObjectURL(objectUrl);
 
-      if (rawDuration > MAX_MOTION_VIDEO_SECONDS) {
+      if (rawDuration < 2 || rawDuration > MAX_MOTION_VIDEO_SECONDS) {
         notify(
-          `Video mẫu dài ${rawDuration.toFixed(1)}s — vượt quá giới hạn tối đa ${MAX_MOTION_VIDEO_SECONDS} giây, không thể tải lên.`,
+          `Video mẫu dài ${rawDuration.toFixed(1)}s — MaxH3 yêu cầu video mẫu từ 2 đến ${MAX_MOTION_VIDEO_SECONDS} giây.`,
           'warning',
         );
         return;
       }
 
-      const durationSec = Math.max(1, Math.min(MAX_MOTION_VIDEO_SECONDS, Math.round(rawDuration)));
+      const durationSec = Math.max(2, Math.min(MAX_MOTION_VIDEO_SECONDS, Math.round(rawDuration)));
       const fallbackMime =
         ext === 'mov' ? 'video/quicktime' : ext === 'webm' ? 'video/webm' : 'video/mp4';
       const uploadTarget = file.type ? file : new File([file], file.name, { type: fallbackMime });
@@ -811,8 +811,8 @@ const { notify } = useNotification();
       return;
     }
 
-    if (primaryVideoDurationSec > MAX_MOTION_VIDEO_SECONDS) {
-      notify(`Video gốc dài ${primaryVideoDurationSec}s — vượt quá giới hạn tối đa ${MAX_MOTION_VIDEO_SECONDS} giây.`, 'warning');
+    if (primaryVideoDurationSec < 2 || primaryVideoDurationSec > MAX_MOTION_VIDEO_SECONDS) {
+      notify(`Video gốc dài ${primaryVideoDurationSec}s — cần từ 2 đến ${MAX_MOTION_VIDEO_SECONDS} giây theo chuẩn MaxH3.`, 'warning');
       return;
     }
 

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useModalViewportLock } from '../../components/useModalViewportLock';
 import type { SystemAnnouncementConfig } from '../../services/economyService';
@@ -23,6 +23,11 @@ export const Preview10AnnouncementModal: React.FC<Preview10AnnouncementModalProp
   onNavigateAction,
 }) => {
   useModalViewportLock(Boolean(config));
+  const [bannerShape, setBannerShape] = useState<'landscape' | 'square' | 'portrait'>('landscape');
+
+  useEffect(() => {
+    setBannerShape('landscape');
+  }, [config?.imageUrl]);
 
   useEffect(() => {
     if (!config) return;
@@ -36,6 +41,8 @@ export const Preview10AnnouncementModal: React.FC<Preview10AnnouncementModalProp
   if (!config) return null;
 
   const isLight = getCurrentPvMode() === 'light';
+  const hasBanner = Boolean(config.imageUrl);
+  const isPortraitBanner = hasBanner && bannerShape === 'portrait';
   const variantLabel =
     config.variant === 'promo'
       ? 'Ưu đãi mới'
@@ -43,191 +50,220 @@ export const Preview10AnnouncementModal: React.FC<Preview10AnnouncementModalProp
         ? 'Thông báo quan trọng'
         : 'Thông báo hệ thống';
 
+  const modalMaxWidthClass = isPortraitBanner
+    ? 'max-w-[440px] md:max-w-[680px]'
+    : bannerShape === 'square'
+      ? 'max-w-[460px]'
+      : 'max-w-[540px]';
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md animate-fade-in"
       onClick={onClose}
     >
       <div
         data-pv-mode={isLight ? 'light' : 'dark'}
-        className={`pv-root pv-theme-10 w-full max-w-[520px] rounded-2xl overflow-hidden transition-colors ${
+        className={`pv-root pv-theme-10 relative w-full ${modalMaxWidthClass} max-h-[92vh] overflow-y-auto rounded-[24px] transition-all ${
           isLight
-            ? 'bg-[#fcfdfe] border border-[#cfd9e2] text-[#0f172a] shadow-[0_24px_64px_rgba(15,23,42,0.18)]'
-            : 'bg-[#131b29] border border-white/10 text-white shadow-[0_24px_64px_rgba(2,8,20,0.82)]'
+            ? 'bg-[#fcfdfe] border border-[#cfd9e2] text-[#0f172a] shadow-[0_28px_72px_rgba(15,23,42,0.22)]'
+            : 'bg-[#101827] border border-white/12 text-white shadow-[0_28px_80px_rgba(2,8,20,0.88)]'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div
-          className={`flex items-start justify-between gap-3 px-6 py-5 border-b ${
-            isLight ? 'border-[#e2e8f0]' : 'border-white/10'
+        {/* Floating Close Button */}
+        <button
+          type="button"
+          onClick={onClose}
+          className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer backdrop-blur-md ${
+            hasBanner
+              ? 'bg-black/55 hover:bg-black/75 text-white border border-white/15'
+              : isLight
+                ? 'bg-[#f1f5f9] hover:bg-[#e2e8f0] text-[#475569]'
+                : 'bg-white/10 hover:bg-white/20 text-white/80'
           }`}
+          aria-label="Đóng thông báo"
         >
-          <div className="flex items-start gap-3.5 min-w-0">
+          <PvIcon name="close" previewId="preview10" size={15} />
+        </button>
+
+        <div className={isPortraitBanner ? 'grid grid-cols-1 md:grid-cols-[270px_minmax(0,1fr)]' : 'flex flex-col'}>
+          {/* Adaptive Full-Bleed Banner Image (never crops!) */}
+          {hasBanner && (
             <div
-              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border ${
-                config.variant === 'warning'
-                  ? isLight
-                    ? 'bg-amber-50 border-amber-200 text-amber-600'
-                    : 'bg-amber-500/15 border-amber-400/30 text-amber-300'
-                  : config.variant === 'promo'
-                    ? isLight
-                      ? 'bg-[#d6f0f3] border-[#076f77]/25 text-[#076f77]'
-                      : 'bg-[#22d3ee]/15 border-[#22d3ee]/30 text-[#22d3ee]'
-                    : isLight
-                      ? 'bg-sky-50 border-sky-200 text-sky-600'
-                      : 'bg-sky-500/15 border-sky-400/30 text-sky-300'
-              }`}
+              className={`relative w-full overflow-hidden flex items-center justify-center ${
+                isLight ? 'bg-[#0b111c]' : 'bg-[#080d16]'
+              } ${isPortraitBanner ? 'md:h-full' : ''}`}
             >
-              <PvIcon
-                name={config.variant === 'warning' ? 'activity' : config.variant === 'promo' ? 'gift' : 'about'}
-                previewId="preview10"
-                size={20}
+              <img
+                src={config.imageUrl}
+                alt={config.title || 'Thông báo Audition AI'}
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.naturalWidth || !img.naturalHeight) return;
+                  const ratio = img.naturalWidth / img.naturalHeight;
+                  if (ratio < 0.85) setBannerShape('portrait');
+                  else if (ratio <= 1.2) setBannerShape('square');
+                  else setBannerShape('landscape');
+                }}
+                className={`w-full h-auto object-contain block ${
+                  isPortraitBanner ? 'max-h-[46vh] md:max-h-[540px]' : 'max-h-[52vh]'
+                }`}
               />
+              {/* Subtle top-left badge */}
+              <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-[10.5px] font-bold uppercase tracking-wider text-[#67e8f9]">
+                <PvIcon
+                  name={config.variant === 'warning' ? 'activity' : config.variant === 'promo' ? 'gift' : 'about'}
+                  previewId="preview10"
+                  size={12}
+                />
+                <span>{variantLabel}</span>
+              </div>
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider ${
-                    isLight
-                      ? 'bg-[#d6f0f3] text-[#076f77]'
-                      : 'bg-[#22d3ee]/15 text-[#22d3ee]'
+          )}
+
+          {/* Content Body */}
+          <div className="p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+            <div className="space-y-2.5">
+              {/* Header badge row when no banner */}
+              {!hasBanner && (
+                <div className="flex items-center gap-2 pr-8">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider ${
+                      config.variant === 'warning'
+                        ? isLight
+                          ? 'bg-amber-100 text-amber-700'
+                          : 'bg-amber-500/20 text-amber-300'
+                        : isLight
+                          ? 'bg-[#d6f0f3] text-[#076f77]'
+                          : 'bg-[#22d3ee]/15 text-[#22d3ee]'
+                    }`}
+                  >
+                    <PvIcon
+                      name={config.variant === 'warning' ? 'activity' : config.variant === 'promo' ? 'gift' : 'about'}
+                      previewId="preview10"
+                      size={12}
+                    />
+                    <span>{variantLabel}</span>
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                      isLight
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-emerald-500/12 text-emerald-300 border-emerald-400/25'
+                    }`}
+                  >
+                    Chính thức
+                  </span>
+                </div>
+              )}
+
+              {/* Title + Official pill */}
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="pv-display text-[17px] sm:text-[19px] font-extrabold leading-snug tracking-tight break-words">
+                  {config.title || 'Thông báo từ Audition AI'}
+                </h2>
+                {hasBanner && (
+                  <span
+                    className={`shrink-0 mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                      isLight
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-emerald-500/12 text-emerald-300 border-emerald-400/25'
+                    }`}
+                  >
+                    Chính thức
+                  </span>
+                )}
+              </div>
+
+              {/* Message */}
+              {config.message && (
+                <p
+                  className={`text-[13px] sm:text-[13.5px] leading-relaxed whitespace-pre-line ${
+                    isLight ? 'text-[#334155]' : 'text-[#cbd5e1]'
                   }`}
                 >
-                  {variantLabel}
+                  {config.message}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-3 pt-1">
+              {/* Compact Social Links */}
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t ${
+                  isLight ? 'border-[#e2e8f0]' : 'border-white/10'
+                }`}
+              >
+                <span className={`text-[11px] font-semibold ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
+                  Theo dõi Audition AI:
                 </span>
-                <span className={`text-[11px] font-medium ${isLight ? 'text-[#475569]' : 'text-[#94a3b8]'}`}>
-                  Audition AI
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <a
+                    href="https://www.facebook.com/profile.php?id=61573249500027"
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`h-7 px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition ${
+                      isLight
+                        ? 'bg-[#eff6ff] hover:bg-[#dbeafe] border-[#bfdbfe] text-[#1d4ed8]'
+                        : 'bg-[#1d4ed8]/20 hover:bg-[#1d4ed8]/30 border-[#3b82f6]/35 text-[#93c5fd]'
+                    }`}
+                  >
+                    <span>Facebook</span>
+                  </a>
+                  <a
+                    href="https://www.tiktok.com/@auditionai.io.vn"
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`h-7 px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition ${
+                      isLight
+                        ? 'bg-[#f1f5f9] hover:bg-[#e2e8f0] border-[#cbd5e1] text-[#0f172a]'
+                        : 'bg-white/8 hover:bg-white/15 border-white/15 text-white'
+                    }`}
+                  >
+                    <span>TikTok</span>
+                  </a>
+                </div>
               </div>
-              <h2 className="pv-display text-lg font-extrabold leading-snug mt-1.5 break-words">
-                {config.title || 'Thông báo từ Audition AI'}
-              </h2>
+
+              {/* Primary CTA Bar */}
+              {config.ctaTarget && onNavigateAction ? (
+                <div className="grid grid-cols-[1fr_1.5fr] gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className={`h-10 sm:h-11 rounded-full text-xs sm:text-[13px] font-bold inline-flex items-center justify-center border transition cursor-pointer ${
+                      isLight
+                        ? 'bg-[#f1f5f9] hover:bg-[#e2e8f0] border-[#cbd5e1] text-[#334155]'
+                        : 'bg-white/6 hover:bg-white/12 border-white/12 text-[#cbd5e1]'
+                    }`}
+                  >
+                    Để sau
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateAction(config.ctaTarget!)}
+                    className="h-10 sm:h-11 rounded-full bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] hover:brightness-105 text-[#04212a] text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_10px_24px_-8px_rgba(34,211,238,0.6)] transition cursor-pointer"
+                  >
+                    <span>{config.ctaLabel || 'Trải nghiệm ngay!'}</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full h-10 sm:h-11 rounded-full bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] hover:brightness-105 text-[#04212a] text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_10px_24px_-8px_rgba(34,211,238,0.6)] transition cursor-pointer"
+                >
+                  <PvIcon name="check" previewId="preview10" size={15} />
+                  <span>Tôi đã hiểu</span>
+                </button>
+              )}
+
+              <div className={`text-center text-[10.5px] ${isLight ? 'text-[#94a3b8]' : 'text-[#64748b]'}`}>
+                Thông báo sẽ tự ẩn trong 12 giờ sau khi đóng
+              </div>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition ${
-              isLight
-                ? 'text-[#475569] hover:text-[#0f172a] hover:bg-[#f1f5f9]'
-                : 'text-[#94a3b8] hover:text-white hover:bg-white/10'
-            }`}
-            aria-label="Đóng thông báo"
-          >
-            <PvIcon name="close" previewId="preview10" size={16} />
-          </button>
-        </div>
-
-        {/* Optional Banner Image */}
-        {config.imageUrl && (
-          <div className="relative w-full max-h-[260px] overflow-hidden border-b border-black/10 dark:border-white/10 bg-[#0b111c]">
-            <img
-              src={config.imageUrl}
-              alt={config.title || 'Thông báo Audition AI'}
-              className="w-full max-h-[260px] object-cover"
-            />
-          </div>
-        )}
-
-        {/* Body */}
-        <div className="p-6 space-y-4">
-          <div
-            className={`rounded-2xl p-4 border text-sm leading-relaxed whitespace-pre-line ${
-              isLight
-                ? 'bg-[#f8fafc] border-[#e2e8f0] text-[#0f172a]'
-                : 'bg-[#0f1623] border-white/10 text-[#e2e8f0]'
-            }`}
-          >
-            {config.message}
-          </div>
-
-          {/* Meta Info */}
-          <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-            <span className={isLight ? 'text-[#475569]' : 'text-[#94a3b8]'}>
-              Thông báo sẽ ẩn trong 12 giờ sau khi bạn xác nhận.
-            </span>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
-                isLight
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
-              }`}
-            >
-              Chính thức
-            </span>
-          </div>
-
-          {/* Social Links */}
-          <div
-            className={`rounded-2xl p-3.5 border space-y-2.5 ${
-              isLight ? 'bg-[#f8fafc] border-[#e2e8f0]' : 'bg-[#0f1623] border-white/10'
-            }`}
-          >
-            <div className={`text-[11px] font-bold uppercase tracking-wider text-center ${isLight ? 'text-[#475569]' : 'text-[#94a3b8]'}`}>
-              Theo dõi Audition AI để cập nhật tin mới nhất
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <a
-                href="https://www.facebook.com/profile.php?id=61573249500027"
-                target="_blank"
-                rel="noreferrer"
-                className={`h-10 rounded-xl px-3 text-xs font-bold inline-flex items-center justify-center gap-2 border transition ${
-                  isLight
-                    ? 'bg-[#eff6ff] hover:bg-[#dbeafe] border-[#bfdbfe] text-[#1d4ed8]'
-                    : 'bg-[#1d4ed8]/20 hover:bg-[#1d4ed8]/30 border-[#3b82f6]/35 text-[#93c5fd]'
-                }`}
-              >
-                <span>Facebook Audition AI</span>
-              </a>
-              <a
-                href="https://www.tiktok.com/@auditionai.io.vn"
-                target="_blank"
-                rel="noreferrer"
-                className={`h-10 rounded-xl px-3 text-xs font-bold inline-flex items-center justify-center gap-2 border transition ${
-                  isLight
-                    ? 'bg-[#f1f5f9] hover:bg-[#e2e8f0] border-[#cbd5e1] text-[#0f172a]'
-                    : 'bg-white/8 hover:bg-white/14 border-white/15 text-white'
-                }`}
-              >
-                <span>TikTok Audition AI</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Primary Confirm / CTA Buttons */}
-          {config.ctaTarget && onNavigateAction ? (
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                className={`h-11 rounded-xl text-sm font-bold inline-flex items-center justify-center border transition cursor-pointer ${
-                  isLight
-                    ? 'bg-[#f1f5f9] hover:bg-[#e2e8f0] border-[#cbd5e1] text-[#334155]'
-                    : 'bg-white/8 hover:bg-white/14 border-white/15 text-[#cbd5e1]'
-                }`}
-              >
-                Để sau
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigateAction(config.ctaTarget!)}
-                className="h-11 rounded-xl bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] hover:brightness-105 text-[#04212a] text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(14,165,173,0.5)] transition cursor-pointer"
-              >
-                <span>{config.ctaLabel || 'Trải nghiệm ngay!'}</span>
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full h-11 rounded-xl bg-[#0ea5ad] hover:bg-[#06b6d4] text-[#04212a] text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(14,165,173,0.5)] transition cursor-pointer"
-            >
-              <PvIcon name="check" previewId="preview10" size={16} />
-              <span>Tôi đã hiểu</span>
-            </button>
-          )}
         </div>
       </div>
     </div>,

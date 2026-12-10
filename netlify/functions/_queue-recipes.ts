@@ -728,14 +728,27 @@ const prepareProviderPayloadFromQueueRecipe = async (
 
     case 'video_generate_recipe_v1': {
       const isMaxH3 = payload.provider === 'maxh3';
-      const resolvedVideoPrompt = resolveReferenceMentionsForVideoPrompt(
-        payload.prompt || 'Create a cinematic video',
-        { mode: 'video', hasCharacterImage: Boolean(payload.keyframeImage) },
-      );
-      const providerPrompt = await prepareDirectPromptWithinLimit(
-        resolvedVideoPrompt || 'Create a cinematic video',
-        'video generation',
-      );
+      let providerPrompt: string;
+      if (isMaxH3) {
+        // MaxH3 (especially MiniMax H3 Max reference mode) supports up to 20,000 chars natively
+        // and expects clean "Image 1", "Image 2", "Video 1", "Audio 1" references directly —
+        // do NOT wrap with TST keyframe mapping or truncate/rewrite via TST prompt limiter.
+        const rawMaxH3Prompt = String(payload.prompt || '').trim() || 'Create a cinematic video';
+        providerPrompt = rawMaxH3Prompt
+          .replace(/@image(\d+)\b/gi, 'Image $1')
+          .replace(/@video(\d+)\b/gi, 'Video $1')
+          .replace(/@audio(\d+)\b/gi, 'Audio $1')
+          .slice(0, 20000);
+      } else {
+        const resolvedVideoPrompt = resolveReferenceMentionsForVideoPrompt(
+          payload.prompt || 'Create a cinematic video',
+          { mode: 'video', hasCharacterImage: Boolean(payload.keyframeImage) },
+        );
+        providerPrompt = await prepareDirectPromptWithinLimit(
+          resolvedVideoPrompt || 'Create a cinematic video',
+          'video generation',
+        );
+      }
       const providerPayload: Record<string, unknown> = {
         prompt: providerPrompt,
         model: payload.modelId,
@@ -747,6 +760,7 @@ const prepareProviderPayloadFromQueueRecipe = async (
       if (payload.resolution) providerPayload.resolution = isMaxH3 ? payload.resolution : payload.resolution.toLowerCase();
       if (payload.fps) providerPayload.fps = payload.fps;
       if (payload.aspectRatio) providerPayload.aspect_ratio = payload.aspectRatio;
+      if (payload.promptExpansionMode) providerPayload.prompt_expansion_mode = payload.promptExpansionMode;
       if (payload.speed) providerPayload.speed = payload.speed;
       if (payload.serverId) providerPayload.server_id = payload.serverId;
       if (payload.providerMode) providerPayload.provider_mode = payload.providerMode;

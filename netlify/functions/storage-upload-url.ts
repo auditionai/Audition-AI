@@ -34,6 +34,7 @@ const isR2Configured = () =>
   Boolean(R2_ENDPOINT && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET_NAME && R2_PUBLIC_URL);
 
 const isVideoLibraryFolder = (folder: string) => /^(video-templates|video-results)(?:\/|$)/.test(folder);
+const isSeasonalAudioFolder = (folder: string) => /^seasonal-audio(?:\/|$)/.test(folder);
 const isLadipageFolder = (folder: string) => /^landing-media(?:\/|$)/.test(folder);
 
 let supabaseBucketReadyPromise: Promise<void> | null = null;
@@ -159,6 +160,8 @@ export const handler: Handler = async (event) => {
 
     const requestedFolder = cleanSegment(String(body.folder || 'inputs')) || 'inputs';
     const usesVideoLibrary = isVideoLibraryFolder(requestedFolder);
+    const usesSeasonalAudio = isSeasonalAudioFolder(requestedFolder);
+    const usesPermanentVideoBucket = usesVideoLibrary || usesSeasonalAudio;
     const usesLadipage = isLadipageFolder(requestedFolder);
     if (usesVideoLibrary) {
       await requireAdminUser(event);
@@ -167,6 +170,15 @@ export const handler: Handler = async (event) => {
       }
       if (!R2_VIDEO_BUCKET_NAME || !R2_VIDEO_PUBLIC_URL) {
         throw new Error('R2 video storage is not configured on the server.');
+      }
+    }
+    if (usesSeasonalAudio) {
+      await requireAdminUser(event);
+      if (!contentType.startsWith('audio/')) {
+        throw new Error('Seasonal audio storage only accepts audio files.');
+      }
+      if (!R2_VIDEO_BUCKET_NAME || !R2_VIDEO_PUBLIC_URL) {
+        throw new Error('R2 video/audio permanent bucket is not configured on the server.');
       }
     }
     if (usesLadipage) {
@@ -180,7 +192,7 @@ export const handler: Handler = async (event) => {
     const storageFolder = contentType.startsWith('video/')
       ? (requestedFolder === 'videos' || requestedFolder.startsWith('videos/') ? requestedFolder : `videos/${requestedFolder}`)
       : requestedFolder;
-    const key = usesVideoLibrary
+    const key = usesPermanentVideoBucket
       ? `${requestedFolder}/${Date.now()}-${randomUUID()}.${extensionForMime(contentType)}`
       : usesLadipage
       ? `${contentType.startsWith('video/') ? 'videos' : 'images'}/${Date.now()}-${randomUUID()}.${extensionForMime(contentType)}`
@@ -212,12 +224,12 @@ export const handler: Handler = async (event) => {
     const r2 = getR2Client();
     const bucketName = usesLadipage
       ? R2_LADIPAGE_BUCKET_NAME
-      : usesVideoLibrary
+      : usesPermanentVideoBucket
       ? R2_VIDEO_BUCKET_NAME
       : R2_BUCKET_NAME;
     const publicUrl = usesLadipage
       ? R2_LADIPAGE_PUBLIC_URL
-      : usesVideoLibrary
+      : usesPermanentVideoBucket
       ? R2_VIDEO_PUBLIC_URL
       : R2_PUBLIC_URL;
     const command = new PutObjectCommand({

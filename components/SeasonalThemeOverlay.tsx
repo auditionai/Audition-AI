@@ -17,6 +17,56 @@ import {
 } from '../shared/seasonalTheme';
 
 /* -------------------------------------------------------------------------- */
+/* 0. YOUTUBE LINK DETECTOR & HIDDEN IFRAME AUDIO PLAYER                      */
+/* -------------------------------------------------------------------------- */
+export const extractYouTubeVideoId = (rawUrl?: string | null): string | null => {
+  const url = String(rawUrl || '').trim();
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, '').replace(/^m\./, '').toLowerCase();
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0];
+      return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+    if (host === 'youtube.com' || host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
+      const v = parsed.searchParams.get('v');
+      if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      if ((parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') && parts[1]) {
+        return /^[a-zA-Z0-9_-]{11}$/.test(parts[1]) ? parts[1] : null;
+      }
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return null;
+};
+
+let ytApiPromise: Promise<any> | null = null;
+const loadYouTubeIframeApi = (): Promise<any> => {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if ((window as any).YT?.Player) return Promise.resolve((window as any).YT);
+  if (ytApiPromise) return ytApiPromise;
+  ytApiPromise = new Promise((resolve) => {
+    const prevReady = (window as any).onYouTubeIframeAPIReady;
+    (window as any).onYouTubeIframeAPIReady = () => {
+      if (typeof prevReady === 'function') prevReady();
+      resolve((window as any).YT);
+    };
+    const existing = document.querySelector('script[src*="youtube.com/iframe_api"]');
+    if (!existing) {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      document.head.appendChild(tag);
+    }
+    window.setTimeout(() => resolve((window as any).YT || null), 8000);
+  });
+  return ytApiPromise;
+};
+
+/* -------------------------------------------------------------------------- */
 /* 1. PROCEDURAL MUSIC-BOX FALLBACK (when Admin hasn't uploaded MP3 yet)      */
 /* -------------------------------------------------------------------------- */
 const MELODIES: Record<Exclude<SeasonalThemeId, 'none'>, number[]> = {
@@ -326,7 +376,11 @@ export const SeasonalSettingsInline: React.FC<{ compact?: boolean }> = ({ compac
           <div className="min-w-0">
             <div className="font-semibold text-[var(--pv-text)]">Nhạc nền lễ hội</div>
             <div className="text-[10px] text-[var(--pv-muted)] truncate">
-              {activeMusicUrl ? 'Nhạc nền tùy chỉnh' : 'Hộp nhạc dịu nhẹ'}
+              {extractYouTubeVideoId(activeMusicUrl)
+                ? 'Đang phát từ YouTube'
+                : activeMusicUrl
+                  ? 'Nhạc nền MP3 (CDN)'
+                  : 'Hộp nhạc dịu nhẹ'}
             </div>
           </div>
           <button
@@ -874,6 +928,13 @@ export const SeasonalThemeOverlay: React.FC = () => {
   const [surfaceMode, setSurfaceMode] = useState<'light' | 'dark'>(() => detectCurrentSurfaceMode());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const synthRef = useRef<GentleMusicBoxSynth | null>(null);
+  const ytPlayerRef = useRef<any>(null);
+  const ytContainerRef = useRef<HTMLDivElement | null>(null);
+  const volumeRef = useRef(musicVolume);
+
+  useEffect(() => {
+    volumeRef.current = musicVolume;
+  }, [musicVolume]);
 
   // Sync remote Supabase config on boot
   useEffect(() => {
@@ -922,9 +983,16 @@ export const SeasonalThemeOverlay: React.FC = () => {
     };
   }, [activeTheme, config.showCardCaps, decorOn, isEnabled, surfaceMode]);
 
-  // Background Music Playback
+  // Background Music Playback (supports YouTube link, R2/MP3 streaming, or built-in Music Box)
   useEffect(() => {
+    let cancelled = false;
+    let cleanupGesture: (() => void) | null = null;
+
     const stopAllAudio = () => {
+      if (cleanupGesture) {
+        cleanupGesture();
+        cleanupGesture = null;
+      }
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = '';
@@ -934,6 +1002,35 @@ export const SeasonalThemeOverlay: React.FC = () => {
         synthRef.current.stop();
         synthRef.current = null;
       }
+      if (ytPlayerRef.current) {
+        try {
+          ytPlayerRef.current.stopVideo?.();
+          ytPlayerRef.current.destroy?.();
+        } catch {
+          // ignore
+        }
+        ytPlayerRef.current = null;
+      }
+      if (ytContainerRef.current) {
+        ytContainerRef.current.remove();
+        ytContainerRef.current = null;
+      }
+    };
+
+    const bindFirstGestureUnlock = (fn: () => void) => {
+      const handler = () => {
+        fn();
+        cleanup();
+      };
+      const cleanup = () => {
+        window.removeEventListener('pointerdown', handler, true);
+        window.removeEventListener('touchstart', handler, true);
+        window.removeEventListener('keydown', handler, true);
+      };
+      window.addEventListener('pointerdown', handler, true);
+      window.addEventListener('touchstart', handler, true);
+      window.addEventListener('keydown', handler, true);
+      cleanupGesture = cleanup;
     };
 
     if (activeTheme === 'none' || !musicOn) {
@@ -941,30 +1038,91 @@ export const SeasonalThemeOverlay: React.FC = () => {
       return;
     }
 
-    if (activeMusicUrl) {
+    const ytId = extractYouTubeVideoId(activeMusicUrl);
+    if (ytId) {
+      void loadYouTubeIframeApi().then((YT) => {
+        if (cancelled || !YT?.Player) return;
+        const hostDiv = document.createElement('div');
+        hostDiv.style.cssText =
+          'position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;bottom:0;left:0;overflow:hidden;z-index:-1;';
+        const inner = document.createElement('div');
+        hostDiv.appendChild(inner);
+        document.body.appendChild(hostDiv);
+        ytContainerRef.current = hostDiv;
+
+        const player = new YT.Player(inner, {
+          height: '1',
+          width: '1',
+          videoId: ytId,
+          playerVars: {
+            autoplay: 1,
+            loop: 1,
+            playlist: ytId,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            playsinline: 1,
+            rel: 0,
+          },
+          events: {
+            onReady: (ev: any) => {
+              if (cancelled) return;
+              try {
+                ev.target.setVolume(Math.round(volumeRef.current * 100));
+                ev.target.playVideo();
+              } catch {
+                // ignore
+              }
+              bindFirstGestureUnlock(() => {
+                try {
+                  ev.target.unMute?.();
+                  ev.target.setVolume(Math.round(volumeRef.current * 100));
+                  ev.target.playVideo();
+                } catch {
+                  // ignore
+                }
+              });
+            },
+          },
+        });
+        ytPlayerRef.current = player;
+      });
+    } else if (activeMusicUrl) {
       const audio = new Audio(activeMusicUrl);
       audio.loop = true;
-      audio.volume = musicVolume;
+      audio.preload = 'auto';
+      audio.volume = volumeRef.current;
       audioRef.current = audio;
       void audio.play().catch(() => {
-        const resumeOnce = () => {
+        bindFirstGestureUnlock(() => {
           void audio.play().catch(() => {});
-          window.removeEventListener('pointerdown', resumeOnce);
-        };
-        window.addEventListener('pointerdown', resumeOnce, { once: true });
+        });
       });
     } else {
       const synth = new GentleMusicBoxSynth();
       synthRef.current = synth;
-      synth.start(activeTheme, musicVolume);
+      synth.start(activeTheme, volumeRef.current);
+      bindFirstGestureUnlock(() => {
+        synth.start(activeTheme, volumeRef.current);
+      });
     }
 
-    return stopAllAudio;
-  }, [activeMusicUrl, activeTheme, isEnabled, musicOn]);
+    return () => {
+      cancelled = true;
+      stopAllAudio();
+    };
+  }, [activeMusicUrl, activeTheme, musicOn]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = musicVolume;
     if (synthRef.current) synthRef.current.setVolume(musicVolume);
+    if (ytPlayerRef.current) {
+      try {
+        ytPlayerRef.current.setVolume?.(Math.round(musicVolume * 100));
+      } catch {
+        // ignore
+      }
+    }
   }, [musicVolume]);
 
   if (activeTheme === 'none' || !effectsOn) return null;

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNotification } from '../../../components/NotificationSystem';
-import { SeasonalThemeIcon } from '../../../components/SeasonalThemeOverlay';
+import { extractYouTubeVideoId, SeasonalThemeIcon } from '../../../components/SeasonalThemeOverlay';
 import { getSeasonalThemeConfig, saveSeasonalThemeConfig } from '../../../services/economyService';
 import { uploadFileToR2 } from '../../../services/storageService';
 import {
@@ -282,20 +282,21 @@ export const AdminSeasonalThemePanel: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Background Music Upload per Theme */}
+      {/* 3. Background Music Upload or YouTube Link per Theme */}
       <div className="tst-card rounded-2xl p-5 space-y-3.5">
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--pv-muted)] block">
-            3. Nhạc nền theo từng chủ đề (Upload MP3 / OGG / WAV lên R2)
+            3. Nhạc nền theo từng chủ đề (Dán link YouTube hoặc Upload MP3 lên R2)
           </span>
           <p className="text-[11px] text-[var(--pv-muted)] mt-1">
-            Nếu chưa tải lên file nhạc riêng, hệ thống sẽ tự phát nhạc hộp nhạc (Music Box) dịu nhẹ tích hợp sẵn khi người dùng bật loa.
+            Hỗ trợ <strong>dán trực tiếp link YouTube</strong> (youtube.com / youtu.be) hoặc <strong>tải file MP3 lên R2</strong> (stream từng đoạn qua CDN nên phát gần như tức thì ~0.2s, lần sau chạy từ cache 0ms). Nếu để trống, hệ thống dùng nhạc hộp nhạc dịu nhẹ tích hợp sẵn.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {SEASONAL_THEMES.filter((t) => t.id !== 'none').map((theme) => {
             const currentUrl = config.musicByTheme?.[theme.id] || '';
+            const ytId = extractYouTubeVideoId(currentUrl);
             const isUploading = uploadingThemeId === theme.id;
             return (
               <div
@@ -344,7 +345,7 @@ export const AdminSeasonalThemePanel: React.FC = () => {
                         },
                       }))
                     }
-                    placeholder="Hoặc dán link nhạc .mp3 trực tiếp..."
+                    placeholder="Dán link YouTube (youtu.be/...) hoặc link .mp3 trực tiếp..."
                     className="flex-1 h-8 rounded-lg px-2.5 text-[11px] bg-[var(--pv-surface)] border border-[var(--pv-border)] text-[var(--pv-text)] outline-none focus:border-[#0ea5ad]"
                   />
                   {currentUrl && (
@@ -365,7 +366,18 @@ export const AdminSeasonalThemePanel: React.FC = () => {
                 </div>
 
                 {currentUrl && (
-                  <audio src={currentUrl} controls className="w-full h-8" preload="none" />
+                  ytId ? (
+                    <div className="rounded-lg overflow-hidden border border-[var(--pv-border)] bg-black">
+                      <iframe
+                        src={`https://www.youtube.com/embed/${ytId}?rel=0`}
+                        title={`Nghe thử nhạc ${theme.name}`}
+                        className="w-full h-[130px]"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      />
+                    </div>
+                  ) : (
+                    <audio src={currentUrl} controls className="w-full h-8" preload="none" />
+                  )
                 )}
               </div>
             );

@@ -618,3 +618,257 @@ export async function handleEdgeSendWelcomeEmail(request, env, { requireUser, js
 
   return json({ ok: true, id: resendData?.id || null, source: 'cloudflare-edge' });
 }
+
+const SCRIPT_COST_VCOIN = 2;
+
+const safeParseJsonBlock = (rawText) => {
+  const cleaned = String(rawText || '').trim();
+  if (!cleaned) return null;
+  const fenced = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : cleaned;
+  const firstBrace = candidate.indexOf('{');
+  const lastBrace = candidate.lastIndexOf('}');
+  if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) return null;
+  try {
+    return JSON.parse(candidate.slice(firstBrace, lastBrace + 1));
+  } catch {
+    return null;
+  }
+};
+
+export async function handleEdgeAellmVideoScript(request, env, { requireUser, db, rpc, json, text }) {
+  const user = await requireUser(request, env);
+  const apiKey = text(env, 'AELLM_API_KEY');
+  if (!apiKey) {
+    return json(
+      { error: 'Chức năng Kịch bản AI chưa được cấu hình khóa API trên máy chủ (AELLM_API_KEY).' },
+      503,
+    );
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const rawImages = Array.isArray(body?.referenceImages) ? body.referenceImages : [];
+  const referenceImages = rawImages
+    .filter((u) => typeof u === 'string' && (u.startsWith('https://') || u.startsWith('data:image/')))
+    .slice(0, 4);
+
+  const durationSeconds = Math.max(3, Math.min(15, Math.round(Number(body?.durationSeconds || 10))));
+  const sceneMode = body?.sceneMode === 'new_scene' ? 'new_scene' : 'animate_existing';
+  const voiceLanguage = String(body?.voiceLanguage || 'none').trim();
+  const style = String(body?.style || 'Cinematic điện ảnh').trim();
+  const theme = String(body?.theme || 'Thời trang & Thần thái').trim();
+  const sceneCount = Math.max(1, Math.min(5, Math.round(Number(body?.sceneCount || 3))));
+  const cameraAngles = Array.isArray(body?.cameraAngles)
+    ? body.cameraAngles.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 5)
+    : [];
+  const effects = Array.isArray(body?.effects)
+    ? body.effects.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 6)
+    : [];
+  const musicGenre = String(body?.musicGenre || 'Không chọn').trim();
+  const userNotes = String(body?.userNotes || '').trim().slice(0, 1200);
+  const previousScriptSummary = String(body?.previousScriptSummary || '').trim().slice(0, 800);
+  const variationSeed = String(body?.variationSeed || '').trim().slice(0, 64);
+
+  // 1. Verify balance before charging
+  const uid = encodeURIComponent(user.id);
+  const balRes = await db(env, `users?id=eq.${uid}&select=vcoin_balance&limit=1`);
+  const balRows = balRes.ok ? await balRes.json().catch(() => []) : [];
+  const currentBalance = Number(balRows?.[0]?.vcoin_balance ?? 0);
+  if (currentBalance < SCRIPT_COST_VCOIN) {
+    return json(
+      {
+        error: `Số dư không đủ (${currentBalance} VC). Viết kịch bản AI cần ${SCRIPT_COST_VCOIN} Vcoin.`,
+        code: 'INSUFFICIENT_VCOIN',
+        required: SCRIPT_COST_VCOIN,
+        balance: currentBalance,
+      },
+      402,
+    );
+  }
+
+  // 2. Atomically charge 2 Vcoin with clear transaction log
+  const requestId = crypto.randomUUID();
+  let charged = false;
+  try {
+    const applied = await rpc(env, 'apply_balance_transaction', {
+      p_target_user_id: user.id,
+      p_amount: -SCRIPT_COST_VCOIN,
+      p_reason: `Viết kịch bản video AI (${durationSeconds}s · ${sceneCount} cảnh)`,
+      p_log_type: 'usage',
+      p_reference_type: 'ai_video_script',
+      p_reference_id: requestId,
+      p_metadata: {
+        cost_vcoin: SCRIPT_COST_VCOIN,
+        duration_seconds: durationSeconds,
+        scene_mode: sceneMode,
+        scene_count: sceneCount,
+        voice_language: voiceLanguage,
+        style,
+        theme,
+      },
+    });
+    if (applied !== true) {
+      throw new Error('Không thể trừ Vcoin. Vui lòng thử lại.');
+    }
+    charged = true;
+  } catch (chargeErr) {
+    return json({ error: chargeErr?.message || 'Số dư Vcoin không đủ hoặc lỗi giao dịch.' }, 400);
+  }
+
+  const refundOnFailure = async (reason) => {
+    if (!charged) return;
+    charged = false;
+    await rpc(env, 'apply_balance_transaction', {
+      p_target_user_id: user.id,
+      p_amount: SCRIPT_COST_VCOIN,
+      p_reason: `Hoàn ${SCRIPT_COST_VCOIN} Vcoin do lỗi viết kịch bản video AI`,
+      p_log_type: 'refund',
+      p_reference_type: 'ai_video_script_refund',
+      p_reference_id: requestId,
+      p_metadata: { original_request_id: requestId, reason: String(reason || '').slice(0, 180) },
+    }).catch(() => {});
+  };
+
+  try {
+    const voiceRule =
+      voiceLanguage === 'none'
+        ? 'KHÔNG có lời thoại / voice (để trường "dialogue" là chuỗi rỗng "").'
+        : `Có lời thoại ngắn gọn, tự nhiên bằng ngôn ngữ: ${voiceLanguage} (khớp thời lượng từng cảnh, không quá dài).`;
+
+    const sceneModeRule =
+      sceneMode === 'animate_existing'
+        ? 'CHẾ ĐỘ BỐI CẢNH: GIỮ NGUYÊN 100% bối cảnh, ánh sáng, không gian và đạo cụ có sẵn trong ảnh tham chiếu; chỉ tạo chuyển động, biểu cảm, góc máy và hiệu ứng mượt mà cho nhân vật ngay tại bối cảnh đó.'
+        : 'CHẾ ĐỘ BỐI CẢNH: GIỮ NGUYÊN 100% nhận diện nhân vật trong ảnh tham chiếu (chất liệu 3D/đồ họa gốc, giới tính, khuôn mặt, tóc, trang phục, phụ kiện), nhưng đưa nhân vật vào BỐI CẢNH MỚI hoàn toàn phù hợp với phong cách và chủ đề người dùng chọn.';
+
+    const systemPrompt = [
+      'Bạn là đạo diễn kịch bản video AI chuyên nghiệp cho cộng đồng Audition 3D.',
+      'NHIỆM VỤ BẮT BUỘC:',
+      '1. Nếu có ảnh tham chiếu đính kèm, PHẢI quan sát thật kỹ từng chi tiết trong ảnh: chất liệu đồ họa (nhân vật 3D game cách điệu hay ảnh thật — tuyệt đối giữ nguyên chất liệu 3D game, không biến thành người thật), giới tính, khuôn mặt, biểu cảm, kiểu tóc, quần áo, trang phục, phụ kiện, màu sắc và không khí bối cảnh hiện có.',
+      '2. Kết hợp chính xác dữ liệu nhìn thấy từ ảnh với toàn bộ tùy chọn của người dùng để viết kịch bản video ngắn gọn, súc tích, giàu hình ảnh, KHÔNG dài dòng lan man.',
+      '3. Chia kịch bản thành ĐÚNG số cảnh yêu cầu, mốc thời gian liên tiếp từ 0s đến đúng tổng thời lượng video (ví dụ: "0s - 5s", "5s - 10s", "10s - 15s").',
+      '4. Toàn bộ nội dung hiển thị cho người dùng viết bằng TIẾNG VIỆT tự nhiên, dễ đọc, rõ ràng từng mục.',
+      '5. Trả về DUY NHẤT một JSON hợp lệ (không kèm giải thích ngoài JSON) theo đúng cấu trúc:',
+      '{',
+      '  "title": "Tiêu đề kịch bản ngắn gọn (tối đa 10 từ)",',
+      '  "characterAnalysis": {',
+      '    "subject": "Tóm tắt ngắn gọn nhân vật nhận diện từ ảnh (chất liệu 3D, giới tính, tóc, trang phục, phụ kiện)",',
+      '    "atmosphere": "Không khí, màu sắc và bối cảnh áp dụng"',
+      '  },',
+      '  "musicSuggestion": "Gợi ý nhịp điệu & nhạc nền 1 câu ngắn",',
+      '  "scenes": [',
+      '    {',
+      '      "index": 1,',
+      '      "timeRange": "0s - 5s",',
+      '      "setting": "Bối cảnh & ánh sáng (1 câu gọn)",',
+      '      "action": "Chuyển động & hành động nhân vật (1-2 câu gọn)",',
+      '      "emotion": "Biểu cảm khuôn mặt & thần thái",',
+      '      "camera": "Góc máy, bố cục & chuyển động camera",',
+      '      "effects": "Hiệu ứng hình ảnh, ánh sáng, chuyển cảnh",',
+      '      "dialogue": "Lời thoại nếu có, hoặc chuỗi rỗng nếu không có voice"',
+      '    }',
+      '  ],',
+      '  "videoPrompt": "Prompt hoàn chỉnh bằng tiếng Việt súc tích (tối đa 900 ký tự), gom đầy đủ mốc giây, hành động, góc máy, hiệu ứng và giữ nguyên nhân vật 3D tham chiếu để dán thẳng vào tạo video AI."',
+      '}',
+    ].join('\n');
+
+    const userTextParts = [
+      `THÔNG SỐ KỊCH BẢN VIDEO AI:`,
+      `- Tổng thời lượng: ${durationSeconds} giây`,
+      `- Số cảnh quay: ${sceneCount} cảnh`,
+      `- ${sceneModeRule}`,
+      `- Phong cách hình ảnh: ${style}`,
+      `- Chủ đề chính: ${theme}`,
+      `- Góc máy ưu tiên: ${cameraAngles.length ? cameraAngles.join(', ') : 'Linh hoạt theo cảm xúc cảnh quay'}`,
+      `- Hiệu ứng mong muốn: ${effects.length ? effects.join(', ') : 'Ánh sáng điện ảnh tự nhiên, mượt mà'}`,
+      `- Thể loại nhạc nền: ${musicGenre}`,
+      `- Voice / Lời thoại: ${voiceRule}`,
+      userNotes ? `- Chú thích thêm từ người dùng: ${userNotes}` : '',
+      previousScriptSummary
+        ? `- YÊU CẦU TẠO LẠI KHÁC BIỆT (Mã biến thể ${variationSeed || Date.now()}): Kịch bản trước đây đã có nội dung: "${previousScriptSummary}". HÃY VIẾT MỘT KỊCH BẢN HOÀN TOÀN MỚI về diễn biến, nhịp chuyển động, góc máy và cách dàn dựng — KHÔNG lặp lại ý tưởng cũ.`
+        : '',
+      referenceImages.length > 0
+        ? `- Đính kèm ${referenceImages.length} ảnh tham chiếu bên dưới. Hãy phân tích chính xác nhân vật và bối cảnh từ ảnh này trước khi viết.`
+        : '- Không có ảnh tham chiếu đính kèm. Hãy bám sát mô tả và tùy chọn ở trên.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const userContent = referenceImages.length > 0
+      ? [
+          { type: 'text', text: userTextParts },
+          ...referenceImages.map((url) => ({ type: 'image_url', image_url: { url } })),
+        ]
+      : userTextParts;
+
+    const aellmBase = (text(env, 'AELLM_API_BASE_URL') || 'https://api.aellm.store').replace(/\/+$/, '');
+    const aellmResp = await fetch(`${aellmBase}/v1/chat/completions`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-6-luna',
+        temperature: previousScriptSummary ? 0.95 : 0.78,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userContent },
+        ],
+      }),
+      signal: AbortSignal.timeout(55000),
+    });
+
+    const aellmData = await aellmResp.json().catch(() => ({}));
+    if (!aellmResp.ok) {
+      const msg = aellmData?.error?.message || aellmData?.message || `AI script API error (${aellmResp.status})`;
+      await refundOnFailure(msg);
+      return json({ error: `Không thể tạo kịch bản lúc này (${aellmResp.status}). Đã hoàn lại ${SCRIPT_COST_VCOIN} Vcoin.` }, 502);
+    }
+
+    const rawContent = String(aellmData?.choices?.[0]?.message?.content || '').trim();
+    const parsed = safeParseJsonBlock(rawContent);
+    if (!parsed || !Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
+      await refundOnFailure('invalid_json_output');
+      return json({ error: `Phản hồi kịch bản chưa hợp lệ. Đã hoàn lại ${SCRIPT_COST_VCOIN} Vcoin, vui lòng thử lại.` }, 502);
+    }
+
+    const scenes = parsed.scenes.slice(0, 6).map((sc, idx) => ({
+      index: Number(sc?.index) || idx + 1,
+      timeRange: String(sc?.timeRange || `${Math.floor((idx * durationSeconds) / parsed.scenes.length)}s - ${Math.floor(((idx + 1) * durationSeconds) / parsed.scenes.length)}s`).trim(),
+      setting: String(sc?.setting || '').trim(),
+      action: String(sc?.action || '').trim(),
+      emotion: String(sc?.emotion || '').trim(),
+      camera: String(sc?.camera || '').trim(),
+      effects: String(sc?.effects || '').trim(),
+      dialogue: voiceLanguage === 'none' ? '' : String(sc?.dialogue || '').trim(),
+    }));
+
+    const newBalRes = await db(env, `users?id=eq.${uid}&select=vcoin_balance&limit=1`);
+    const newBalRows = newBalRes.ok ? await newBalRes.json().catch(() => []) : [];
+    const newBalance = Number(newBalRows?.[0]?.vcoin_balance ?? Math.max(0, currentBalance - SCRIPT_COST_VCOIN));
+
+    return json({
+      success: true,
+      requestId,
+      costVcoin: SCRIPT_COST_VCOIN,
+      newBalance,
+      script: {
+        title: String(parsed.title || 'Kịch bản Video AI').trim(),
+        characterAnalysis: {
+          subject: String(parsed.characterAnalysis?.subject || '').trim(),
+          atmosphere: String(parsed.characterAnalysis?.atmosphere || '').trim(),
+        },
+        musicSuggestion: String(parsed.musicSuggestion || '').trim(),
+        scenes,
+        videoPrompt: String(parsed.videoPrompt || '').trim(),
+      },
+      source: 'cloudflare-edge',
+    });
+  } catch (err) {
+    await refundOnFailure(err?.message || 'unexpected_error');
+    return json(
+      { error: `Quá trình viết kịch bản bị gián đoạn. Đã hoàn lại ${SCRIPT_COST_VCOIN} Vcoin.` },
+      502,
+    );
+  }
+}

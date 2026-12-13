@@ -51,6 +51,7 @@ import { PvIcon } from '../../../preview/shared/PreviewIcons';
 import { PromptMentionEditor } from '../../components/PromptMentionEditor';
 import { Preview10ModelSelector, type Preview10ModelOption } from '../../components/ModelSelector';
 import { Preview10ResultDetailModal } from '../../components/ResultDetailModal';
+import { VideoScriptStudioModal } from '../../components/VideoScriptStudioModal';
 import { Preview10Select } from '../../components/Select';
 import {
   Preview10VideoTemplateModal,
@@ -69,6 +70,7 @@ import { measureVideoDuration, type VideoStudioController } from './useVideoStud
 import { saveLocalUploadHistoryItems } from '../../../services/localUploadHistoryService';
 
 export const VideoStudioMobile: React.FC<{ ctx: VideoStudioController }> = ({ ctx }) => {
+  const [scriptStudioOpen, setScriptStudioOpen] = useState(false);
   const {
     feature,
     onNavigateToFeature,
@@ -360,17 +362,27 @@ export const VideoStudioMobile: React.FC<{ ctx: VideoStudioController }> = ({ ct
                     </span>
                     <span className="text-sm font-medium text-[#4e687b]">Mô tả video</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setWorkspaceTab('templates');
-                      setMobileSubTab('results');
-                    }}
-                    className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <PvIcon name="sparkles" previewId="preview10" size={12} />
-                    <span>Chọn video mẫu</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setScriptStudioOpen(true)}
+                      className="px-2.5 py-1 rounded-full bg-gradient-to-r from-[#0ea5ad]/15 to-[#22d3ee]/20 hover:from-[#0ea5ad]/25 hover:to-[#22d3ee]/30 border border-[#0ea5ad]/45 text-[#076f77] dark:text-[#67e8f9] text-[11px] font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <PvIcon name="sparkles" previewId="preview10" size={12} />
+                      <span>Sử dụng kịch bản AI</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkspaceTab('templates');
+                        setMobileSubTab('results');
+                      }}
+                      className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <PvIcon name="sparkles" previewId="preview10" size={12} />
+                      <span>Chọn video mẫu</span>
+                    </button>
+                  </div>
                 </div>
                 <PromptMentionEditor
                   value={prompt}
@@ -1037,6 +1049,15 @@ export const VideoStudioMobile: React.FC<{ ctx: VideoStudioController }> = ({ ct
           setMobileSubTab('config');
           notify('Đã áp dụng kịch bản mẫu vào studio!', 'success');
         }}
+      />
+      <VideoScriptStudioModal
+        open={scriptStudioOpen}
+        onClose={() => setScriptStudioOpen(false)}
+        onApplyPrompt={(compiled) => setPrompt(compiled)}
+        referenceImages={keyframe ? [keyframe] : []}
+        initialDurationSeconds={parseInt(duration, 10) || 10}
+        userBalance={userBalance}
+        onTopUp={() => onNavigateView?.('topup')}
       />
     </div>
   );

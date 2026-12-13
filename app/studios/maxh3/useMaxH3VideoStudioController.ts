@@ -100,6 +100,7 @@ const { notify } = useNotification();
   const [prompt, setPrompt] = useState('');
   const [startFrameUrl, setStartFrameUrl] = useState<string | null>(null);
   const [endFrameUrl, setEndFrameUrl] = useState<string | null>(null);
+  const [showEndFrame, setShowEndFrame] = useState(false);
   const [referenceItems, setReferenceItems] = useState<ReferenceMediaItem[]>([]);
   const [duration, setDuration] = useState<number | 'auto'>(5);
   const [resolution, setResolution] = useState<string>('768P');
@@ -927,6 +928,8 @@ const { notify } = useNotification();
     setStartFrameUrl,
     endFrameUrl,
     setEndFrameUrl,
+    showEndFrame,
+    setShowEndFrame,
     referenceItems,
     setReferenceItems,
     duration,

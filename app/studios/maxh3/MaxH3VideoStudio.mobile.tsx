@@ -32,6 +32,7 @@ import { PvIcon } from '../../../preview/shared/PreviewIcons';
 import { Preview10ModelSelector, type ModelProviderKey, type Preview10ModelOption } from '../../components/ModelSelector';
 import { Preview10AssetPickerModal, type PickerAssetItem } from '../../components/AssetPickerModal';
 import { Preview10ResultDetailModal } from '../../components/ResultDetailModal';
+import { VideoScriptStudioModal } from '../../components/VideoScriptStudioModal';
 import { Preview10Select } from '../../components/Select';
 import { PromptMentionEditor, type PromptMentionItem } from '../../components/PromptMentionEditor';
 import {
@@ -50,6 +51,7 @@ import {
 import { ASPECT_RATIO_META, PROMPT_EXPANSION_LABELS, MODE_LABELS, type MaxH3VideoStudioController } from './useMaxH3VideoStudioController';
 
 export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController }> = ({ ctx }) => {
+  const [scriptStudioOpen, setScriptStudioOpen] = useState(false);
   const {
     feature,
     onNavigateView,
@@ -64,6 +66,8 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
     setStartFrameUrl,
     endFrameUrl,
     setEndFrameUrl,
+    showEndFrame,
+    setShowEndFrame,
     referenceItems,
     setReferenceItems,
     duration,
@@ -308,7 +312,39 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
                         {mode === 'reference' ? `Tệp mẫu (${referenceItems.length}/${spec.maxReferenceFiles})` : 'Khung hình bắt đầu'}
                       </span>
                     </div>
-                    <span className="text-xs text-[#8a98a9]">Bắt buộc</span>
+                    <div className="flex items-center gap-3">
+                      {mode === 'image' && spec.supportsEndFrame && (
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={showEndFrame}
+                          onClick={() => {
+                            setShowEndFrame((prev) => {
+                              const next = !prev;
+                              if (!next) setEndFrameUrl(null);
+                              return next;
+                            });
+                          }}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4e687b] hover:text-[#076f77] cursor-pointer"
+                        >
+                          <span>Ảnh kết thúc</span>
+                          <span
+                            className={`relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors ${
+                              showEndFrame ? 'bg-[#0ea5ad]' : 'bg-[#cbd5e1] dark:bg-slate-600'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                                showEndFrame ? 'translate-x-[15px]' : 'translate-x-[2px]'
+                              }`}
+                            />
+                          </span>
+                        </button>
+                      )}
+                      {!(mode === 'image' && spec.supportsEndFrame) && (
+                        <span className="text-xs text-[#8a98a9]">Bắt buộc</span>
+                      )}
+                    </div>
                   </div>
 
                   {mode === 'image' ? (
@@ -342,7 +378,7 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
                         <span className="text-xl font-light text-[#4e687b]">+</span>
                       </button>
 
-                      {spec.supportsEndFrame && (
+                      {spec.supportsEndFrame && (showEndFrame || Boolean(endFrameUrl)) && (
                         <button
                           type="button"
                           disabled={uploadingMedia}
@@ -373,6 +409,7 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setEndFrameUrl(null);
+                    setShowEndFrame(false);
                               }}
                               className="text-xs font-bold text-[#dc2626] px-2"
                             >
@@ -485,6 +522,14 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
                     <span className="text-sm font-medium text-[#4e687b]">Mô tả video</span>
                   </div>
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setScriptStudioOpen(true)}
+                      className="px-2.5 py-1 rounded-full bg-gradient-to-r from-[#0ea5ad]/15 to-[#22d3ee]/20 hover:from-[#0ea5ad]/25 hover:to-[#22d3ee]/30 border border-[#0ea5ad]/45 text-[#076f77] dark:text-[#67e8f9] text-[11px] font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <PvIcon name="sparkles" previewId="preview10" size={12} />
+                      <span>Sử dụng kịch bản AI</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1430,6 +1475,19 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
             setUploadingMedia(false);
           }
         }}
+      />
+      <VideoScriptStudioModal
+        open={scriptStudioOpen}
+        onClose={() => setScriptStudioOpen(false)}
+        onApplyPrompt={(compiled) => setPrompt(compiled.slice(0, spec.promptMaxChars))}
+        referenceImages={
+          mode === 'image'
+            ? [startFrameUrl, endFrameUrl].filter((u): u is string => Boolean(u))
+            : referenceItems.filter((r) => r.kind === 'image' && !r.uploading && Boolean(r.url)).map((r) => r.url)
+        }
+        initialDurationSeconds={typeof duration === 'number' ? duration : 10}
+        userBalance={userBalance}
+        onTopUp={() => onNavigateView?.('topup')}
       />
     </div>
   );

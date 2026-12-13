@@ -5,6 +5,7 @@ import { getVisibleVideoInterfaces, type VideoInterfaceId } from '../shared/prov
 import { caulenhauClient, supabase } from '../services/supabaseClient';
 import {
   CaulenhauSamplePrompt,
+  fetchCaulenhauNewest10,
   fetchCaulenhauTop10,
   getPromptLibraryFeatureId,
   stashPromptForGenerator,
@@ -65,6 +66,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
     return () => window.removeEventListener('pv10:provider-config-updated', syncVideoInterfaces);
   }, []);
   const [topPrompts, setTopPrompts] = useState<CaulenhauSamplePrompt[]>([]);
+  const [newestPrompts, setNewestPrompts] = useState<CaulenhauSamplePrompt[]>([]);
   const [totalPromptCount, setTotalPromptCount] = useState<number>(0);
   const [topPromptsLoading, setTopPromptsLoading] = useState<boolean>(true);
   const [isLight, setIsLight] = useState<boolean>(() => {
@@ -74,6 +76,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
   const gridRef = useRef<HTMLDivElement | null>(null);
   const modalRef = useRef<HTMLDivElement | null>(null);
   const [topPromptsPaused, setTopPromptsPaused] = useState(false);
+  const [newestPromptsPaused, setNewestPromptsPaused] = useState(false);
 
   useEffect(() => {
     const el = document.querySelector('.pv-theme-10');
@@ -93,12 +96,14 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
         return;
       }
       try {
-        const [top10, countRes] = await Promise.all([
+        const [top10, newest10, countRes] = await Promise.all([
           fetchCaulenhauTop10(caulenhauClient),
+          fetchCaulenhauNewest10(caulenhauClient).catch(() => []),
           caulenhauClient.from('images').select('id', { count: 'exact', head: true }),
         ]);
         if (!active) return;
         setTopPrompts(top10);
+        setNewestPrompts(newest10);
         if (typeof countRes?.count === 'number' && countRes.count > 0) {
           setTotalPromptCount(countRes.count);
         } else {
@@ -411,6 +416,10 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                   0% { transform: translate3d(-50%, 0, 0); }
                   100% { transform: translate3d(0%, 0, 0); }
                 }
+                @keyframes pv10-marquee-rtl {
+                  0% { transform: translate3d(0%, 0, 0); }
+                  100% { transform: translate3d(-50%, 0, 0); }
+                }
               `}</style>
               <div
                 className="flex w-max"
@@ -473,6 +482,118 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
                           </span>
 
                           <span className="px-2 py-0.5 rounded-full bg-[#22d3ee] text-[#04212a] text-[10px] font-extrabold opacity-0 group-hover:opacity-100 transition-opacity">
+                            Dùng
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 2B. Top 10 Câu Lệnh Mới Nhất (CauLenhAu) */}
+      {(topPromptsLoading || newestPrompts.length > 0) && (
+        <section
+          data-pv-animate
+          className="tst-card rounded-3xl p-4 sm:p-5 space-y-3.5 border border-emerald-400/25"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/12 border border-emerald-400/35 text-emerald-600 dark:text-emerald-300 text-xs font-extrabold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+              <span>Top 10 Câu Lệnh Mới Nhất</span>
+            </span>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('prompt_library')}
+                className="px-3 py-1 rounded-full border border-[var(--pv-border)] bg-[var(--pv-panel)] hover:border-emerald-400/60 text-[11px] font-bold text-[var(--pv-accent-deep)] cursor-pointer transition"
+              >
+                Xem tất cả →
+              </button>
+            </div>
+          </div>
+
+          {topPromptsLoading ? (
+            <div className="flex gap-3.5 overflow-hidden">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="shrink-0 w-[172px] sm:w-[196px] lg:w-[214px] aspect-[3/4] rounded-2xl bg-[var(--pv-panel)] animate-pulse border border-[var(--pv-border)]"
+                />
+              ))}
+            </div>
+          ) : (
+            <div
+              className="overflow-hidden py-1"
+              onMouseEnter={() => setNewestPromptsPaused(true)}
+              onMouseLeave={() => setNewestPromptsPaused(false)}
+            >
+              <div
+                className="flex w-max"
+                style={{
+                  animation: 'pv10-marquee-rtl 44s linear infinite',
+                  animationPlayState: newestPromptsPaused ? 'paused' : 'running',
+                  willChange: 'transform',
+                }}
+              >
+                {[0, 1].map((dupIdx) => (
+                  <div key={dupIdx} className="flex gap-3.5 pr-3.5 shrink-0">
+                    {newestPrompts.map((item, idx) => (
+                      <button
+                        key={`${dupIdx}-new-${item.id}`}
+                        type="button"
+                        onClick={() => handleUseTopPrompt(item)}
+                        title={item.prompt}
+                        className="group relative shrink-0 w-[172px] sm:w-[196px] lg:w-[214px] aspect-[3/4] rounded-2xl overflow-hidden border border-[var(--pv-border)] hover:border-emerald-400/70 bg-[var(--pv-panel)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer text-left"
+                      >
+                        {item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={`NEW ${idx + 1}`}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              const img = e.currentTarget;
+                              if (item.thumbnail_url && img.src !== item.thumbnail_url) {
+                                img.src = item.thumbnail_url;
+                                return;
+                              }
+                              setNewestPrompts((prev) => prev.filter((candidate) => candidate.id !== item.id));
+                            }}
+                            className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-[var(--pv-muted)]">
+                            <PvIcon name="image" previewId="preview10" size={20} />
+                          </div>
+                        )}
+
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30" />
+
+                        {/* Top-left NEW badge */}
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-emerald-400/35 text-white text-[10px] font-extrabold inline-flex items-center gap-1.5 pv-mono">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                          NEW {idx + 1}
+                        </span>
+
+                        {/* Bottom-left views + hover CTA */}
+                        <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1">
+                          <span className="px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-emerald-300 text-[10px] font-bold inline-flex items-center gap-1 pv-mono">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            {(item.views ?? item.total_use_count ?? 0) > 0
+                              ? (item.views ?? item.total_use_count ?? 0).toLocaleString('vi-VN')
+                              : 'Mới'}
+                          </span>
+
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-400 text-[#04212a] text-[10px] font-extrabold opacity-0 group-hover:opacity-100 transition-opacity">
                             Dùng
                           </span>
                         </div>

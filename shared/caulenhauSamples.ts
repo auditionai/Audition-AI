@@ -526,6 +526,111 @@ export const fetchCaulenhauTop10 = async (client: any): Promise<CaulenhauSampleP
   return finalTop10;
 };
 
+const NEWEST10_VERIFIED_CACHE_KEY = 'auditionai:caulenhau-newest10-verified:v1';
+
+export const fetchCaulenhauNewest10 = async (client: any): Promise<CaulenhauSamplePrompt[]> => {
+  if (!client) {
+    throw new Error('Chưa kết nối được dữ liệu CauLenhAu.');
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const cachedRaw = window.sessionStorage.getItem(NEWEST10_VERIFIED_CACHE_KEY);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw) as { savedAt?: number; items?: CaulenhauSamplePrompt[] };
+        if (
+          parsed.savedAt &&
+          Date.now() - parsed.savedAt < 10 * 60 * 1000 &&
+          Array.isArray(parsed.items) &&
+          parsed.items.length > 0
+        ) {
+          return parsed.items;
+        }
+      }
+    } catch {
+      // Ignore sessionStorage errors.
+    }
+  }
+
+  const allCategory = CAULENHAU_SAMPLE_CATEGORIES[0];
+  const [cmsRes, imagesRes] = await Promise.all([
+    client.from('app_settings').select('value').eq('key', 'cms_config').maybeSingle(),
+    buildSampleQuery(
+      client,
+      allCategory,
+      'id, image_url, thumbnail_url, prompt, created_at, views, image_categories!inner(category_id)',
+    )
+      .order('created_at', { ascending: false, nullsFirst: false })
+      .order('id', { ascending: false })
+      .range(0, 59),
+  ]);
+
+  if (imagesRes.error) {
+    throw imagesRes.error;
+  }
+
+  const rawPrivateIds = Array.isArray(cmsRes?.data?.value?.privateIds)
+    ? cmsRes.data.value.privateIds.map((id: unknown) => String(id))
+    : [];
+  const privateSet = new Set<string>(rawPrivateIds);
+
+  const seen = new Set<string>();
+  const orderedCandidates: CaulenhauSamplePrompt[] = [];
+  for (const row of imagesRes.data || []) {
+    const idStr = String(row.id);
+    if (seen.has(idStr) || privateSet.has(idStr)) continue;
+    if (!isValidHttpImageUrl(row.image_url) && !isValidHttpImageUrl(row.thumbnail_url)) continue;
+    seen.add(idStr);
+    const mapped = mapCaulenhauSample(row, allCategory);
+    const views = Number(row.views || 0) || 0;
+    orderedCandidates.push({
+      ...mapped,
+      views,
+      external_use_count: views,
+      total_use_count: views,
+    });
+    if (orderedCandidates.length >= 45) break;
+  }
+
+  if (orderedCandidates.length === 0) {
+    return [];
+  }
+
+  // Probe the newest 10 images in parallel; replace any broken image from the next newest candidates.
+  const primaryBatch = orderedCandidates.slice(0, 10);
+  const primaryResults = await Promise.all(primaryBatch.map(resolveWorkingSampleImage));
+  const verified: CaulenhauSamplePrompt[] = primaryResults.filter(
+    (item): item is CaulenhauSamplePrompt => item !== null,
+  );
+
+  let cursor = primaryBatch.length;
+  while (verified.length < Math.min(10, orderedCandidates.length) && cursor < orderedCandidates.length) {
+    const needed = Math.min(10, orderedCandidates.length) - verified.length;
+    const batchSize = Math.min(Math.max(needed * 2, 4), orderedCandidates.length - cursor);
+    const batch = orderedCandidates.slice(cursor, cursor + batchSize);
+    cursor += batchSize;
+    const checked = await Promise.all(batch.map(resolveWorkingSampleImage));
+    for (const item of checked) {
+      if (item && verified.length < 10) {
+        verified.push(item);
+      }
+    }
+  }
+
+  if (typeof window !== 'undefined' && verified.length > 0) {
+    try {
+      window.sessionStorage.setItem(
+        NEWEST10_VERIFIED_CACHE_KEY,
+        JSON.stringify({ savedAt: Date.now(), items: verified }),
+      );
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }
+
+  return verified;
+};
+
 export const fetchPromptLibraryUsageStats = async (client: any, sampleIds: string[]): Promise<Map<string, number>> => {
   const uniqueIds = Array.from(new Set(sampleIds.filter(Boolean)));
   if (!client || uniqueIds.length === 0) return new Map<string, number>();

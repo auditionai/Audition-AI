@@ -608,18 +608,18 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
 
               {/* Optional Toggleable "Chèn Tên Vào Ảnh" (hidden by default like Pose mẫu) */}
               {(!isEditMode || feature.id === 'magic_editor_pro') && (
-                <div className="rounded-2xl border border-[#cfd9e2] dark:border-white/12 bg-[#f8fbfd] dark:bg-white/[0.03] px-3 py-2.5 space-y-2.5 transition-all">
+                <div className="rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-surface)] px-3 py-2.5 space-y-2.5 transition-all">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-xs font-bold text-[#263043] dark:text-slate-200 truncate">
+                      <span className="text-xs font-bold text-[var(--pv-text)] truncate">
                         Chèn tên vào ảnh
                       </span>
                       {showNameOverlay && activeFilledNameCount > 0 ? (
-                        <span className="px-2 py-0.5 rounded-full bg-[#0ea5ad]/15 border border-[#0ea5ad]/35 text-[#076f77] dark:text-[#67e8f9] text-[10px] font-extrabold pv-mono shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-[#0ea5ad]/15 border border-[#0ea5ad]/40 text-[#0ea5ad] text-[10px] font-extrabold pv-mono shrink-0">
                           {activeFilledNameCount} tên
                         </span>
                       ) : (
-                        <span className="text-[10.5px] text-[#64748b] dark:text-slate-400 shrink-0">
+                        <span className="text-[10.5px] text-[var(--pv-muted)] shrink-0">
                           Tùy chọn
                         </span>
                       )}
@@ -629,11 +629,11 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
                       role="switch"
                       aria-checked={showNameOverlay}
                       onClick={() => setShowNameOverlay((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4e687b] hover:text-[#076f77] cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--pv-muted)] hover:text-[#0ea5ad] cursor-pointer shrink-0"
                     >
                       <span
                         className={`relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors ${
-                          showNameOverlay ? 'bg-[#0ea5ad]' : 'bg-[#cbd5e1] dark:bg-slate-600'
+                          showNameOverlay ? 'bg-[#0ea5ad]' : 'bg-slate-400/55'
                         }`}
                       >
                         <span
@@ -653,9 +653,9 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
                           return (
                             <div
                               key={idx}
-                              className="flex items-center gap-1.5 h-9 px-2 rounded-xl border border-[#cfd9e2] dark:border-white/15 bg-white dark:bg-[#0f172a]/80 focus-within:border-[#0ea5ad] transition-colors"
+                              className="flex items-center gap-1.5 h-9 px-2 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] focus-within:border-[#0ea5ad] transition-colors"
                             >
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#0ea5ad]/12 border border-[#0ea5ad]/30 text-[#076f77] dark:text-[#67e8f9] text-[10px] font-extrabold pv-mono shrink-0">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#0ea5ad]/15 border border-[#0ea5ad]/35 text-[#0ea5ad] text-[10px] font-extrabold pv-mono shrink-0">
                                 {thumb && (
                                   <img
                                     src={thumb}
@@ -678,14 +678,14 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
                                   );
                                 }}
                                 placeholder={charCount === 1 ? 'VD: Vitur, Audition AI...' : `Tên NV ${idx + 1}...`}
-                                className="w-full min-w-0 bg-transparent text-xs text-[#0f172a] dark:text-white placeholder:text-[#94a3b8] outline-none"
+                                className="w-full min-w-0 bg-transparent text-xs text-[var(--pv-text)] placeholder:text-[var(--pv-muted)] outline-none"
                               />
                             </div>
                           );
                         })}
                       </div>
 
-                      <p className="text-[10.5px] text-[#64748b] dark:text-slate-400 leading-snug">
+                      <p className="text-[10.5px] text-[var(--pv-muted)] leading-snug">
                         {charCount === 1
                           ? 'AI tự động thiết kế tên nghệ thuật hợp tông màu bức ảnh, đặt ở khoảng trống đẹp và không đè lên mặt hay trang phục.'
                           : 'Tên ở mỗi ô sẽ gắn chính xác cạnh nhân vật Image tương ứng, tự động phối màu chữ hợp bối cảnh và không che mặt hay trang phục.'}

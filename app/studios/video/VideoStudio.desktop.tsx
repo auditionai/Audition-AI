@@ -368,10 +368,20 @@ export const VideoStudioDesktop: React.FC<{ ctx: VideoStudioController }> = ({ c
                     <button
                       type="button"
                       onClick={() => setScriptStudioOpen(true)}
-                      className="px-2.5 py-1 rounded-full bg-gradient-to-r from-[#0ea5ad]/15 to-[#22d3ee]/20 hover:from-[#0ea5ad]/25 hover:to-[#22d3ee]/30 border border-[#0ea5ad]/45 text-[#076f77] dark:text-[#67e8f9] text-[11px] font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
+                      style={{ color: '#ffffff' }}
+                      className="group relative overflow-hidden h-[27px] px-3 rounded-full bg-gradient-to-r from-[#0891b2] via-[#0ea5ad] to-[#06b6d4] hover:brightness-110 active:scale-[0.97] border border-white/25 text-[11px] font-bold tracking-[0.01em] inline-flex items-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-3px_rgba(8,145,178,0.5)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_16px_-3px_rgba(6,182,212,0.65)] transition-all duration-200 cursor-pointer shrink-0"
                     >
-                      <PvIcon name="sparkles" previewId="preview10" size={12} />
-                      <span>Sử dụng kịch bản AI</span>
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-500 ease-out group-hover:translate-x-[320%]"
+                      />
+                      <span className="relative z-10 w-4 h-4 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                        <PvIcon name="sparkles" previewId="preview10" size={10} />
+                      </span>
+                      <span className="relative z-10">Sử dụng kịch bản AI</span>
+                      <span className="relative z-10 text-[10px] opacity-85 transition-transform duration-200 group-hover:translate-x-0.5">
+                        →
+                      </span>
                     </button>
                   </div>
                 </div>

@@ -261,11 +261,19 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
       const sec = Math.floor((Date.now() - startedAt) / 1000);
       setElapsedSec(sec);
       setProgressPct((prev) => {
-        if (prev >= 94) return 94;
-        const step = prev < 35 ? 6 : prev < 70 ? 4 : 2;
-        return Math.min(94, prev + step);
+        if (prev >= 95) return 95;
+        // Smoothly pace over ~60-120s instead of stalling early at 94%
+        const target =
+          sec <= 15
+            ? 8 + Math.round((sec / 15) * 20)
+            : sec <= 45
+              ? 28 + Math.round(((sec - 15) / 30) * 32)
+              : sec <= 90
+                ? 60 + Math.round(((sec - 45) / 45) * 26)
+                : 86 + Math.min(9, Math.floor((sec - 90) / 10));
+        return Math.min(95, Math.max(prev, target));
       });
-    }, 650);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [generating]);
 
@@ -1434,7 +1442,7 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                             AI đang đạo diễn kịch bản ({durationSeconds}s · {sceneCount} cảnh)
                           </div>
                           <div className={`text-[11px] pv-mono ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
-                            Đã xử lý {elapsedSec}s · Thường hoàn tất trong 8–20s
+                            Đã xử lý {elapsedSec}s · Thường hoàn tất trong 60s–120s
                           </div>
                         </div>
                       </div>

@@ -98,7 +98,7 @@ export const ShellMobile: React.FC<ShellViewProps> = ({
       </div>
 
       {/* 3. Mobile Fixed Bottom Tab Bar (5 tabs with center + FAB — matching tramsangtao.com) */}
-      <nav data-tour-id="mobile.layout.bottomnav" className="fixed bottom-0 left-0 right-0 z-40 h-[61px] bg-[var(--pv-surface)] border-t border-[var(--pv-border)] px-2 grid grid-cols-5 items-center">
+      <nav data-tour-id="mobile.layout.bottomnav" className="pv-seasonal-bar fixed bottom-0 left-0 right-0 z-40 h-[61px] bg-[var(--pv-surface)] border-t border-[var(--pv-border)] px-2 grid grid-cols-5 items-center">
         <button
           type="button"
           onClick={() => { setMobileDrawerOpen(false); onNavigate('home'); }}

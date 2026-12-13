@@ -26,7 +26,9 @@ export const LandingMobile: React.FC<LandingViewProps> = ({
       {/* ==================== MOBILE STICKY HEADER (65px) ==================== */}
       <header className="sticky top-0 z-40 h-[65px] w-full bg-[var(--pv-surface)]/95 backdrop-blur-md border-b border-[var(--pv-border)] px-4 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <Preview10Logo className="w-9 h-9 rounded-xl" />
+          <div className="pv-seasonal-brand inline-flex">
+            <Preview10Logo className="w-9 h-9 rounded-xl" />
+          </div>
           <span className="pv-display text-base font-extrabold text-[var(--pv-text)]">Audition AI</span>
         </div>
         <div className="flex items-center gap-2">

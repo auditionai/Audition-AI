@@ -1,0 +1,279 @@
+/* ============================================================================
+ * AUDITION AI — GLOBAL SEASONAL & FESTIVE THEME DECORATION SYSTEM
+ * Applies non-destructively over Landing, Auth, Desktop Shell & Mobile Shell
+ * Controlled via <html data-seasonal-theme="..." data-seasonal-caps="on|off">
+ * ============================================================================ */
+
+@keyframes pvSeasonalTwinkle {
+  0%, 100% { opacity: 0.55; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes pvSeasonalFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes pvSeasonalSoundBar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.pv-seasonal-sound-bar {
+  transform-origin: bottom center;
+  animation: pvSeasonalSoundBar 0.9s ease-in-out infinite;
+}
+
+.pv-seasonal-sound-bar:nth-child(2) {
+  animation-delay: 0.22s;
+}
+
+.pv-seasonal-sound-bar:nth-child(3) {
+  animation-delay: 0.44s;
+}
+
+/* ============================================================================
+ * 1. CHRISTMAS / WINTER — ANTIGRAVITY-STYLE FROSTED SNOWDRIFT CAPS & GLOW
+ * ============================================================================ */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-cap {
+  position: relative;
+}
+
+/* Soft wavy frosted white-blue snowdrift cap resting along the top rim (Antigravity look) */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-cap::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 8px;
+  right: 8px;
+  height: 9px;
+  pointer-events: none;
+  z-index: 6;
+  background-repeat: repeat-x;
+  background-position: top center;
+  background-size: 160px 9px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 10' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='70%25' stop-color='%23e0f2fe'/%3E%3Cstop offset='100%25' stop-color='%23bae6fd' stop-opacity='0.85'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,6 Q14,0 28,4 T58,3 T88,5 T118,2 T144,4 Q152,5 160,6 L160,9 Q142,7 124,9 T84,8 T42,9 T0,8 Z' fill='url(%23g)'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 2px rgba(14, 165, 233, 0.25));
+}
+
+/* Primary buttons get a crisp micro snow crest along the top edge */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-btn-teal,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-btn-cyan {
+  position: relative;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    0 6px 18px -6px rgba(56, 189, 248, 0.5);
+}
+
+/* Frosty top snow ridge on mobile bottom bar & side panels */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-bar {
+  position: relative;
+}
+
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-bar::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  height: 7px;
+  pointer-events: none;
+  z-index: 20;
+  background-repeat: repeat-x;
+  background-size: 180px 7px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 8' preserveAspectRatio='none'%3E%3Cpath d='M0,5 Q20,0 42,3 T90,4 T138,2 T180,5 L180,8 L0,8 Z' fill='%23eef8ff' fill-opacity='0.92'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 -1px 3px rgba(186, 230, 253, 0.45));
+}
+
+/* Cute Santa Hat perched on brand logo mark */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-brand {
+  position: relative;
+}
+
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: -5px;
+  width: 24px;
+  height: 20px;
+  pointer-events: none;
+  z-index: 15;
+  transform: rotate(-16deg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Cpath d='M5 20 C7 8 17 2 27 8 C23 9 21 13 22 19 Z' fill='%23dc2626' stroke='%23991b1b' stroke-width='1'/%3E%3Crect x='3' y='18' width='22' height='5.5' rx='2.75' fill='%23ffffff' stroke='%23e2e8f0' stroke-width='0.8'/%3E%3Ccircle cx='28' cy='9' r='3.2' fill='%23ffffff' stroke='%23e2e8f0' stroke-width='0.8'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
+}
+
+/* ============================================================================
+ * 2. TET / LUNAR NEW YEAR — GOLDEN CRIMSON FESTIVE RIM & BLOSSOM ACCENT
+ * ============================================================================ */
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-cap {
+  position: relative;
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-cap::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 14px;
+  right: 14px;
+  height: 3px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(90deg, transparent, #f59e0b 20%, #ef4444 50%, #f59e0b 80%, transparent);
+  opacity: 0.85;
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-brand {
+  position: relative;
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23fbbf24' stroke='%23d97706' stroke-width='0.6'%3E%3Ccircle cx='12' cy='5.5' r='3.4'/%3E%3Ccircle cx='18.2' cy='10' r='3.4'/%3E%3Ccircle cx='15.8' cy='17.2' r='3.4'/%3E%3Ccircle cx='8.2' cy='17.2' r='3.4'/%3E%3Ccircle cx='5.8' cy='10' r='3.4'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23dc2626'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2));
+}
+
+/* ============================================================================
+ * 3. SPRING — SAKURA PETAL RIBBON
+ * ============================================================================ */
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-cap {
+  position: relative;
+}
+
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-cap::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(90deg, transparent, #fbcfe8 25%, #f472b6 50%, #fbcfe8 75%, transparent);
+  opacity: 0.9;
+}
+
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-brand {
+  position: relative;
+}
+
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: -7px;
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23f9a8d4' stroke='%23ec4899' stroke-width='0.5'%3E%3Ccircle cx='12' cy='5.5' r='3.5'/%3E%3Ccircle cx='18.2' cy='10' r='3.5'/%3E%3Ccircle cx='15.8' cy='17.2' r='3.5'/%3E%3Ccircle cx='8.2' cy='17.2' r='3.5'/%3E%3Ccircle cx='5.8' cy='10' r='3.5'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%23fef08a'/%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+ * 4. SUMMER — TROPICAL WAVE & SUNSHINE RIM
+ * ============================================================================ */
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-cap {
+  position: relative;
+}
+
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-cap::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(90deg, transparent, #38bdf8 22%, #22d3ee 50%, #facc15 80%, transparent);
+  opacity: 0.9;
+}
+
+/* ============================================================================
+ * 5. VALENTINE — ROMANTIC ROSE GLOW RIM & HEART BADGE
+ * ============================================================================ */
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-cap {
+  position: relative;
+}
+
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-cap::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(90deg, transparent, #f472b6 25%, #e11d48 50%, #f472b6 75%, transparent);
+  opacity: 0.88;
+}
+
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-brand {
+  position: relative;
+}
+
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: -7px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-4.5-9.3-8.6C.8 9 2.7 5 6.5 5c2.1 0 3.7 1.2 4.5 2.6.8-1.4 2.4-2.6 4.5-2.6 3.8 0 5.7 4 3.8 7.4C19 16.5 12 21 12 21z' fill='%23f43f5e' stroke='%23ffffff' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+ * 6. AUTUMN / MID-AUTUMN — WARM AMBER MAPLE RIM
+ * ============================================================================ */
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-cap {
+  position: relative;
+}
+
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-cap::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 3px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(90deg, transparent, #fbbf24 25%, #ea580c 50%, #fbbf24 75%, transparent);
+  opacity: 0.85;
+}

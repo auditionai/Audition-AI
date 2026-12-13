@@ -20,6 +20,7 @@ import {
 import { MarketingPanel, PackagesPanel, PricingPanel } from './admin/AdminCommercePanels';
 import { ShowcasePanel, SystemPanel, ToursPanel } from './admin/AdminExperiencePanels';
 import { LandingMediaPanel } from './admin/AdminLandingMediaPanel';
+import { AdminSeasonalThemePanel } from './admin/AdminSeasonalThemePanel';
 
 type AdminTabId =
   | 'overview'
@@ -34,6 +35,7 @@ type AdminTabId =
   | 'showcase'
   | 'tours'
   | 'landing_media'
+  | 'seasonal_theme'
   | 'system';
 
 interface AdminTabDef {
@@ -57,6 +59,7 @@ const ADMIN_TABS: AdminTabDef[] = [
   { id: 'showcase', label: 'Ảnh publish', desc: 'Kiểm duyệt thư viện Showcase cộng đồng', group: 'experience', icon: 'image' },
   { id: 'tours', label: 'Hướng dẫn', desc: 'Cấu hình App Tour Desktop & Mobile', group: 'experience', icon: 'guide' },
   { id: 'landing_media', label: 'Ảnh & Video Landing', desc: 'Tải lên & thay đổi toàn bộ ảnh, video trang chủ', group: 'experience', icon: 'image' },
+  { id: 'seasonal_theme', label: 'Chủ đề & Lễ hội', desc: 'Tuyết rơi Noel, Tết, Mùa Xuân/Hè/Thu, Valentine & nhạc nền', group: 'experience', icon: 'sparkles' },
   { id: 'system', label: 'Hệ thống', desc: 'Bảo trì, thông báo, media & API Keys', group: 'experience', icon: 'settings' },
 ];
 
@@ -635,6 +638,7 @@ export const Preview10Admin: React.FC<{ isAdmin: boolean }> = ({ isAdmin }) => {
           {activeTab === 'showcase' && <ShowcasePanel />}
           {activeTab === 'tours' && <ToursPanel />}
           {activeTab === 'landing_media' && <LandingMediaPanel />}
+          {activeTab === 'seasonal_theme' && <AdminSeasonalThemePanel />}
           {activeTab === 'system' && <SystemPanel />}
         </div>
       </div>

@@ -331,7 +331,7 @@ export const Preview10Auth: React.FC<PreviewAuthComponentProps> = ({
             onClick={onBackToLanding}
             className="absolute top-6 left-6 flex items-center gap-2.5 text-white hover:opacity-90 cursor-pointer"
           >
-            <span className="w-9 h-9 rounded-xl bg-[#0f1318]/90 border border-white/15 text-[#22d3ee] font-extrabold text-base flex items-center justify-center pv-display">
+            <span className="pv-seasonal-brand w-9 h-9 rounded-xl bg-[#0f1318]/90 border border-white/15 text-[#22d3ee] font-extrabold text-base flex items-center justify-center pv-display">
               A
             </span>
             <span className="pv-display font-extrabold text-base">Audition AI</span>
@@ -358,7 +358,7 @@ export const Preview10Auth: React.FC<PreviewAuthComponentProps> = ({
             onClick={onBackToLanding}
             className="lg:hidden flex items-center gap-2.5 mx-auto mb-2 cursor-pointer"
           >
-            <span className="w-9 h-9 rounded-xl bg-[#0f1318] border border-white/15 text-[#22d3ee] font-extrabold text-base flex items-center justify-center pv-display">
+            <span className="pv-seasonal-brand w-9 h-9 rounded-xl bg-[#0f1318] border border-white/15 text-[#22d3ee] font-extrabold text-base flex items-center justify-center pv-display">
               A
             </span>
             <span className={`pv-display font-extrabold text-lg ${isDark ? 'text-white' : 'text-[#0f172a]'}`}>

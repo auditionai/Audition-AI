@@ -464,6 +464,31 @@ export const saveLandingMediaConfig = async (config: Record<string, any>) => {
     } catch (error: any) { return { success: false, error: error?.message || String(error) }; }
 };
 
+let seasonalThemeCache: { value: Record<string, any> | null; expiresAt: number } | null = null;
+
+export const getSeasonalThemeConfig = async (force = false): Promise<Record<string, any> | null> => {
+    if (!supabase) return null;
+    if (!force && seasonalThemeCache && seasonalThemeCache.expiresAt > Date.now()) return seasonalThemeCache.value;
+    try {
+        const { data, error } = await supabase.from('system_settings').select('value').eq('key', 'seasonal_theme_config').maybeSingle();
+        if (error) throw error;
+        const value = (data?.value && typeof data.value === 'object') ? data.value : null;
+        seasonalThemeCache = { value, expiresAt: Date.now() + PROMOTION_CACHE_TTL_MS };
+        return value;
+    } catch { return null; }
+};
+
+export const saveSeasonalThemeConfig = async (config: Record<string, any>) => {
+    if (!supabase) return { success: false, error: 'No Database' };
+    try {
+        const value = { ...config, updatedAt: new Date().toISOString() };
+        const { error } = await supabase.from('system_settings').upsert({ key: 'seasonal_theme_config', value }, { onConflict: 'key' });
+        if (error) throw error;
+        seasonalThemeCache = { value, expiresAt: Date.now() + PROMOTION_CACHE_TTL_MS };
+        return { success: true };
+    } catch (error: any) { return { success: false, error: error?.message || String(error) }; }
+};
+
 export interface CheckinStreakMilestone {
     days: number;
     rewardVcoin: number;

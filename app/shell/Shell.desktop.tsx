@@ -52,7 +52,9 @@ export const ShellDesktop: React.FC<ShellViewProps> = ({
               resolvedThemeMode === 'light' ? 'border-[#cfd9e2]' : 'border-[#2e3646]'
             } ${railExpanded ? 'gap-3 justify-start' : 'justify-center'}`}
           >
-            <Preview10Logo className="w-9 h-9 rounded-xl" />
+            <span className="pv-seasonal-brand inline-flex">
+              <Preview10Logo className="w-9 h-9 rounded-xl" />
+            </span>
             {railExpanded && (
               <span
                 className={`pv-display font-extrabold text-sm truncate ${

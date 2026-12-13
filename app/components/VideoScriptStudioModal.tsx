@@ -49,6 +49,38 @@ const resolveScriptApiUrl = () => {
   return `${CF_WORKER_FALLBACK_ORIGIN}/api/aellm-video-script`;
 };
 
+const compressImageForScriptVision = (src: string, maxDim = 640): Promise<string> =>
+  new Promise((resolve) => {
+    if (typeof window === 'undefined' || !src) return resolve(src);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const timer = window.setTimeout(() => resolve(src), 4000);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return resolve(src);
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(src);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        resolve(dataUrl.startsWith('data:image/') ? dataUrl : src);
+      } catch {
+        resolve(src);
+      }
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(src);
+    };
+    img.src = src;
+  });
+
 const VOICE_OPTIONS = [
   { id: 'none', label: 'Không có voice' },
   { id: 'Tiếng Việt', label: 'Tiếng Việt' },
@@ -274,6 +306,11 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
           ? `${result.title} — ${editedScenes.map((s) => `[${s.timeRange}] ${s.action}`).join(' | ')}`
           : '';
 
+      const preparedImages =
+        useRefImages && validRefImages.length > 0
+          ? await Promise.all(validRefImages.map((u) => compressImageForScriptVision(u, 640)))
+          : [];
+
       const resp = await fetch(resolveScriptApiUrl(), {
         method: 'POST',
         headers: {
@@ -281,7 +318,7 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          referenceImages: useRefImages ? validRefImages : [],
+          referenceImages: preparedImages,
           durationSeconds,
           sceneMode: validRefImages.length > 0 && useRefImages ? sceneMode : 'new_scene',
           sceneCount,

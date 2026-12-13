@@ -814,13 +814,14 @@ export async function handleEdgeAellmVideoScript(request, env, { requireUser, db
       },
       body: JSON.stringify({
         model: 'gpt-6-luna',
-        temperature: previousScriptSummary ? 0.95 : 0.78,
+        temperature: previousScriptSummary ? 0.92 : 0.75,
+        max_tokens: 1600,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userContent },
         ],
       }),
-      signal: AbortSignal.timeout(55000),
+      signal: AbortSignal.timeout(110000),
     });
 
     const aellmData = await aellmResp.json().catch(() => ({}));

@@ -38,6 +38,16 @@ export interface VideoScriptStudioModalProps {
 }
 
 const SCRIPT_COST = 2;
+const CF_WORKER_FALLBACK_ORIGIN = 'https://auditionai-api-worker.kaunaxi758.workers.dev';
+
+const resolveScriptApiUrl = () => {
+  if (typeof window === 'undefined') return '/api/aellm-video-script';
+  const host = window.location.hostname.toLowerCase();
+  if (host === 'auditionai.io.vn' || host === 'www.auditionai.io.vn') {
+    return '/api/aellm-video-script';
+  }
+  return `${CF_WORKER_FALLBACK_ORIGIN}/api/aellm-video-script`;
+};
 
 const VOICE_OPTIONS = [
   { id: 'none', label: 'Không có voice' },
@@ -75,6 +85,7 @@ const CAMERA_ANGLE_OPTIONS = [
   'Góc thấp ngầu',
   'Theo chân mượt',
   'Zoom chậm tiến vào',
+  'Góc cao toàn sân khấu',
 ];
 
 const EFFECT_OPTIONS = [
@@ -95,6 +106,13 @@ const MUSIC_GENRE_OPTIONS = [
   'Ballad nhẹ nhàng',
   'Hip-Hop / Trap',
   'Epic điện ảnh',
+];
+
+const PROCESSING_STAGES = [
+  { minPct: 0, label: 'Đang xác thực & kết nối máy chủ kịch bản AI' },
+  { minPct: 22, label: 'Đang quan sát ảnh tham chiếu (nhân vật 3D, trang phục, bối cảnh)' },
+  { minPct: 55, label: 'Đang dàn dựng phân cảnh, góc máy & nhịp chuyển động theo giây' },
+  { minPct: 82, label: 'Đang hoàn thiện kịch bản tiếng Việt & tổng hợp prompt video' },
 ];
 
 const getCurrentPvMode = (): 'light' | 'dark' => {
@@ -157,6 +175,9 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
 
   const [mobileTab, setMobileTab] = useState<'config' | 'result'>('config');
   const [generating, setGenerating] = useState(false);
+  const [progressPct, setProgressPct] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<GeneratedVideoScriptResult | null>(null);
   const [editedScenes, setEditedScenes] = useState<VideoScriptScene[]>([]);
   const [editedPrompt, setEditedPrompt] = useState<string>('');
@@ -167,6 +188,29 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
     if (!open) return;
     setDurationSeconds(Math.max(3, Math.min(15, Math.round(initialDurationSeconds || 10))));
   }, [initialDurationSeconds, open]);
+
+  // Keep cameraAngles strictly <= sceneCount whenever sceneCount is lowered
+  useEffect(() => {
+    setCameraAngles((prev) => (prev.length > sceneCount ? prev.slice(0, sceneCount) : prev));
+  }, [sceneCount]);
+
+  // Live animated progress bar while AI writes script
+  useEffect(() => {
+    if (!generating) return;
+    setProgressPct(8);
+    setElapsedSec(0);
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      const sec = Math.floor((Date.now() - startedAt) / 1000);
+      setElapsedSec(sec);
+      setProgressPct((prev) => {
+        if (prev >= 94) return 94;
+        const step = prev < 35 ? 6 : prev < 70 ? 4 : 2;
+        return Math.min(94, prev + step);
+      });
+    }, 650);
+    return () => window.clearInterval(timer);
+  }, [generating]);
 
   useEffect(() => {
     if (!open) return;
@@ -185,13 +229,23 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
     [referenceImages],
   );
 
-  const toggleMulti = (list: string[], value: string, max: number, setter: (next: string[]) => void) => {
-    if (list.includes(value)) {
-      setter(list.filter((item) => item !== value));
-    } else if (list.length < max) {
-      setter([...list, value]);
+  const toggleCameraAngle = (angle: string) => {
+    if (cameraAngles.includes(angle)) {
+      setCameraAngles(cameraAngles.filter((item) => item !== angle));
+    } else if (cameraAngles.length < sceneCount) {
+      setCameraAngles([...cameraAngles, angle]);
     } else {
-      notify(`Chỉ chọn tối đa ${max} mục để kịch bản tập trung và sắc nét.`, 'info');
+      notify(`Bạn đang chọn ${sceneCount} cảnh quay — tối đa ${sceneCount} góc máy (mỗi cảnh 1 góc máy riêng).`, 'info');
+    }
+  };
+
+  const toggleEffect = (ef: string) => {
+    if (effects.includes(ef)) {
+      setEffects(effects.filter((item) => item !== ef));
+    } else if (effects.length < 3) {
+      setEffects([...effects, ef]);
+    } else {
+      notify('Chỉ nên chọn tối đa 3 hiệu ứng để video mượt và không bị rối.', 'info');
     }
   };
 
@@ -204,7 +258,10 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
       return;
     }
 
+    setErrorMsg(null);
     setGenerating(true);
+    setMobileTab('result'); // Immediately show live progress on Mobile!
+
     try {
       const session = await getSupabaseSession();
       const token = session?.access_token;
@@ -217,7 +274,7 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
           ? `${result.title} — ${editedScenes.map((s) => `[${s.timeRange}] ${s.action}`).join(' | ')}`
           : '';
 
-      const resp = await fetch('/api/aellm-video-script', {
+      const resp = await fetch(resolveScriptApiUrl(), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -231,7 +288,7 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
           voiceLanguage,
           style,
           theme,
-          cameraAngles,
+          cameraAngles: cameraAngles.slice(0, sceneCount),
           effects,
           musicGenre,
           userNotes: userNotes.trim(),
@@ -242,16 +299,16 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
 
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data?.success || !data?.script) {
-        throw new Error(data?.error || 'Không thể tạo kịch bản video AI lúc này.');
+        throw new Error(data?.error || `Không thể tạo kịch bản lúc này (mã ${resp.status}).`);
       }
 
+      setProgressPct(100);
       const nextScript = data.script as GeneratedVideoScriptResult;
       setResult(nextScript);
       setEditedScenes(nextScript.scenes || []);
       setEditedPrompt(nextScript.videoPrompt || compileEditedScriptToPrompt(nextScript));
       setUseCustomPrompt(false);
       setGenerationCount((c) => c + 1);
-      setMobileTab('result');
       window.dispatchEvent(new Event('balance_updated'));
       notify(
         isRegenerate
@@ -260,8 +317,10 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
         'success',
       );
     } catch (err: any) {
+      const msg = err?.message || 'Lỗi khi tạo kịch bản video AI.';
+      setErrorMsg(msg);
       window.dispatchEvent(new Event('balance_updated'));
-      notify(err?.message || 'Lỗi khi tạo kịch bản video AI.', 'error');
+      notify(msg, 'error');
     } finally {
       setGenerating(false);
     }
@@ -279,7 +338,9 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
 
   const handleConfirmApply = () => {
     if (!result) return;
-    const finalPrompt = (useCustomPrompt ? editedPrompt : compileEditedScriptToPrompt({ ...result, scenes: editedScenes })).trim();
+    const finalPrompt = (
+      useCustomPrompt ? editedPrompt : compileEditedScriptToPrompt({ ...result, scenes: editedScenes })
+    ).trim();
     if (!finalPrompt) return;
     onApplyPrompt(finalPrompt);
     notify('Đã chuyển kịch bản vào ô Mô tả video!', 'success');
@@ -289,17 +350,29 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
   if (!open) return null;
 
   const isLight = getCurrentPvMode() === 'light';
+  const currentStageIndex = PROCESSING_STAGES.reduce(
+    (acc, stage, idx) => (progressPct >= stage.minPct ? idx : acc),
+    0,
+  );
 
-  const pillCls = (active: boolean) =>
-    `px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold border transition cursor-pointer ${
+  const chipCls = (active: boolean) =>
+    `px-2.5 py-1.5 rounded-xl text-[11.5px] font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
       active
         ? isLight
-          ? 'bg-[#d6f0f3] border-[#0ea5ad] text-[#076f77]'
-          : 'bg-[#22d3ee]/18 border-[#22d3ee]/70 text-[#67e8f9]'
+          ? 'bg-[#d6f0f3] border-[#0ea5ad] text-[#076f77] shadow-[0_2px_8px_-3px_rgba(14,165,173,0.45)]'
+          : 'bg-[#22d3ee]/16 border-[#22d3ee]/70 text-[#67e8f9] shadow-[0_2px_10px_-3px_rgba(34,211,238,0.4)]'
         : isLight
-          ? 'bg-white border-[#cfd9e2] text-[#475569] hover:border-[#0ea5ad]/50'
-          : 'bg-white/[0.04] border-white/10 text-[#cbd5e1] hover:border-white/25'
+          ? 'bg-[#fcfdfe] border-[#cfd9e2] text-[#475569] hover:border-[#0ea5ad]/60 hover:text-[#0f172a]'
+          : 'bg-white/[0.03] border-white/10 text-[#cbd5e1] hover:border-white/25 hover:text-white'
     }`;
+
+  const stepBadgeCls = isLight
+    ? 'w-5 h-5 rounded-full border-[1.5px] border-[#0ea5ad]/50 bg-[#d6f0f3]/70 text-[#076f77] text-[10.5px] font-extrabold flex items-center justify-center shrink-0'
+    : 'w-5 h-5 rounded-full border-[1.5px] border-[#22d3ee]/45 bg-[#22d3ee]/12 text-[#67e8f9] text-[10.5px] font-extrabold flex items-center justify-center shrink-0';
+
+  const cardBgCls = isLight
+    ? 'bg-[#f8fbfd] border-[#d6e0ea]'
+    : 'bg-white/[0.03] border-white/10';
 
   return createPortal(
     <div
@@ -311,16 +384,16 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
       <div
         data-pv-mode={isLight ? 'light' : 'dark'}
         onClick={(e) => e.stopPropagation()}
-        className={`pv-root pv-theme-10 relative w-full h-[100dvh] lg:h-[90vh] lg:max-w-[1160px] lg:rounded-[28px] overflow-hidden flex flex-col border transition-colors ${
+        className={`pv-root pv-theme-10 relative w-full h-[100dvh] lg:h-[90vh] lg:max-w-[1220px] lg:rounded-[28px] overflow-hidden flex flex-col border transition-colors ${
           isLight
-            ? 'bg-[#f4f8fb] border-[#cfd9e2] text-[#0f172a] shadow-[0_30px_90px_rgba(15,23,42,0.28)]'
-            : 'bg-[#0e1523] border-white/12 text-white shadow-[0_32px_96px_rgba(2,8,20,0.92)]'
+            ? 'bg-[#eef4f8] border-[#cfd9e2] text-[#0f172a] shadow-[0_32px_96px_rgba(15,23,42,0.28)]'
+            : 'bg-[#0b111c] border-white/12 text-white shadow-[0_32px_100px_rgba(2,8,20,0.92)]'
         }`}
       >
-        {/* Sticky Top Header */}
+        {/* Top Studio Bar */}
         <div
           className={`shrink-0 px-4 sm:px-6 py-3.5 border-b flex items-center justify-between gap-3 ${
-            isLight ? 'bg-white border-[#dce5ee]' : 'bg-[#121b2d] border-white/10'
+            isLight ? 'bg-white/95 border-[#dce5ee]' : 'bg-[#101827] border-white/10'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
@@ -328,33 +401,33 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={generating}
-              className={`lg:hidden w-8 h-8 rounded-full flex items-center justify-center border cursor-pointer shrink-0 ${
+              className={`lg:hidden w-8 h-8 rounded-full flex items-center justify-center border cursor-pointer shrink-0 font-bold ${
                 isLight ? 'bg-[#f1f5f9] border-[#cfd9e2] text-[#0f172a]' : 'bg-white/8 border-white/15 text-white'
               }`}
               aria-label="Quay lại"
             >
               ←
             </button>
-            <span className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0ea5ad] to-[#22d3ee] text-[#04212a] flex items-center justify-center shadow-md shrink-0">
+            <span className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0ea5ad] to-[#22d3ee] text-[#04212a] flex items-center justify-center shadow-[0_8px_20px_-6px_rgba(34,211,238,0.6)] shrink-0">
               <PvIcon name="sparkles" previewId="preview10" size={18} />
             </span>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="pv-display text-sm sm:text-base font-extrabold truncate">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="pv-display text-sm sm:text-base font-extrabold tracking-tight truncate">
                   Đạo Diễn Kịch Bản Video AI
                 </h2>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold pv-mono shrink-0 ${
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold pv-mono shrink-0 border ${
                     isLight
-                      ? 'bg-[#d6f0f3] text-[#076f77] border border-[#0ea5ad]/30'
-                      : 'bg-[#22d3ee]/15 text-[#67e8f9] border border-[#22d3ee]/30'
+                      ? 'bg-[#d6f0f3] text-[#076f77] border-[#0ea5ad]/30'
+                      : 'bg-[#22d3ee]/15 text-[#67e8f9] border-[#22d3ee]/30'
                   }`}
                 >
                   {SCRIPT_COST} Vcoin / lần
                 </span>
               </div>
               <p className={`text-[11px] truncate ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
-                Phân tích trực tiếp ảnh nhân vật &amp; bối cảnh, tạo kịch bản phân cảnh theo giây chuẩn tạo video.
+                Phân tích trực tiếp ảnh nhân vật 3D &amp; bối cảnh, dàn dựng phân cảnh rõ từng giây.
               </p>
             </div>
           </div>
@@ -362,11 +435,11 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             {userBalance !== null && (
               <span
-                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold pv-mono border ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold pv-mono border ${
                   isLight ? 'bg-[#f8fbfd] border-[#cfd9e2] text-[#0f172a]' : 'bg-white/6 border-white/12 text-white'
                 }`}
               >
-                <span className="text-amber-500">●</span>
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
                 {userBalance.toLocaleString('vi-VN')} VC
               </span>
             )}
@@ -386,60 +459,72 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
           </div>
         </div>
 
-        {/* Mobile Full-Page Tab Switcher */}
+        {/* Mobile Full-Page Segmented Switch */}
         <div
-          className={`lg:hidden shrink-0 px-4 py-2 border-b grid grid-cols-2 gap-2 ${
-            isLight ? 'bg-white border-[#dce5ee]' : 'bg-[#101827] border-white/10'
+          className={`lg:hidden shrink-0 px-4 py-2 border-b ${
+            isLight ? 'bg-white border-[#dce5ee]' : 'bg-[#0e1523] border-white/10'
           }`}
         >
-          <button
-            type="button"
-            onClick={() => setMobileTab('config')}
-            className={`h-9 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-              mobileTab === 'config'
-                ? 'bg-[#22d3ee] text-[#04212a]'
-                : isLight
-                  ? 'bg-[#f1f5f9] text-[#475569]'
-                  : 'bg-white/6 text-[#94a3b8]'
+          <div
+            className={`grid grid-cols-2 p-1 rounded-2xl border ${
+              isLight ? 'bg-[#eef4f8] border-[#d6e0ea]' : 'bg-white/[0.04] border-white/10'
             }`}
           >
-            1. Tùy chọn kịch bản
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileTab('result')}
-            className={`h-9 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 ${
-              mobileTab === 'result'
-                ? 'bg-[#22d3ee] text-[#04212a]'
-                : isLight
-                  ? 'bg-[#f1f5f9] text-[#475569]'
-                  : 'bg-white/6 text-[#94a3b8]'
-            }`}
-          >
-            <span>2. Kịch bản kết quả</span>
-            {result && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
-          </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab('config')}
+              className={`h-8 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                mobileTab === 'config'
+                  ? isLight
+                    ? 'bg-white text-[#076f77] shadow-sm'
+                    : 'bg-[#22d3ee] text-[#04212a]'
+                  : isLight
+                    ? 'text-[#64748b]'
+                    : 'text-[#94a3b8]'
+              }`}
+            >
+              1. Thiết lập kịch bản
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab('result')}
+              className={`h-8 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                mobileTab === 'result'
+                  ? isLight
+                    ? 'bg-white text-[#076f77] shadow-sm'
+                    : 'bg-[#22d3ee] text-[#04212a]'
+                  : isLight
+                    ? 'text-[#64748b]'
+                    : 'text-[#94a3b8]'
+              }`}
+            >
+              <span>2. Kết quả phân cảnh</span>
+              {generating && <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />}
+              {!generating && result && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+            </button>
+          </div>
         </div>
 
-        {/* Main 2-Column Body (Desktop) / Tabbed Full-Page Body (Mobile) */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[430px_minmax(0,1fr)]">
-          {/* LEFT: Configuration Form */}
+        {/* Main 2-Column Studio Body */}
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[445px_minmax(0,1fr)]">
+          {/* LEFT PANEL: Numbered Settings Rail */}
           <div
             className={`${
               mobileTab === 'config' ? 'flex' : 'hidden lg:flex'
             } flex-col min-h-0 border-r ${
-              isLight ? 'bg-white border-[#dce5ee]' : 'bg-[#11192a] border-white/10'
+              isLight ? 'bg-white border-[#dce5ee]' : 'bg-[#101827] border-white/10'
             }`}
           >
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-              {/* Reference Images Card */}
-              <div
-                className={`rounded-2xl p-3 border space-y-2.5 ${
-                  isLight ? 'bg-[#f8fbfd] border-[#cfd9e2]' : 'bg-white/[0.03] border-white/10'
-                }`}
-              >
+              {/* STEP 1: Ảnh tham chiếu & Hướng bối cảnh */}
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold">Ảnh tham chiếu từ mục Tạo Video</span>
+                  <div className="flex items-center gap-2">
+                    <span className={stepBadgeCls}>1</span>
+                    <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+                      Ảnh tham chiếu &amp; Bối cảnh
+                    </span>
+                  </div>
                   {validRefImages.length > 0 && (
                     <button
                       type="button"
@@ -449,7 +534,7 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                       className="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer"
                     >
                       <span className={isLight ? 'text-[#475569]' : 'text-[#94a3b8]'}>
-                        {useRefImages ? 'Đang dùng' : 'Đã tắt'}
+                        {useRefImages ? 'Đang dùng ảnh' : 'Tắt ảnh'}
                       </span>
                       <span
                         className={`relative inline-flex h-[18px] w-8 items-center rounded-full transition-colors ${
@@ -466,259 +551,292 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                   )}
                 </div>
 
-                {validRefImages.length > 0 ? (
-                  <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-                    {validRefImages.map((imgUrl, idx) => (
-                      <div
-                        key={idx}
-                        className={`relative w-14 h-14 rounded-xl overflow-hidden border shrink-0 transition ${
-                          useRefImages ? 'border-[#0ea5ad] opacity-100' : 'border-slate-500/30 opacity-40'
+                <div className={`rounded-2xl p-3 border space-y-2.5 ${cardBgCls}`}>
+                  {validRefImages.length > 0 ? (
+                    <div className="flex items-center gap-2.5 overflow-x-auto pb-0.5">
+                      {validRefImages.map((imgUrl, idx) => (
+                        <div
+                          key={idx}
+                          className={`relative w-14 h-14 rounded-xl overflow-hidden border shrink-0 transition ${
+                            useRefImages ? 'border-[#0ea5ad] shadow-sm' : 'border-slate-500/30 opacity-40'
+                          }`}
+                        >
+                          <img src={imgUrl} alt={`Ảnh ${idx + 1}`} className="w-full h-full object-cover" />
+                          <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/80 text-[#67e8f9] text-[8.5px] font-extrabold pv-mono">
+                            #{idx + 1}
+                          </span>
+                        </div>
+                      ))}
+                      <p className={`text-[11px] leading-snug ${isLight ? 'text-[#475569]' : 'text-[#94a3b8]'}`}>
+                        AI tự động quan sát <strong>{validRefImages.length} ảnh</strong> này để khóa đúng nhân vật 3D, trang phục, biểu cảm và ánh sáng.
+                      </p>
+                    </div>
+                  ) : (
+                    <p className={`text-[11px] leading-snug ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
+                      Chưa tải ảnh tham chiếu ở màn Tạo Video. Bạn vẫn có thể viết kịch bản thuần từ ý tưởng, hoặc quay lại tải ảnh nhân vật trước.
+                    </p>
+                  )}
+
+                  {validRefImages.length > 0 && useRefImages && (
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setSceneMode('animate_existing')}
+                        className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                          sceneMode === 'animate_existing'
+                            ? isLight
+                              ? 'bg-[#d6f0f3] border-[#0ea5ad] text-[#076f77]'
+                              : 'bg-[#22d3ee]/16 border-[#22d3ee]/70 text-[#67e8f9]'
+                            : isLight
+                              ? 'bg-white border-[#cfd9e2] text-[#334155]'
+                              : 'bg-[#0b111c]/60 border-white/10 text-[#cbd5e1]'
                         }`}
                       >
-                        <img src={imgUrl} alt={`Ảnh ${idx + 1}`} className="w-full h-full object-cover" />
-                        <span className="absolute bottom-0.5 left-0.5 px-1 rounded bg-black/75 text-[#67e8f9] text-[8.5px] font-extrabold pv-mono">
-                          #{idx + 1}
-                        </span>
-                      </div>
-                    ))}
-                    <p className={`text-[11px] leading-snug ${isLight ? 'text-[#475569]' : 'text-[#94a3b8]'}`}>
-                      AI sẽ nhìn trực tiếp {validRefImages.length} ảnh này để nhận diện đúng nhân vật 3D, trang phục và bối cảnh.
-                    </p>
-                  </div>
-                ) : (
-                  <p className={`text-[11px] leading-snug ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
-                    Chưa có ảnh tham chiếu nào được tải lên ở bước 1. Bạn có thể đóng lại để tải ảnh nhân vật trước, hoặc vẫn tạo kịch bản theo mô tả bên dưới.
-                  </p>
-                )}
+                        <div className="text-[11.5px] font-extrabold">Giữ bối cảnh ảnh gốc</div>
+                        <div className="text-[10px] opacity-80 leading-snug mt-0.5">
+                          Tạo chuyển động &amp; cảm xúc ngay trong bối cảnh ảnh
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSceneMode('new_scene')}
+                        className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
+                          sceneMode === 'new_scene'
+                            ? isLight
+                              ? 'bg-[#d6f0f3] border-[#0ea5ad] text-[#076f77]'
+                              : 'bg-[#22d3ee]/16 border-[#22d3ee]/70 text-[#67e8f9]'
+                            : isLight
+                              ? 'bg-white border-[#cfd9e2] text-[#334155]'
+                              : 'bg-[#0b111c]/60 border-white/10 text-[#cbd5e1]'
+                        }`}
+                      >
+                        <div className="text-[11.5px] font-extrabold">Tạo bối cảnh mới</div>
+                        <div className="text-[10px] opacity-80 leading-snug mt-0.5">
+                          Giữ nguyên nhân vật 3D, đưa sang không gian mới
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* Scene Mode: Animate Existing vs New Scene */}
-              {validRefImages.length > 0 && useRefImages && (
-                <div className="space-y-1.5">
-                  <div className="text-xs font-extrabold">Hướng dựng bối cảnh &amp; chuyển động</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setSceneMode('animate_existing')}
-                      className={`p-2.5 rounded-2xl border text-left transition cursor-pointer ${
-                        sceneMode === 'animate_existing'
-                          ? isLight
-                            ? 'bg-[#d6f0f3] border-[#0ea5ad] text-[#076f77]'
-                            : 'bg-[#22d3ee]/16 border-[#22d3ee]/70 text-[#67e8f9]'
-                          : isLight
-                            ? 'bg-white border-[#cfd9e2] text-[#334155]'
-                            : 'bg-white/[0.03] border-white/10 text-[#cbd5e1]'
-                      }`}
-                    >
-                      <div className="text-[11.5px] font-extrabold">Giữ bối cảnh ảnh gốc</div>
-                      <div className="text-[10px] opacity-80 leading-snug mt-0.5">
-                        Chỉ tạo chuyển động, biểu cảm &amp; góc máy ngay trong ảnh tham chiếu
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSceneMode('new_scene')}
-                      className={`p-2.5 rounded-2xl border text-left transition cursor-pointer ${
-                        sceneMode === 'new_scene'
-                          ? isLight
-                            ? 'bg-[#d6f0f3] border-[#0ea5ad] text-[#076f77]'
-                            : 'bg-[#22d3ee]/16 border-[#22d3ee]/70 text-[#67e8f9]'
-                          : isLight
-                            ? 'bg-white border-[#cfd9e2] text-[#334155]'
-                            : 'bg-white/[0.03] border-white/10 text-[#cbd5e1]'
-                      }`}
-                    >
-                      <div className="text-[11.5px] font-extrabold">Tạo bối cảnh mới</div>
-                      <div className="text-[10px] opacity-80 leading-snug mt-0.5">
-                        Giữ đúng nhân vật 3D từ ảnh, đưa sang không gian mới theo chủ đề
-                      </div>
-                    </button>
+              {/* STEP 2: Thời lượng & Số cảnh quay */}
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <span className={stepBadgeCls}>2</span>
+                  <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+                    Thời lượng &amp; Nhịp phân cảnh
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className={`rounded-2xl p-3 border space-y-2 ${cardBgCls}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold">Độ dài video</span>
+                      <span className="text-xs font-extrabold pv-mono text-[#0ea5ad]">{durationSeconds}s</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={3}
+                      max={15}
+                      step={1}
+                      value={durationSeconds}
+                      onChange={(e) => setDurationSeconds(Number(e.target.value))}
+                      className="w-full accent-[#0ea5ad] cursor-pointer"
+                    />
+                    <div className="flex justify-between text-[10px] opacity-60 pv-mono">
+                      <span>3s</span>
+                      <span>9s</span>
+                      <span>15s</span>
+                    </div>
+                  </div>
+
+                  <div className={`rounded-2xl p-3 border space-y-2 ${cardBgCls}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold">Số cảnh quay</span>
+                      <span className="text-xs font-extrabold pv-mono text-[#0ea5ad]">{sceneCount} cảnh</span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {[1, 2, 3, 4, 5].map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() => setSceneCount(cnt)}
+                          className={`h-8 rounded-lg text-xs font-extrabold border transition cursor-pointer ${
+                            sceneCount === cnt
+                              ? 'bg-[#22d3ee] border-[#22d3ee] text-[#04212a] shadow-sm'
+                              : isLight
+                                ? 'bg-white border-[#cfd9e2] text-[#475569] hover:border-[#0ea5ad]'
+                                : 'bg-white/5 border-white/10 text-[#cbd5e1] hover:border-white/30'
+                          }`}
+                        >
+                          {cnt}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              )}
+              </div>
 
-              {/* Duration Slider (3s - 15s) & Scene Count */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div
-                  className={`rounded-2xl p-3 border space-y-2 ${
-                    isLight ? 'bg-[#f8fbfd] border-[#cfd9e2]' : 'bg-white/[0.03] border-white/10'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold">Độ dài video</span>
-                    <span className="text-xs font-extrabold pv-mono text-[#0ea5ad]">{durationSeconds} giây</span>
+              {/* STEP 3: Góc máy theo từng cảnh (tương tác trực tiếp với Số cảnh quay) */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className={stepBadgeCls}>3</span>
+                    <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+                      Góc máy &amp; Chuyển động
+                    </span>
                   </div>
-                  <input
-                    type="range"
-                    min={3}
-                    max={15}
-                    step={1}
-                    value={durationSeconds}
-                    onChange={(e) => setDurationSeconds(Number(e.target.value))}
-                    className="w-full accent-[#0ea5ad] cursor-pointer"
-                  />
-                  <div className="flex justify-between text-[10px] opacity-60 pv-mono">
-                    <span>3s</span>
-                    <span>9s</span>
-                    <span>15s</span>
-                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold pv-mono border ${
+                      isLight
+                        ? 'bg-[#f1f5f9] border-[#cfd9e2] text-[#076f77]'
+                        : 'bg-white/6 border-white/12 text-[#67e8f9]'
+                    }`}
+                  >
+                    {cameraAngles.length}/{sceneCount} cảnh
+                  </span>
                 </div>
-
-                <div
-                  className={`rounded-2xl p-3 border space-y-2 ${
-                    isLight ? 'bg-[#f8fbfd] border-[#cfd9e2]' : 'bg-white/[0.03] border-white/10'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold">Số cảnh quay</span>
-                    <span className="text-xs font-extrabold pv-mono text-[#0ea5ad]">{sceneCount} cảnh</span>
-                  </div>
-                  <div className="grid grid-cols-5 gap-1">
-                    {[1, 2, 3, 4, 5].map((cnt) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {CAMERA_ANGLE_OPTIONS.map((cam) => {
+                    const orderIdx = cameraAngles.indexOf(cam);
+                    const isActive = orderIdx !== -1;
+                    return (
                       <button
-                        key={cnt}
+                        key={cam}
                         type="button"
-                        onClick={() => setSceneCount(cnt)}
-                        className={`h-8 rounded-lg text-xs font-extrabold border transition cursor-pointer ${
-                          sceneCount === cnt
-                            ? 'bg-[#22d3ee] border-[#22d3ee] text-[#04212a]'
-                            : isLight
-                              ? 'bg-white border-[#cfd9e2] text-[#475569]'
-                              : 'bg-white/5 border-white/10 text-[#cbd5e1]'
-                        }`}
+                        onClick={() => toggleCameraAngle(cam)}
+                        className={chipCls(isActive)}
                       >
-                        {cnt}
+                        {isActive && (
+                          <span className="px-1.5 py-0.2 rounded-md bg-[#0ea5ad] text-white text-[9.5px] font-extrabold pv-mono">
+                            C{orderIdx + 1}
+                          </span>
+                        )}
+                        <span>{cam}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className={`text-[10.5px] leading-snug ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
+                  Chọn tối đa <strong>{sceneCount} góc máy</strong> (tương ứng {sceneCount} cảnh quay, mỗi cảnh 1 góc máy riêng — có thể chọn ít hơn để AI tự phối).
+                </p>
+              </div>
+
+              {/* STEP 4: Phong cách, Chủ đề, Hiệu ứng, Voice & Nhạc */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <span className={stepBadgeCls}>4</span>
+                  <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+                    Phong cách, Hiệu ứng &amp; Âm thanh
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11.5px] font-bold opacity-80">Ngôn ngữ Voice / Lời thoại</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {VOICE_OPTIONS.map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setVoiceLanguage(v.id)}
+                        className={chipCls(voiceLanguage === v.id)}
+                      >
+                        {v.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11.5px] font-bold opacity-80">Phong cách hình ảnh</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {STYLE_OPTIONS.map((st) => (
+                      <button key={st} type="button" onClick={() => setStyle(st)} className={chipCls(style === st)}>
+                        {st}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11.5px] font-bold opacity-80">Chủ đề chính</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {THEME_OPTIONS.map((th) => (
+                      <button key={th} type="button" onClick={() => setTheme(th)} className={chipCls(theme === th)}>
+                        {th}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11.5px] font-bold opacity-80">Hiệu ứng hình ảnh</span>
+                    <span className="text-[10px] opacity-60">{effects.length}/3</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {EFFECT_OPTIONS.map((ef) => (
+                      <button
+                        key={ef}
+                        type="button"
+                        onClick={() => toggleEffect(ef)}
+                        className={chipCls(effects.includes(ef))}
+                      >
+                        {ef}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11.5px] font-bold opacity-80">Thể loại nhạc nền</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MUSIC_GENRE_OPTIONS.map((mg) => (
+                      <button
+                        key={mg}
+                        type="button"
+                        onClick={() => setMusicGenre(mg)}
+                        className={chipCls(musicGenre === mg)}
+                      >
+                        {mg}
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
 
-              {/* Voice Language */}
+              {/* STEP 5: Chú thích thêm */}
               <div className="space-y-1.5">
-                <div className="text-xs font-extrabold">Ngôn ngữ Voice / Lời thoại</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {VOICE_OPTIONS.map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => setVoiceLanguage(v.id)}
-                      className={pillCls(voiceLanguage === v.id)}
-                    >
-                      {v.label}
-                    </button>
-                  ))}
+                <div className="flex items-center gap-2">
+                  <span className={stepBadgeCls}>5</span>
+                  <span className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+                    Chú thích thêm (tùy chọn)
+                  </span>
                 </div>
-              </div>
-
-              {/* Style */}
-              <div className="space-y-1.5">
-                <div className="text-xs font-extrabold">Phong cách hình ảnh</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {STYLE_OPTIONS.map((st) => (
-                    <button key={st} type="button" onClick={() => setStyle(st)} className={pillCls(style === st)}>
-                      {st}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Theme */}
-              <div className="space-y-1.5">
-                <div className="text-xs font-extrabold">Chủ đề chính</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {THEME_OPTIONS.map((th) => (
-                    <button key={th} type="button" onClick={() => setTheme(th)} className={pillCls(theme === th)}>
-                      {th}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Camera Angles (multi-select up to 3) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold">Góc máy &amp; Chuyển động camera</span>
-                  <span className="text-[10.5px] opacity-60">Chọn tối đa 3</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {CAMERA_ANGLE_OPTIONS.map((cam) => (
-                    <button
-                      key={cam}
-                      type="button"
-                      onClick={() => toggleMulti(cameraAngles, cam, 3, setCameraAngles)}
-                      className={pillCls(cameraAngles.includes(cam))}
-                    >
-                      {cam}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Effects (multi-select up to 3) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold">Hiệu ứng hình ảnh</span>
-                  <span className="text-[10.5px] opacity-60">Chọn tối đa 3</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {EFFECT_OPTIONS.map((ef) => (
-                    <button
-                      key={ef}
-                      type="button"
-                      onClick={() => toggleMulti(effects, ef, 3, setEffects)}
-                      className={pillCls(effects.includes(ef))}
-                    >
-                      {ef}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Background Music */}
-              <div className="space-y-1.5">
-                <div className="text-xs font-extrabold">Thể loại nhạc nền</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {MUSIC_GENRE_OPTIONS.map((mg) => (
-                    <button
-                      key={mg}
-                      type="button"
-                      onClick={() => setMusicGenre(mg)}
-                      className={pillCls(musicGenre === mg)}
-                    >
-                      {mg}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* User Extra Notes */}
-              <div className="space-y-1.5">
-                <div className="text-xs font-extrabold">Chú thích thêm (tùy chọn)</div>
                 <textarea
                   rows={3}
                   value={userNotes}
                   onChange={(e) => setUserNotes(e.target.value)}
                   maxLength={1000}
                   placeholder="VD: Nhân vật nháy mắt rồi xoay người thả tim, cuối video zoom nhẹ vào nụ cười..."
-                  className={`w-full rounded-2xl p-3 text-xs leading-relaxed border outline-none resize-y ${
+                  className={`w-full rounded-2xl p-3 text-xs leading-relaxed border outline-none resize-y transition-colors ${
                     isLight
-                      ? 'bg-white border-[#cfd9e2] focus:border-[#0ea5ad] text-[#0f172a] placeholder:text-[#94a3b8]'
+                      ? 'bg-[#fcfdfe] border-[#cfd9e2] focus:border-[#0ea5ad] text-[#0f172a] placeholder:text-[#94a3b8]'
                       : 'bg-[#0b111c] border-white/12 focus:border-[#22d3ee] text-white placeholder:text-[#64748b]'
                   }`}
                 />
               </div>
             </div>
 
-            {/* Sticky Bottom Generate Button */}
+            {/* Sticky Bottom Action Bar (Left) */}
             <div
               className={`shrink-0 p-3.5 sm:p-4 border-t space-y-2 ${
-                isLight ? 'bg-white border-[#dce5ee]' : 'bg-[#121b2d] border-white/10'
+                isLight ? 'bg-white border-[#dce5ee]' : 'bg-[#101827] border-white/10'
               }`}
             >
               {insufficientBalance && (
                 <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-500/35 text-amber-600 dark:text-amber-300 text-[11.5px] font-bold">
-                  <span>Số dư không đủ ({userBalance} VC / cần {SCRIPT_COST} VC)</span>
+                  <span>Số dư chưa đủ ({userBalance} VC / cần {SCRIPT_COST} VC)</span>
                   {onTopUp && (
                     <button
                       type="button"
@@ -738,10 +856,10 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                 type="button"
                 disabled={generating || insufficientBalance}
                 onClick={() => void handleGenerate(false)}
-                className="w-full h-11 rounded-full bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] hover:brightness-105 text-[#04212a] text-xs sm:text-[13.5px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_10px_28px_-8px_rgba(34,211,238,0.55)] transition disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full h-11 rounded-full bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] hover:brightness-105 text-[#04212a] text-xs sm:text-[13.5px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_12px_28px_-10px_rgba(34,211,238,0.6)] transition disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
               >
                 <PvIcon name="sparkles" previewId="preview10" size={15} />
-                <span>{generating ? 'Đang phân tích ảnh & viết kịch bản...' : 'Viết kịch bản ngay'}</span>
+                <span>{generating ? `Đang viết kịch bản (${progressPct}%)...` : 'Viết kịch bản ngay'}</span>
                 {!generating && (
                   <span className="px-2 py-0.5 rounded-full bg-black/15 text-[11px] font-extrabold pv-mono">
                     {SCRIPT_COST} Vcoin
@@ -751,117 +869,206 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
             </div>
           </div>
 
-          {/* RIGHT: Structured Vietnamese Storyboard Result */}
-          <div
-            className={`${
-              mobileTab === 'result' ? 'flex' : 'hidden lg:flex'
-            } flex-col min-h-0`}
-          >
+          {/* RIGHT PANEL: Live Progress Pipeline + Visual Storyboard Timeline */}
+          <div className={`${mobileTab === 'result' ? 'flex' : 'hidden lg:flex'} flex-col min-h-0`}>
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
               {generating ? (
-                <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center space-y-4">
-                  <div className="w-14 h-14 rounded-2xl bg-[#22d3ee]/15 border border-[#22d3ee]/40 flex items-center justify-center text-[#22d3ee] animate-pulse">
-                    <PvIcon name="sparkles" previewId="preview10" size={26} />
-                  </div>
-                  <div className="space-y-1 max-w-sm">
-                    <div className="pv-display text-base font-extrabold">
-                      AI đang quan sát ảnh &amp; dàn dựng phân cảnh...
+                <div className="h-full min-h-[380px] flex items-center justify-center">
+                  <div
+                    className={`w-full max-w-lg rounded-3xl p-6 border space-y-5 ${
+                      isLight
+                        ? 'bg-white border-[#cfd9e2] shadow-[0_20px_50px_-20px_rgba(15,23,42,0.16)]'
+                        : 'bg-[#111a2c] border-white/12 shadow-2xl'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0ea5ad] to-[#22d3ee] text-[#04212a] flex items-center justify-center shadow-lg">
+                          <span className="w-5 h-5 rounded-full border-2 border-[#04212a] border-t-transparent animate-spin" />
+                        </div>
+                        <div>
+                          <div className="pv-display text-sm sm:text-base font-extrabold">
+                            AI đang đạo diễn kịch bản ({durationSeconds}s · {sceneCount} cảnh)
+                          </div>
+                          <div className={`text-[11px] pv-mono ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
+                            Đã xử lý {elapsedSec}s · Thường hoàn tất trong 8–20s
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-lg font-extrabold pv-mono text-[#0ea5ad]">{progressPct}%</span>
                     </div>
-                    <p className={`text-xs ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
-                      Hệ thống đang phân tích nhân vật 3D, trang phục, ánh sáng và chia kịch bản chi tiết theo từng giây ({durationSeconds}s · {sceneCount} cảnh).
+
+                    {/* Smooth animated progress bar */}
+                    <div className={`w-full h-2.5 rounded-full overflow-hidden ${isLight ? 'bg-[#e2e8f0]' : 'bg-white/10'}`}>
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#0ea5ad] via-[#22d3ee] to-[#38bdf8] transition-all duration-500"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+
+                    {/* 4-Step Live Checklist */}
+                    <div className="space-y-2.5 pt-1">
+                      {PROCESSING_STAGES.map((st, idx) => {
+                        const isDone = idx < currentStageIndex;
+                        const isActive = idx === currentStageIndex;
+                        return (
+                          <div
+                            key={st.label}
+                            className={`flex items-center gap-2.5 text-xs transition-opacity ${
+                              isDone || isActive ? 'opacity-100' : 'opacity-45'
+                            }`}
+                          >
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold shrink-0 ${
+                                isDone
+                                  ? 'bg-emerald-500 text-white'
+                                  : isActive
+                                    ? 'bg-[#22d3ee] text-[#04212a] animate-pulse'
+                                    : isLight
+                                      ? 'bg-[#e2e8f0] text-[#64748b]'
+                                      : 'bg-white/10 text-[#94a3b8]'
+                              }`}
+                            >
+                              {isDone ? '✓' : idx + 1}
+                            </span>
+                            <span className={isActive ? 'font-bold' : 'font-medium'}>{st.label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : errorMsg && !result ? (
+                <div className="h-full min-h-[340px] flex items-center justify-center">
+                  <div
+                    className={`w-full max-w-md rounded-3xl p-6 border text-center space-y-3 ${
+                      isLight ? 'bg-white border-rose-200' : 'bg-[#111a2c] border-rose-500/30'
+                    }`}
+                  >
+                    <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center mx-auto text-xl font-extrabold">
+                      !
+                    </div>
+                    <h3 className="pv-display text-base font-extrabold">Chưa thể tạo kịch bản</h3>
+                    <p className={`text-xs leading-relaxed ${isLight ? 'text-[#475569]' : 'text-[#cbd5e1]'}`}>
+                      {errorMsg}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => void handleGenerate(false)}
+                      className="h-10 px-5 rounded-full bg-[#22d3ee] text-[#04212a] text-xs font-extrabold cursor-pointer"
+                    >
+                      Thử lại ngay
+                    </button>
                   </div>
                 </div>
               ) : !result ? (
-                <div className="h-full min-h-[320px] flex flex-col items-center justify-center text-center space-y-3 px-4">
+                <div className="h-full min-h-[340px] flex flex-col items-center justify-center text-center space-y-3.5 px-4">
                   <div
-                    className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${
-                      isLight ? 'bg-white border-[#cfd9e2] text-[#0ea5ad]' : 'bg-white/5 border-white/10 text-[#22d3ee]'
+                    className={`w-16 h-16 rounded-3xl border flex items-center justify-center ${
+                      isLight
+                        ? 'bg-white border-[#cfd9e2] text-[#0ea5ad] shadow-sm'
+                        : 'bg-[#111a2c] border-white/12 text-[#22d3ee]'
                     }`}
                   >
-                    <PvIcon name="video" previewId="preview10" size={24} />
+                    <PvIcon name="video" previewId="preview10" size={28} />
                   </div>
-                  <div className="space-y-1 max-w-md">
-                    <h3 className="pv-display text-base font-extrabold">
-                      Kịch bản phân cảnh theo giây sẽ hiển thị ở đây
+                  <div className="space-y-1.5 max-w-md">
+                    <h3 className="pv-display text-base sm:text-lg font-extrabold">
+                      Sẵn sàng dàn dựng kịch bản phân cảnh
                     </h3>
                     <p className={`text-xs leading-relaxed ${isLight ? 'text-[#64748b]' : 'text-[#94a3b8]'}`}>
-                      Chọn độ dài, phong cách, góc máy, hiệu ứng và ngôn ngữ voice ở cột bên trái rồi nhấn <strong>Viết kịch bản ngay</strong>. Bạn có thể đọc, chỉnh sửa từng cảnh trực tiếp trước khi chuyển về ô Tạo Video.
+                      Chọn thời lượng, số cảnh, góc máy theo từng cảnh, phong cách và hiệu ứng ở cột trái rồi bấm <strong>Viết kịch bản ngay</strong>. Kịch bản tiếng Việt trực quan theo từng giây sẽ xuất hiện tại đây để bạn đọc, chỉnh sửa và chuyển thẳng vào Tạo Video.
                     </p>
                   </div>
                 </div>
               ) : (
                 <>
-                  {/* Script Title + Music Pill */}
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 text-[10.5px] font-extrabold">
-                        ✓ Kịch bản #{generationCount} · {durationSeconds}s · {editedScenes.length} cảnh
-                      </span>
-                      <h3 className="pv-display text-lg sm:text-xl font-extrabold leading-snug">
-                        {result.title}
-                      </h3>
+                  {/* Storyboard Header Card */}
+                  <div
+                    className={`rounded-3xl p-4 sm:p-5 border space-y-3 ${
+                      isLight ? 'bg-white border-[#cfd9e2] shadow-sm' : 'bg-[#111a2c] border-white/10'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2.5">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 text-[10.5px] font-extrabold pv-mono">
+                            ✓ Kịch bản #{generationCount}
+                          </span>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold pv-mono border ${
+                              isLight
+                                ? 'bg-[#eef4f8] border-[#cfd9e2] text-[#076f77]'
+                                : 'bg-white/6 border-white/12 text-[#67e8f9]'
+                            }`}
+                          >
+                            {durationSeconds}s · {editedScenes.length} cảnh
+                          </span>
+                        </div>
+                        <h3 className="pv-display text-lg sm:text-xl font-extrabold leading-snug">
+                          {result.title}
+                        </h3>
+                      </div>
+
+                      {result.musicSuggestion && (
+                        <div
+                          className={`px-3 py-1.5 rounded-xl border text-[11px] font-semibold max-w-xs ${
+                            isLight
+                              ? 'bg-[#f8fbfd] border-[#d6e0ea] text-[#334155]'
+                              : 'bg-white/[0.04] border-white/10 text-[#cbd5e1]'
+                          }`}
+                        >
+                          🎵 {result.musicSuggestion}
+                        </div>
+                      )}
                     </div>
-                    {result.musicSuggestion && (
-                      <div
-                        className={`px-3 py-1.5 rounded-xl border text-[11px] font-semibold max-w-xs ${
-                          isLight
-                            ? 'bg-white border-[#cfd9e2] text-[#334155]'
-                            : 'bg-white/[0.04] border-white/10 text-[#cbd5e1]'
-                        }`}
-                      >
-                        🎵 {result.musicSuggestion}
+
+                    {(result.characterAnalysis?.subject || result.characterAnalysis?.atmosphere) && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        {result.characterAnalysis?.subject && (
+                          <div className={`rounded-2xl p-3 border ${cardBgCls}`}>
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#0ea5ad] mb-1">
+                              Nhân vật nhận diện từ ảnh
+                            </div>
+                            <p className={`text-xs leading-relaxed ${isLight ? 'text-[#334155]' : 'text-[#cbd5e1]'}`}>
+                              {result.characterAnalysis.subject}
+                            </p>
+                          </div>
+                        )}
+                        {result.characterAnalysis?.atmosphere && (
+                          <div className={`rounded-2xl p-3 border ${cardBgCls}`}>
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-violet-400 mb-1">
+                              Bối cảnh &amp; Không khí
+                            </div>
+                            <p className={`text-xs leading-relaxed ${isLight ? 'text-[#334155]' : 'text-[#cbd5e1]'}`}>
+                              {result.characterAnalysis.atmosphere}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
 
-                  {/* Character & Scene Vision Analysis */}
-                  {(result.characterAnalysis?.subject || result.characterAnalysis?.atmosphere) && (
-                    <div
-                      className={`rounded-2xl p-3.5 border grid grid-cols-1 sm:grid-cols-2 gap-3 ${
-                        isLight ? 'bg-white border-[#cfd9e2]' : 'bg-[#131d31] border-white/10'
-                      }`}
-                    >
-                      {result.characterAnalysis?.subject && (
-                        <div className="space-y-0.5">
-                          <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#0ea5ad]">
-                            Nhân vật nhận diện từ ảnh
-                          </div>
-                          <p className={`text-xs leading-relaxed ${isLight ? 'text-[#334155]' : 'text-[#cbd5e1]'}`}>
-                            {result.characterAnalysis.subject}
-                          </p>
-                        </div>
-                      )}
-                      {result.characterAnalysis?.atmosphere && (
-                        <div className="space-y-0.5">
-                          <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-violet-400">
-                            Bối cảnh &amp; Không khí
-                          </div>
-                          <p className={`text-xs leading-relaxed ${isLight ? 'text-[#334155]' : 'text-[#cbd5e1]'}`}>
-                            {result.characterAnalysis.atmosphere}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Timeline Scene Cards (Inline Editable!) */}
-                  <div className="space-y-3">
+                  {/* Visual Timeline Storyboard Cards */}
+                  <div className="relative space-y-3 pl-3 sm:pl-4 before:content-[''] before:absolute before:left-[5px] sm:before:left-[7px] before:top-4 before:bottom-4 before:w-[2px] before:bg-gradient-to-b before:from-[#22d3ee] before:via-[#0ea5ad]/40 before:to-transparent">
                     {editedScenes.map((sc, idx) => (
                       <div
                         key={idx}
-                        className={`rounded-2xl p-4 border space-y-2.5 ${
-                          isLight ? 'bg-white border-[#cfd9e2] shadow-sm' : 'bg-[#131d31] border-white/10'
+                        className={`relative rounded-2xl p-4 border space-y-3 ${
+                          isLight ? 'bg-white border-[#cfd9e2] shadow-sm' : 'bg-[#111a2c] border-white/10'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
+                        {/* Timeline Node Dot */}
+                        <span className="absolute -left-[15px] sm:-left-[17px] top-5 w-3 h-3 rounded-full bg-[#22d3ee] ring-4 ring-[#22d3ee]/20" />
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] text-[#04212a] text-[11px] font-extrabold pv-mono">
                               Cảnh {idx + 1} · {sc.timeRange}
                             </span>
                             {sc.emotion && (
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                                className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
                                   isLight
                                     ? 'bg-rose-50 border-rose-200 text-rose-700'
                                     : 'bg-rose-500/12 border-rose-500/30 text-rose-300'
@@ -871,12 +1078,12 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] opacity-50">Chạm ô để sửa trực tiếp</span>
+                          <span className="text-[10px] opacity-55">Chạm vào từng ô để chỉnh sửa</span>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                           <div className="space-y-1">
-                            <label className="text-[10.5px] font-bold opacity-70">Bối cảnh &amp; Ánh sáng</label>
+                            <label className="text-[10.5px] font-bold opacity-75">Bối cảnh &amp; Ánh sáng</label>
                             <textarea
                               rows={2}
                               value={sc.setting}
@@ -889,7 +1096,7 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[10.5px] font-bold opacity-70">Hành động &amp; Chuyển động</label>
+                            <label className="text-[10.5px] font-bold opacity-75">Hành động &amp; Chuyển động</label>
                             <textarea
                               rows={2}
                               value={sc.action}
@@ -902,7 +1109,7 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[10.5px] font-bold opacity-70">Góc máy &amp; Bố cục</label>
+                            <label className="text-[10.5px] font-bold opacity-75">Góc máy &amp; Bố cục</label>
                             <input
                               type="text"
                               value={sc.camera}
@@ -915,7 +1122,7 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                             />
                           </div>
                           <div className="space-y-1">
-                            <label className="text-[10.5px] font-bold opacity-70">Hiệu ứng</label>
+                            <label className="text-[10.5px] font-bold opacity-75">Hiệu ứng</label>
                             <input
                               type="text"
                               value={sc.effects}
@@ -949,21 +1156,25 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                     ))}
                   </div>
 
-                  {/* Final Compiled Prompt Preview (Optional direct edit) */}
+                  {/* Final Compiled Prompt Preview */}
                   <div
-                    className={`rounded-2xl p-3.5 border space-y-1.5 ${
-                      isLight ? 'bg-white border-[#cfd9e2]' : 'bg-[#131d31] border-white/10'
+                    className={`rounded-2xl p-4 border space-y-2 ${
+                      isLight ? 'bg-white border-[#cfd9e2]' : 'bg-[#111a2c] border-white/10'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider opacity-75">
-                        Nội dung sẽ chuyển vào ô Mô tả video
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider opacity-80">
+                        Prompt tổng hợp sẽ chuyển vào Tạo Video
                       </span>
-                      <span className="text-[10px] opacity-60">Tự động cập nhật theo các cảnh trên</span>
+                      <span className="text-[10px] opacity-60">Tự đồng bộ khi sửa phân cảnh</span>
                     </div>
                     <textarea
                       rows={4}
-                      value={useCustomPrompt ? editedPrompt : compileEditedScriptToPrompt({ ...result, scenes: editedScenes })}
+                      value={
+                        useCustomPrompt
+                          ? editedPrompt
+                          : compileEditedScriptToPrompt({ ...result, scenes: editedScenes })
+                      }
                       onChange={(e) => {
                         setUseCustomPrompt(true);
                         setEditedPrompt(e.target.value);
@@ -979,11 +1190,11 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
               )}
             </div>
 
-            {/* Sticky Bottom Result Actions */}
-            {result && (
+            {/* Sticky Bottom Result Action Bar */}
+            {result && !generating && (
               <div
                 className={`shrink-0 p-3.5 sm:p-4 border-t flex flex-wrap items-center justify-between gap-2.5 ${
-                  isLight ? 'bg-white border-[#dce5ee]' : 'bg-[#121b2d] border-white/10'
+                  isLight ? 'bg-white border-[#dce5ee]' : 'bg-[#101827] border-white/10'
                 }`}
               >
                 <button
@@ -1003,7 +1214,7 @@ export const VideoScriptStudioModal: React.FC<VideoScriptStudioModalProps> = ({
                 <button
                   type="button"
                   onClick={handleConfirmApply}
-                  className="flex-1 sm:flex-none h-11 px-6 rounded-full bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] hover:brightness-105 text-[#04212a] text-xs sm:text-[13.5px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_10px_28px_-8px_rgba(34,211,238,0.55)] transition cursor-pointer"
+                  className="flex-1 sm:flex-none h-11 px-6 rounded-full bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] hover:brightness-105 text-[#04212a] text-xs sm:text-[13.5px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_12px_28px_-10px_rgba(34,211,238,0.6)] transition cursor-pointer"
                 >
                   <span>Xác nhận &amp; Dùng kịch bản này</span>
                   <span>→</span>

@@ -8,8 +8,9 @@ import {
   handleEdgeSendWelcomeEmail,
 } from './edge-fast-routes.js';
 const json = (value, status = 200, extra = {}) => new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
-const allowedOrigins = new Set(['https://auditionai.io.vn', 'https://develop--audition-ai.netlify.app']);
-const withCors = (response, request) => { const headers = new Headers(response.headers); const origin = request?.headers.get('origin') || ''; if (allowedOrigins.has(origin)) { headers.set('access-control-allow-origin', origin); headers.set('vary', 'Origin'); } headers.set('access-control-allow-headers', 'authorization, content-type, x-audition-device-key, x-secret-key, x-cron-secret'); headers.set('access-control-allow-methods', 'GET, POST, PUT, OPTIONS'); return new Response(response.body, { status: response.status, headers }); };
+const allowedOrigins = new Set(['https://auditionai.io.vn', 'https://develop--audition-ai.netlify.app', 'http://localhost:5173', 'http://localhost:8888']);
+const isAllowedOrigin = (origin) => allowedOrigins.has(origin) || /^https:\/\/[a-z0-9-]+--audition-ai\.netlify\.app$/i.test(origin);
+const withCors = (response, request) => { const headers = new Headers(response.headers); const origin = request?.headers.get('origin') || ''; if (isAllowedOrigin(origin)) { headers.set('access-control-allow-origin', origin); headers.set('vary', 'Origin'); } headers.set('access-control-allow-headers', 'authorization, content-type, x-audition-device-key, x-secret-key, x-cron-secret'); headers.set('access-control-allow-methods', 'GET, POST, PUT, OPTIONS'); return new Response(response.body, { status: response.status, headers }); };
 const text = (env, key) => String(env[key] || '').trim();
 const serviceHeaders = (env, extra = {}) => ({ apikey: text(env, 'SUPABASE_SERVICE_ROLE_KEY'), authorization: `Bearer ${text(env, 'SUPABASE_SERVICE_ROLE_KEY')}`, 'content-type': 'application/json', ...extra });
 const db = (env, path, init = {}) => fetch(`${text(env, 'SUPABASE_URL')}/rest/v1/${path}`, { ...init, headers: serviceHeaders(env, init.headers || {}) });

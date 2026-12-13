@@ -659,7 +659,7 @@ export async function handleEdgeAellmVideoScript(request, env, { requireUser, db
   const theme = String(body?.theme || 'Thời trang & Thần thái').trim();
   const sceneCount = Math.max(1, Math.min(5, Math.round(Number(body?.sceneCount || 3))));
   const cameraAngles = Array.isArray(body?.cameraAngles)
-    ? body.cameraAngles.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 5)
+    ? body.cameraAngles.map((x) => String(x || '').trim()).filter(Boolean).slice(0, sceneCount)
     : [];
   const effects = Array.isArray(body?.effects)
     ? body.effects.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 6)
@@ -778,7 +778,12 @@ export async function handleEdgeAellmVideoScript(request, env, { requireUser, db
       `- ${sceneModeRule}`,
       `- Phong cách hình ảnh: ${style}`,
       `- Chủ đề chính: ${theme}`,
-      `- Góc máy ưu tiên: ${cameraAngles.length ? cameraAngles.join(', ') : 'Linh hoạt theo cảm xúc cảnh quay'}`,
+      `- Góc máy theo từng cảnh (mỗi cảnh dùng 1 góc máy riêng biệt, không lặp lại góc máy giữa các cảnh): ${
+        cameraAngles.length
+          ? cameraAngles.map((ang, i) => `Cảnh ${i + 1}: ${ang}`).join(' | ') +
+            (cameraAngles.length < sceneCount ? ` (các cảnh còn lại tự chọn góc máy khác biệt, không trùng)` : '')
+          : 'Mỗi cảnh 1 góc máy khác nhau, chuyển đổi tự nhiên theo cảm xúc'
+      }`,
       `- Hiệu ứng mong muốn: ${effects.length ? effects.join(', ') : 'Ánh sáng điện ảnh tự nhiên, mượt mà'}`,
       `- Thể loại nhạc nền: ${musicGenre}`,
       `- Voice / Lời thoại: ${voiceRule}`,

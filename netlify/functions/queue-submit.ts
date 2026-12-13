@@ -416,7 +416,7 @@ export const buildLocalPricingOptionCandidates = (queuePayload: Record<string, u
   // the unrelated `default` row. Low is the UI default and preserves those
   // jobs' intended configuration.
   const quality = normalizePricingPart(payload.quality) || (
-    resolution && /^(image-gpt-2|gpt-image-2(?:\.5-(?:flare|sunburst))?)$/.test(modelId)
+    resolution && /^(?:image-gpt-2|gpt-image-2)(?:\.(?:5|6)-(?:flare|sunburst))?$/.test(modelId)
       ? 'low'
       : ''
   );
@@ -429,6 +429,7 @@ export const buildLocalPricingOptionCandidates = (queuePayload: Record<string, u
     explicitConfigKey,
     providerMode ? [resolution, durationWithSuffix || duration, providerMode].filter(Boolean).join('-') : '',
     quality ? [resolution, quality, speed].filter(Boolean).join('-') : '',
+    quality ? [resolution, quality].filter(Boolean).join('-') : '',
     [resolution, durationWithSuffix, audio ? 'audio' : '', speed].filter(Boolean).join('-'),
     [resolution, duration, audio ? 'audio' : '', speed].filter(Boolean).join('-'),
     [resolution, durationWithSuffix, speed].filter(Boolean).join('-'),
@@ -538,8 +539,20 @@ const resolveServerCostVcoin = async (
     if (!Number.isFinite(baseVcoin) || baseVcoin <= 0) {
       throw new Error('INVALID_SERVER_PRICE');
     }
+    const { data: maxh3DiscountSetting } = await admin
+      .from('system_settings').select('value').eq('key', 'generation_discount').maybeSingle();
+    const mDiscount = maxh3DiscountSetting?.value || {};
+    const mDiscountPercent = Math.max(0, Math.min(90, Math.floor(Number(mDiscount.discountPercent || 0))));
+    const mAppliesTo = String(mDiscount.appliesTo || 'all');
+    const mActiveDiscount = mDiscount.isActive === true && mDiscountPercent > 0
+      && (mAppliesTo === 'all' || mAppliesTo === 'video')
+      && Date.parse(String(mDiscount.startTime || '')) <= Date.now()
+      && Date.parse(String(mDiscount.endTime || '')) > Date.now();
+    const finalMaxh3Vcoin = mActiveDiscount
+      ? Math.max(1, Math.floor(baseVcoin * (100 - mDiscountPercent) / 100))
+      : baseVcoin;
     return {
-      costVcoin: baseVcoin,
+      costVcoin: finalMaxh3Vcoin,
       pricing: {
         model_id: modelId,
         config_key: String(selected?.option_id || optionCandidates[0] || 'maxh3-default'),
@@ -547,7 +560,7 @@ const resolveServerCostVcoin = async (
         base_vcoin: baseVcoin,
         multiplier: 1,
         original_cost_vcoin: baseVcoin,
-        discount_percent: 0,
+        discount_percent: mActiveDiscount ? mDiscountPercent : 0,
         source: selected ? 'admin_pricing' : 'maxh3_default',
       },
     };
@@ -587,7 +600,17 @@ const resolveServerCostVcoin = async (
     .find((row) => Number(row?.audition_price_vcoin) > 0);
   if (!selected) throw new Error(`INVALID_SERVER_PRICE: Missing AUDITION AI price for ${modelId}`);
   const baseVcoin = Math.ceil(Number(selected.audition_price_vcoin));
-  const multiplier = queueKind === 'image_generate' ? getImageBillingMultiplier(queuePayload) : 1;
+  const embeddedRecipeForMultiplier = queuePayload.__recipePayload && typeof queuePayload.__recipePayload === 'object'
+    ? queuePayload.__recipePayload as Record<string, unknown>
+    : queuePayload;
+  const isTstPerSecondMotion =
+    queueKind === 'motion_generate' &&
+    (modelId === 'motion-control-2.6' || modelId === 'motion-control-3.0');
+  const multiplier = queueKind === 'image_generate'
+    ? getImageBillingMultiplier(queuePayload)
+    : isTstPerSecondMotion
+      ? Math.max(1, Math.ceil(Number(embeddedRecipeForMultiplier.motionVideoDurationSeconds || embeddedRecipeForMultiplier.duration || 1)))
+      : 1;
   const originalCostVcoin = Math.ceil(baseVcoin * multiplier);
   const { data: discountSetting, error: discountError } = await admin
     .from('system_settings').select('value').eq('key', 'generation_discount').maybeSingle();

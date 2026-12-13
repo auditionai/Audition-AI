@@ -480,3 +480,141 @@ export async function handleEdgeRewardsFastAction(request, env, { requireUser, d
     source: 'cloudflare-edge',
   });
 }
+
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const buildWelcomeEmailHtml = (displayName) => {
+  const safeName = escapeHtml(displayName || 'bạn');
+  return `<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Chào mừng đến với Audition AI</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#0b111c;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#e2e8f0;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#0b111c;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#111a2b;border:1px solid #1e2d45;border-radius:22px;overflow:hidden;">
+            <tr>
+              <td style="padding:28px 28px 22px;background:linear-gradient(135deg,#0c2b38 0%,#111a2b 70%);border-bottom:1px solid #1e2d45;">
+                <table role="presentation" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td style="width:36px;height:36px;border-radius:10px;background:#0b111c;border:1px solid rgba(34,211,238,0.35);text-align:center;vertical-align:middle;font-size:18px;font-weight:800;color:#22d3ee;">A</td>
+                    <td style="padding-left:10px;font-size:16px;font-weight:800;color:#ffffff;">Audition AI</td>
+                  </tr>
+                </table>
+                <div style="margin-top:18px;display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(34,211,238,0.14);border:1px solid rgba(34,211,238,0.35);color:#67e8f9;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">CHÀO MỪNG THÀNH VIÊN MỚI</div>
+                <h1 style="margin:12px 0 6px;font-size:24px;line-height:1.25;color:#ffffff;font-weight:800;">Chào mừng ${safeName} gia nhập Audition AI!</h1>
+                <p style="margin:0;font-size:14px;line-height:1.6;color:#94a3b8;">Tài khoản của bạn đã sẵn sàng để tạo ảnh 3D, video AI và Motion Control chuẩn 4K cho nhân vật Audition.</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:24px 28px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0c1423;border:1px solid #1e2d45;border-radius:16px;">
+                  <tr>
+                    <td style="padding:18px 20px;font-size:13.5px;line-height:1.75;color:#cbd5e1;">
+                      <div style="font-weight:800;color:#67e8f9;margin-bottom:8px;font-size:14px;">Khám phá ngay trong Studio:</div>
+                      <div>✦ <strong style="color:#ffffff;">Tạo Ảnh AI 3D</strong> — Ảnh đơn, Couple, Squad 3–8 nhân vật với GPT Image 2.6 &amp; Nano Banana 3.</div>
+                      <div>✦ <strong style="color:#ffffff;">Video &amp; Motion Control</strong> — MiniMax H3 Motion Control, Kling &amp; Seedance giữ nguyên nét nhân vật.</div>
+                      <div>✦ <strong style="color:#ffffff;">Nhận Vcoin miễn phí</strong> — Điểm danh mỗi ngày, hoàn thành nhiệm vụ và mời bạn bè nhận hoa hồng 10%.</div>
+                    </td>
+                  </tr>
+                </table>
+                <div style="margin-top:26px;text-align:center;">
+                  <a href="https://auditionai.io.vn/home" target="_blank" rel="noreferrer" style="display:inline-block;padding:14px 32px;border-radius:999px;background:linear-gradient(90deg,#0ea5ad,#22d3ee);color:#04212a;font-size:14px;font-weight:800;text-decoration:none;">Mở Audition AI Studio →</a>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 28px 24px;border-top:1px solid #1e2d45;font-size:12px;line-height:1.6;color:#64748b;text-align:center;">
+                Cần hỗ trợ? Trả lời trực tiếp email này hoặc gửi về <a href="mailto:support@auditionai.io.vn" style="color:#38bdf8;text-decoration:none;font-weight:600;">support@auditionai.io.vn</a><br />
+                © ${new Date().getFullYear()} Audition AI · auditionai.io.vn
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+};
+
+export async function handleEdgeSendWelcomeEmail(request, env, { requireUser, json, text }) {
+  const user = await requireUser(request, env);
+  const resendApiKey = text(env, 'RESEND_API_KEY');
+  if (!resendApiKey) {
+    return json({ ok: false, skipped: true, reason: 'resend_not_configured', source: 'cloudflare-edge' });
+  }
+
+  const supabaseUrl = text(env, 'SUPABASE_URL').replace(/\/+$/, '');
+  const serviceKey = text(env, 'SUPABASE_SERVICE_ROLE_KEY');
+  const adminHeaders = {
+    apikey: serviceKey,
+    authorization: `Bearer ${serviceKey}`,
+    'content-type': 'application/json',
+  };
+
+  const userResp = await fetch(`${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, {
+    method: 'GET',
+    headers: adminHeaders,
+  });
+  if (!userResp.ok) return json({ error: 'User not found' }, 404);
+  const authUser = await userResp.json().catch(() => null);
+  const recipientEmail = String(authUser?.email || '').trim();
+  if (!recipientEmail) return json({ ok: false, skipped: true, reason: 'missing_email' });
+
+  const meta = (authUser?.user_metadata && typeof authUser.user_metadata === 'object') ? authUser.user_metadata : {};
+  if (meta.welcome_email_sent_at) {
+    return json({ ok: true, skipped: true, reason: 'already_sent', source: 'cloudflare-edge' });
+  }
+
+  const createdAtMs = authUser?.created_at ? new Date(authUser.created_at).getTime() : 0;
+  if (createdAtMs > 0 && Date.now() - createdAtMs > 24 * 60 * 60 * 1000) {
+    await fetch(`${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, {
+      method: 'PUT',
+      headers: adminHeaders,
+      body: JSON.stringify({ user_metadata: { ...meta, welcome_email_sent_at: 'skipped_existing_account' } }),
+    }).catch(() => {});
+    return json({ ok: true, skipped: true, reason: 'existing_account', source: 'cloudflare-edge' });
+  }
+
+  const displayName =
+    String(meta.full_name || meta.name || meta.display_name || '').trim() ||
+    recipientEmail.split('@')[0];
+  const fromAddress = text(env, 'WELCOME_EMAIL_FROM') || 'Audition AI <support@auditionai.io.vn>';
+
+  const resendResp = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${resendApiKey}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: fromAddress,
+      to: [recipientEmail],
+      reply_to: 'support@auditionai.io.vn',
+      subject: 'Chào mừng bạn đến với Audition AI Studio! ✨',
+      html: buildWelcomeEmailHtml(displayName),
+    }),
+  });
+  const resendData = await resendResp.json().catch(() => ({}));
+  if (!resendResp.ok) {
+    return json({ ok: false, error: resendData?.message || 'Resend send failed', source: 'cloudflare-edge' }, 502);
+  }
+
+  await fetch(`${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(user.id)}`, {
+    method: 'PUT',
+    headers: adminHeaders,
+    body: JSON.stringify({ user_metadata: { ...meta, welcome_email_sent_at: new Date().toISOString() } }),
+  }).catch(() => {});
+
+  return json({ ok: true, id: resendData?.id || null, source: 'cloudflare-edge' });
+}

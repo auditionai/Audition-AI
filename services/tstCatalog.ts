@@ -1211,15 +1211,29 @@ const getAuditionPrice = (
 ) => {
   if (!configKey) return fallbackVcoin;
 
-  const override = pricingOverrides.find(
-    (row) =>
-      normalizeModelId(row.modelId) === normalizeModelId(modelId) &&
-      row.optionId === configKey &&
-      Number.isFinite(row.auditionPriceVcoin) &&
-      row.auditionPriceVcoin > 0,
-  );
+  const normalizedModel = normalizeModelId(modelId);
+  const normalizedKey = String(configKey).trim().toLowerCase();
+  const modelCandidates = [normalizedModel];
+  if (['image-gpt-2.5-flare', 'image-gpt-2.5-sunburst', 'image-gpt-2.6-flare', 'image-gpt-2.6-sunburst'].includes(normalizedModel)) {
+    modelCandidates.push('image-gpt-2');
+  } else if (normalizedModel === 'nano-banana-3') {
+    modelCandidates.push('nano-banana-pro');
+  }
 
-  return override?.auditionPriceVcoin ?? fallbackVcoin;
+  for (const candidateModel of modelCandidates) {
+    const override = pricingOverrides.find(
+      (row) =>
+        normalizeModelId(row.modelId) === candidateModel &&
+        String(row.optionId || '').trim().toLowerCase() === normalizedKey &&
+        Number.isFinite(row.auditionPriceVcoin) &&
+        row.auditionPriceVcoin > 0,
+    );
+    if (override) {
+      return Math.ceil(override.auditionPriceVcoin);
+    }
+  }
+
+  return fallbackVcoin;
 };
 
 const getAuditionPriceByConfigKeys = (

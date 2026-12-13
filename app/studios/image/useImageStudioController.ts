@@ -793,7 +793,7 @@ const { notify } = useNotification();
         quality: isGptImageTier ? gptQuality : undefined,
         speed: generationSpeedId,
       },
-      { allowGenericFallback: true }
+      { allowGenericFallback: false }
     );
   }, [auditionPricing, generationSpeedId, gptQuality, isGptImageTier, isGpti2Selected, modelId, resolution]);
 
@@ -825,7 +825,6 @@ const { notify } = useNotification();
   }, [aiModel, gptQuality, isGptImageTier, overrides, pricingEntries, resolution, serverUi, speedUi]);
 
   const isEditMode = feature.toolType === 'editing';
-  const activeEditTier = 'flash' as const;
 
   const configuredEditModelId = useMemo(() => {
     const routeKey = feature.id as GenerationProviderRouteKey;
@@ -837,6 +836,11 @@ const { notify } = useNotification();
     if (allowed?.length) return canonicalGenerationModelId(allowed[0]);
     return 'gpt-image-2.5-flare';
   }, [feature.id, providerConfig]);
+
+  const activeEditTier: 'flash' | 'pro' =
+    feature.id === 'magic_editor_pro' && configuredEditModelId.toLowerCase().includes('pro')
+      ? 'pro'
+      : 'flash';
 
   const configuredEditModelLabel = useMemo(() => {
     const matchedOption = BASE_IMAGE_MODEL_OPTIONS.find(
@@ -871,15 +875,17 @@ const { notify } = useNotification();
     [activeEditTier, feature.id, overrides]
   );
 
+  const unitGenerationCost = isGpti2Selected
+    ? gpti2SelectedPricing?.vcoin ?? (costBreakdown.available ? costBreakdown.vcoin : 5)
+    : costBreakdown.available
+      ? costBreakdown.vcoin
+      : 5;
+
   const originalCost = isEditMode
     ? editCostBreakdown.available
       ? editCostBreakdown.vcoin
       : 5
-    : isGpti2Selected
-      ? gpti2SelectedPricing?.vcoin ?? (costBreakdown.available ? costBreakdown.vcoin : charCount * 5)
-      : costBreakdown.available
-        ? costBreakdown.vcoin
-        : charCount * 5;
+    : Math.max(1, Math.ceil(unitGenerationCost * Math.max(1, charCount)));
 
   const discountActive = Boolean(
     discountConfig &&
@@ -910,16 +916,29 @@ const { notify } = useNotification();
       const mId = getGenerationModelId(m.tier);
       const mProvider = providerConfig ? resolveProviderForModel(providerConfig, mId, providerRouteKey) : 'tst';
       const mIsGpt = ['gpt', 'gpt_flare', 'gpt_sunburst', 'gpt_26_flare', 'gpt_26_sunburst'].includes(m.tier);
-      let basePrice = 5;
+      let unitBasePrice = 5;
 
       if (mProvider === 'gpti2') {
         const p = getAuditionProviderPricing(
           auditionPricing,
           mId,
           { resolution: '1K', quality: mIsGpt ? 'low' : undefined, speed: 'fast' },
-          { allowGenericFallback: true }
+          { allowGenericFallback: false }
         );
-        if (p) basePrice = p.vcoin;
+        if (p) {
+          unitBasePrice = p.vcoin;
+        } else {
+          const tstFallback = getGenerationCostBreakdown({
+            tier: m.tier,
+            resolution: '1k' as any,
+            quality: mIsGpt ? 'low' : undefined,
+            speed: 'fast',
+            serverId: 'vip2',
+            pricingEntries,
+            pricingOverrides: overrides,
+          });
+          if (tstFallback.available && tstFallback.vcoin > 0) unitBasePrice = tstFallback.vcoin;
+        }
       } else {
         const tstCost = getGenerationCostBreakdown({
           tier: m.tier,
@@ -930,9 +949,10 @@ const { notify } = useNotification();
           pricingEntries,
           pricingOverrides: overrides,
         });
-        if (tstCost.available && tstCost.vcoin > 0) basePrice = tstCost.vcoin;
+        if (tstCost.available && tstCost.vcoin > 0) unitBasePrice = tstCost.vcoin;
       }
 
+      const basePrice = Math.max(1, Math.ceil(unitBasePrice * Math.max(1, charCount)));
       const finalPrice =
         discountActive && discountConfig
           ? Math.max(1, Math.floor((basePrice * (100 - discountConfig.discountPercent)) / 100))
@@ -952,7 +972,7 @@ const { notify } = useNotification();
         extraLabel: mProvider === 'gpti2' ? 'AUDITION AI' : 'TST',
       };
     });
-  }, [auditionPricing, discountActive, discountConfig, overrides, pricingEntries, providerConfig, providerRouteKey]);
+  }, [auditionPricing, charCount, discountActive, discountConfig, overrides, pricingEntries, providerConfig, providerRouteKey]);
 
   const triggerFilePick = (target: { kind: 'char'; index: number } | { kind: 'pose' }) => {
     uploadTargetRef.current = target;

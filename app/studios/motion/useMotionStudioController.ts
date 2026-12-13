@@ -631,14 +631,15 @@ const { notify } = useNotification();
 
   const getMaxH3Cost = useCallback(
     (res?: string) => {
-      const optId = buildMaxH3PricingOptionId({ modelId: 'minimax-h3-motion', resolution: res });
+      const optId = buildMaxH3PricingOptionId({ modelId: 'minimax-h3-motion', resolution: res }).toLowerCase();
+      const norm = (v?: string) => String(v || '').trim().toLowerCase();
       const row =
-        auditionPricing.find((p) => p.model_id === 'minimax-h3-motion' && p.option_id === optId) ||
-        auditionPricing.find((p) => p.model_id === 'minimax-h3-max' && p.option_id === optId) ||
+        auditionPricing.find((p) => norm(p.model_id) === 'minimax-h3-motion' && norm(p.option_id) === optId) ||
+        auditionPricing.find((p) => norm(p.model_id) === 'minimax-h3-max' && norm(p.option_id) === optId) ||
         auditionPricing.find(
           (p) =>
-            (p.model_id === 'minimax-h3-motion' || p.model_id === 'minimax-h3-max') &&
-            (p.option_id === 'maxh3-default' || p.option_id === 'default'),
+            (norm(p.model_id) === 'minimax-h3-motion' || norm(p.model_id) === 'minimax-h3-max') &&
+            (norm(p.option_id) === 'maxh3-default' || norm(p.option_id) === 'default'),
         );
       return row && Number(row.audition_price_vcoin) > 0
         ? Math.ceil(Number(row.audition_price_vcoin))

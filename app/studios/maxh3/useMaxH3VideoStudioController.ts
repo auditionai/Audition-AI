@@ -495,10 +495,13 @@ const { notify } = useNotification();
   const getCostForModel = useCallback(
     (modelId: string, res?: string) => {
       const mSpec = getMaxH3ModelSpec(modelId);
-      const optId = buildMaxH3PricingOptionId({ modelId, resolution: res });
+      const optId = buildMaxH3PricingOptionId({ modelId, resolution: res }).toLowerCase();
+      const norm = (v?: string) => String(v || '').trim().toLowerCase();
       const row =
-        auditionPricing.find((p) => p.model_id === modelId && p.option_id === optId) ||
-        auditionPricing.find((p) => p.model_id === modelId && (p.option_id === 'maxh3-default' || p.option_id === 'default'));
+        auditionPricing.find((p) => norm(p.model_id) === norm(modelId) && norm(p.option_id) === optId) ||
+        auditionPricing.find(
+          (p) => norm(p.model_id) === norm(modelId) && (norm(p.option_id) === 'maxh3-default' || norm(p.option_id) === 'default'),
+        );
       return row && Number(row.audition_price_vcoin) > 0
         ? Math.ceil(Number(row.audition_price_vcoin))
         : mSpec.defaultVcoinPerVideo;

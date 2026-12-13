@@ -4,6 +4,7 @@ import {
   handleEdgeCancelJob,
   handleEdgeCheckinReward,
   handleEdgeRewardsFastAction,
+  handleEdgeSendWelcomeEmail,
 } from './edge-fast-routes.js';
 const json = (value, status = 200, extra = {}) => new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
 const allowedOrigins = new Set(['https://auditionai.io.vn', 'https://develop--audition-ai.netlify.app']);
@@ -205,6 +206,7 @@ async function handle(request, env, ctx) {
   if (path === 'checkin-reward' && request.method === 'POST') return handleEdgeCheckinReward(request, env, { requireUser, db, rpc, json });
   if (path === 'cancel-generation-job' && request.method === 'POST') return handleEdgeCancelJob(request, env, { requireUser, db, rpc, json, text });
   if (path === 'rewards-action' && request.method === 'POST') return handleEdgeRewardsFastAction(request, env, { requireUser, db, rpc, json, proxyToNetlify });
+  if (path === 'send-welcome-email' && request.method === 'POST') return handleEdgeSendWelcomeEmail(request, env, { requireUser, json, text });
   if (path === 'admin-r2-cleanup' && request.method === 'POST') { await requireUser(request, env, true); const body = await request.json(); const prefix = String(body.prefix || '').replace(/^\/+/, ''); if (!isCleanupInputPrefix(prefix)) return json({ error: 'Cleanup is restricted to inputs/. Video templates and delivery assets are protected.' }, 400); const start = new Date(`${body.startDate}T00:00:00.000Z`); const end = new Date(`${body.endDate}T00:00:00.000Z`); end.setUTCDate(end.getUTCDate() + 1); if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) return json({ error: 'Invalid date range' }, 400); const listed = await env.RESULTS_BUCKET.list({ prefix, limit: 1000 }); const keys = listed.objects.filter((item) => item.uploaded >= start && item.uploaded < end && isCleanupEligibleR2Key(item.key)).slice(0, 500).map((item) => item.key); const dryRun = body.dryRun !== false; if (!dryRun && keys.length) await env.RESULTS_BUCKET.delete(keys); return json({ success: true, dryRun, matched: keys.length, deleted: dryRun ? 0 : keys.length, truncated: listed.truncated, samples: keys.slice(0, 20) }); }
   return proxyToNetlify(request, env);
 }

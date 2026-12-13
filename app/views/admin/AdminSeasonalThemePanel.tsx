@@ -18,7 +18,12 @@ export const AdminSeasonalThemePanel: React.FC = () => {
   const [config, setConfig] = useState<SeasonalThemeConfig>(() => ({ ...DEFAULT_SEASONAL_THEME_CONFIG }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [uploadingThemeId, setUploadingThemeId] = useState<SeasonalThemeId | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [uploadFeedbackByTheme, setUploadFeedbackByTheme] = useState<
+    Partial<Record<SeasonalThemeId, { type: 'success' | 'error'; text: string }>>
+  >({});
 
   useEffect(() => {
     let active = true;
@@ -45,18 +50,28 @@ export const AdminSeasonalThemePanel: React.FC = () => {
     });
   };
 
-  const handleSave = async () => {
+  const handleSave = async (overrideConfig?: SeasonalThemeConfig) => {
+    const targetConfig = overrideConfig || config;
     setSaving(true);
+    setSaveFeedback(null);
     try {
-      const res = await saveSeasonalThemeConfig(config);
+      const res = await saveSeasonalThemeConfig(targetConfig);
       if (!res.success) {
-        notify(res.error || 'Không thể lưu cấu hình chủ đề.', 'error');
-        return;
+        const errText = res.error || 'Không thể lưu cấu hình chủ đề.';
+        setSaveFeedback({ type: 'error', text: errText });
+        notify(errText, 'error');
+        return false;
       }
-      broadcastSeasonalThemeUpdate(config);
+      broadcastSeasonalThemeUpdate(targetConfig);
+      const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setSaveFeedback({ type: 'success', text: `Đã lưu & áp dụng toàn hệ thống lúc ${timeStr}` });
       notify('Đã lưu & áp dụng chủ đề lễ hội cho toàn bộ hệ thống!', 'success');
+      return true;
     } catch (err: any) {
-      notify(err?.message || 'Lỗi khi lưu chủ đề.', 'error');
+      const errText = err?.message || 'Lỗi khi lưu chủ đề.';
+      setSaveFeedback({ type: 'error', text: errText });
+      notify(errText, 'error');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -65,28 +80,50 @@ export const AdminSeasonalThemePanel: React.FC = () => {
   const handleUploadAudio = async (themeId: SeasonalThemeId, file: File) => {
     if (!file) return;
     if (!file.type.startsWith('audio/') && !/\.(mp3|wav|ogg|m4a|aac)$/i.test(file.name)) {
-      notify('Vui lòng chọn tệp âm thanh (.mp3, .ogg, .wav, .m4a).', 'warning');
+      const msg = 'Vui lòng chọn tệp âm thanh (.mp3, .ogg, .wav, .m4a).';
+      setUploadFeedbackByTheme((prev) => ({ ...prev, [themeId]: { type: 'error', text: msg } }));
+      notify(msg, 'warning');
       return;
     }
     if (file.size > 15 * 1024 * 1024) {
-      notify('File nhạc nền tối đa 15MB để tải nhanh trên điện thoại.', 'warning');
+      const msg = 'File nhạc nền tối đa 15MB để tải nhanh trên điện thoại.';
+      setUploadFeedbackByTheme((prev) => ({ ...prev, [themeId]: { type: 'error', text: msg } }));
+      notify(msg, 'warning');
       return;
     }
     setUploadingThemeId(themeId);
+    setUploadProgress(5);
+    setUploadFeedbackByTheme((prev) => ({ ...prev, [themeId]: undefined }));
     try {
-      const url = await uploadFileToR2(file, `seasonal-audio/${themeId}`);
-      updateDraft((prev) => ({
-        ...prev,
+      const url = await uploadFileToR2(file, `seasonal-audio/${themeId}`, (pct) => {
+        setUploadProgress(Math.max(5, Math.min(100, Math.round(pct))));
+      });
+      const nextConfig: SeasonalThemeConfig = {
+        ...config,
         musicByTheme: {
-          ...prev.musicByTheme,
+          ...config.musicByTheme,
           [themeId]: url,
         },
+      };
+      setConfig(nextConfig);
+      broadcastSeasonalThemeUpdate(nextConfig);
+      const savedOk = await handleSave(nextConfig);
+      setUploadFeedbackByTheme((prev) => ({
+        ...prev,
+        [themeId]: {
+          type: 'success',
+          text: savedOk
+            ? `✓ Đã tải "${file.name}" lên R2 & lưu tự động thành công!`
+            : `✓ Đã tải "${file.name}" lên R2! Bấm Lưu để áp dụng.`,
+        },
       }));
-      notify(`Đã tải nhạc nền lên R2 cho chủ đề ${themeId}. Hãy bấm Lưu để áp dụng!`, 'success');
     } catch (err: any) {
-      notify(err?.message || 'Tải lên file nhạc nền thất bại.', 'error');
+      const errText = err?.message || 'Tải lên file nhạc nền thất bại.';
+      setUploadFeedbackByTheme((prev) => ({ ...prev, [themeId]: { type: 'error', text: `✕ ${errText}` } }));
+      notify(errText, 'error');
     } finally {
       setUploadingThemeId(null);
+      setUploadProgress(0);
     }
   };
 
@@ -110,14 +147,27 @@ export const AdminSeasonalThemePanel: React.FC = () => {
             Áp dụng đồng bộ cho toàn bộ trang chủ Landing, Đăng nhập, Ứng dụng Desktop &amp; Mobile (giữ nguyên bố cục gốc, bổ sung hiệu ứng nền động, dải tuyết/viền khung, icon đặc trưng và nhạc nền).
           </p>
         </div>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void handleSave()}
-          className="tst-btn-teal h-10 px-5 text-xs font-extrabold cursor-pointer disabled:opacity-55 shrink-0"
-        >
-          {saving ? 'Đang lưu...' : '✓ Lưu & Áp dụng toàn hệ thống'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {saveFeedback && (
+            <span
+              className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold border ${
+                saveFeedback.type === 'success'
+                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-500'
+                  : 'bg-rose-500/15 border-rose-500/35 text-rose-500'
+              }`}
+            >
+              {saveFeedback.type === 'success' ? `✓ ${saveFeedback.text}` : `✕ ${saveFeedback.text}`}
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleSave()}
+            className="tst-btn-teal h-10 px-5 text-xs font-extrabold cursor-pointer disabled:opacity-55 shrink-0"
+          >
+            {saving ? 'Đang lưu...' : '✓ Lưu & Áp dụng toàn hệ thống'}
+          </button>
+        </div>
       </div>
 
       {/* 1. Theme Selector Grid */}
@@ -317,7 +367,7 @@ export const AdminSeasonalThemePanel: React.FC = () => {
                     </div>
                   </div>
                   <label className="px-3 py-1.5 rounded-full bg-[#0ea5ad]/15 hover:bg-[#0ea5ad]/25 border border-[#0ea5ad]/40 text-[#076f77] dark:text-[#67e8f9] text-[11px] font-extrabold cursor-pointer shrink-0">
-                    {isUploading ? 'Đang tải...' : '↑ Tải nhạc MP3'}
+                    {isUploading ? `Đang tải ${uploadProgress}%` : '↑ Tải nhạc MP3'}
                     <input
                       type="file"
                       accept="audio/*,.mp3,.ogg,.wav,.m4a"
@@ -331,6 +381,33 @@ export const AdminSeasonalThemePanel: React.FC = () => {
                     />
                   </label>
                 </div>
+
+                {isUploading && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[10.5px] font-bold text-[#0ea5ad]">
+                      <span>Đang tải nhạc lên R2 (bucket vĩnh viễn)...</span>
+                      <span className="pv-mono">{uploadProgress}%</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-[var(--pv-surface)] overflow-hidden border border-[var(--pv-border)]">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] transition-all duration-200"
+                        style={{ width: `${uploadProgress}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {uploadFeedbackByTheme[theme.id] && !isUploading && (
+                  <div
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${
+                      uploadFeedbackByTheme[theme.id]?.type === 'success'
+                        ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-500'
+                        : 'bg-rose-500/12 border-rose-500/35 text-rose-500'
+                    }`}
+                  >
+                    {uploadFeedbackByTheme[theme.id]?.text}
+                  </div>
+                )}
 
                 <div className="flex items-center gap-1.5">
                   <input
@@ -383,6 +460,29 @@ export const AdminSeasonalThemePanel: React.FC = () => {
             );
           })}
         </div>
+      </div>
+
+      {/* Bottom Save Bar */}
+      <div className="tst-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs font-semibold">
+          {saveFeedback ? (
+            <span className={saveFeedback.type === 'success' ? 'text-emerald-500 font-extrabold' : 'text-rose-500 font-extrabold'}>
+              {saveFeedback.type === 'success' ? `✓ ${saveFeedback.text}` : `✕ ${saveFeedback.text}`}
+            </span>
+          ) : (
+            <span className="text-[var(--pv-muted)]">
+              Nhấn Lưu để đồng bộ toàn bộ cấu hình chủ đề &amp; nhạc nền cho mọi người dùng.
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void handleSave()}
+          className="tst-btn-teal h-10 px-5 text-xs font-extrabold cursor-pointer disabled:opacity-55 shrink-0"
+        >
+          {saving ? 'Đang lưu...' : '✓ Lưu & Áp dụng toàn hệ thống'}
+        </button>
       </div>
     </div>
   );

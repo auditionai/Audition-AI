@@ -842,7 +842,29 @@ export const uploadFileToR2 = async (
             contentType = processed.type;
         } else {
             const arrayBuffer = await file.arrayBuffer();
-            contentType = file.type || 'image/png';
+            const inferredFromName =
+                file instanceof File && file.name
+                    ? (/\.mp3$/i.test(file.name)
+                          ? 'audio/mpeg'
+                          : /\.ogg$/i.test(file.name)
+                            ? 'audio/ogg'
+                            : /\.wav$/i.test(file.name)
+                              ? 'audio/wav'
+                              : /\.m4a$/i.test(file.name)
+                                ? 'audio/mp4'
+                                : /\.aac$/i.test(file.name)
+                                  ? 'audio/aac'
+                                  : /\.mp4$/i.test(file.name)
+                                    ? 'video/mp4'
+                                    : /\.webm$/i.test(file.name)
+                                      ? 'video/webm'
+                                      : '')
+                    : '';
+            const rawType = (file.type || '').trim().toLowerCase();
+            contentType =
+                rawType === 'audio/mp3'
+                    ? 'audio/mpeg'
+                    : rawType || inferredFromName || 'image/png';
             blob = new Blob([arrayBuffer], { type: contentType });
         }
         report(8);

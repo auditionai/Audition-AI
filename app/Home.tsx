@@ -265,7 +265,7 @@ export const Preview10Home: React.FC<PreviewHomeComponentProps> = ({
       <section
         data-pv-animate
         data-tour-id="desktop.home.hero"
-        className={`relative rounded-[22px] md:rounded-[28px] overflow-hidden border min-h-[196px] sm:min-h-[260px] md:min-h-[400px] lg:min-h-[430px] flex flex-col justify-between transition-colors ${
+        className={`pv-seasonal-banner relative rounded-[22px] md:rounded-[28px] overflow-hidden border min-h-[196px] sm:min-h-[260px] md:min-h-[400px] lg:min-h-[430px] flex flex-col justify-between transition-colors ${
           isLight
             ? 'border-[#cfd9e2] shadow-[0_18px_44px_-18px_rgba(15,23,42,0.18)] bg-[#f4f9fc]'
             : 'border-[var(--pv-border-strong)] shadow-2xl bg-[#0b111c]'

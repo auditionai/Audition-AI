@@ -227,6 +227,10 @@ const { notify } = useNotification();
   );
   const [poseImage, setPoseImage] = useState<string | null>(null);
   const [showPoseSlot, setShowPoseSlot] = useState(false);
+  const [showNameOverlay, setShowNameOverlay] = useState(false);
+  const [characterNames, setCharacterNames] = useState<string[]>(() =>
+    Array.from({ length: charCount }, () => '')
+  );
   const [workspaceTab, setWorkspaceTab] = useState<'templates' | 'results' | 'uploads'>('results');
   const [mobileSubTab, setMobileSubTab] = useState<'config' | 'results'>('config');
   const [panelCollapsed, setPanelCollapsed] = useState(false);
@@ -461,6 +465,9 @@ const { notify } = useNotification();
   useEffect(() => {
     setCharacters((prev) =>
       Array.from({ length: charCount }, (_, idx) => prev[idx] || { gender: 'female', image: null })
+    );
+    setCharacterNames((prev) =>
+      Array.from({ length: charCount }, (_, idx) => prev[idx] || '')
     );
   }, [charCount]);
 
@@ -793,7 +800,7 @@ const { notify } = useNotification();
         quality: isGptImageTier ? gptQuality : undefined,
         speed: generationSpeedId,
       },
-      { allowGenericFallback: true }
+      { allowGenericFallback: false }
     );
   }, [auditionPricing, generationSpeedId, gptQuality, isGptImageTier, isGpti2Selected, modelId, resolution]);
 
@@ -825,7 +832,6 @@ const { notify } = useNotification();
   }, [aiModel, gptQuality, isGptImageTier, overrides, pricingEntries, resolution, serverUi, speedUi]);
 
   const isEditMode = feature.toolType === 'editing';
-  const activeEditTier = 'flash' as const;
 
   const configuredEditModelId = useMemo(() => {
     const routeKey = feature.id as GenerationProviderRouteKey;
@@ -837,6 +843,11 @@ const { notify } = useNotification();
     if (allowed?.length) return canonicalGenerationModelId(allowed[0]);
     return 'gpt-image-2.5-flare';
   }, [feature.id, providerConfig]);
+
+  const activeEditTier: 'flash' | 'pro' =
+    feature.id === 'magic_editor_pro' && configuredEditModelId.toLowerCase().includes('pro')
+      ? 'pro'
+      : 'flash';
 
   const configuredEditModelLabel = useMemo(() => {
     const matchedOption = BASE_IMAGE_MODEL_OPTIONS.find(
@@ -871,15 +882,17 @@ const { notify } = useNotification();
     [activeEditTier, feature.id, overrides]
   );
 
+  const unitGenerationCost = isGpti2Selected
+    ? gpti2SelectedPricing?.vcoin ?? (costBreakdown.available ? costBreakdown.vcoin : 5)
+    : costBreakdown.available
+      ? costBreakdown.vcoin
+      : 5;
+
   const originalCost = isEditMode
     ? editCostBreakdown.available
       ? editCostBreakdown.vcoin
       : 5
-    : isGpti2Selected
-      ? gpti2SelectedPricing?.vcoin ?? (costBreakdown.available ? costBreakdown.vcoin : charCount * 5)
-      : costBreakdown.available
-        ? costBreakdown.vcoin
-        : charCount * 5;
+    : Math.max(1, Math.ceil(unitGenerationCost * Math.max(1, charCount)));
 
   const discountActive = Boolean(
     discountConfig &&
@@ -910,16 +923,29 @@ const { notify } = useNotification();
       const mId = getGenerationModelId(m.tier);
       const mProvider = providerConfig ? resolveProviderForModel(providerConfig, mId, providerRouteKey) : 'tst';
       const mIsGpt = ['gpt', 'gpt_flare', 'gpt_sunburst', 'gpt_26_flare', 'gpt_26_sunburst'].includes(m.tier);
-      let basePrice = 5;
+      let unitBasePrice = 5;
 
       if (mProvider === 'gpti2') {
         const p = getAuditionProviderPricing(
           auditionPricing,
           mId,
           { resolution: '1K', quality: mIsGpt ? 'low' : undefined, speed: 'fast' },
-          { allowGenericFallback: true }
+          { allowGenericFallback: false }
         );
-        if (p) basePrice = p.vcoin;
+        if (p) {
+          unitBasePrice = p.vcoin;
+        } else {
+          const tstFallback = getGenerationCostBreakdown({
+            tier: m.tier,
+            resolution: '1k' as any,
+            quality: mIsGpt ? 'low' : undefined,
+            speed: 'fast',
+            serverId: 'vip2',
+            pricingEntries,
+            pricingOverrides: overrides,
+          });
+          if (tstFallback.available && tstFallback.vcoin > 0) unitBasePrice = tstFallback.vcoin;
+        }
       } else {
         const tstCost = getGenerationCostBreakdown({
           tier: m.tier,
@@ -930,9 +956,10 @@ const { notify } = useNotification();
           pricingEntries,
           pricingOverrides: overrides,
         });
-        if (tstCost.available && tstCost.vcoin > 0) basePrice = tstCost.vcoin;
+        if (tstCost.available && tstCost.vcoin > 0) unitBasePrice = tstCost.vcoin;
       }
 
+      const basePrice = Math.max(1, Math.ceil(unitBasePrice * Math.max(1, charCount)));
       const finalPrice =
         discountActive && discountConfig
           ? Math.max(1, Math.floor((basePrice * (100 - discountConfig.discountPercent)) / 100))
@@ -952,7 +979,7 @@ const { notify } = useNotification();
         extraLabel: mProvider === 'gpti2' ? 'AUDITION AI' : 'TST',
       };
     });
-  }, [auditionPricing, discountActive, discountConfig, overrides, pricingEntries, providerConfig, providerRouteKey]);
+  }, [auditionPricing, charCount, discountActive, discountConfig, overrides, pricingEntries, providerConfig, providerRouteKey]);
 
   const triggerFilePick = (target: { kind: 'char'; index: number } | { kind: 'pose' }) => {
     uploadTargetRef.current = target;
@@ -978,6 +1005,48 @@ const { notify } = useNotification();
     };
     reader.readAsDataURL(file);
   };
+
+  const buildCharacterNameOverlayPrompt = useCallback(() => {
+    if (!showNameOverlay) return '';
+    const namedEntries = characterNames
+      .slice(0, Math.max(1, charCount))
+      .map((raw, idx) => ({ index: idx + 1, name: raw.trim() }))
+      .filter((entry) => entry.name.length > 0);
+
+    if (namedEntries.length === 0) return '';
+
+    if (charCount === 1 && namedEntries.length === 1) {
+      const targetName = namedEntries[0].name;
+      return [
+        '[CHARACTER NAME OVERLAY DIRECTIVE]',
+        `Add the exact character name "${targetName}" for the character from @image1 into an open, prominent area of the background near the character.`,
+        '- Visual & Typography Harmony: Design the lettering in a polished, artistic display style (such as glowing script, neon calligraphy, brushed signature, or stylized emblem) whose typography, color palette, lighting, and subtle decorative accents harmonize naturally with the scene theme and tone while remaining crisp, high-contrast, and effortlessly legible.',
+        '- Non-Overlapping Placement: Position the name cleanly in open background negative space adjacent to or slightly above the character. STRICTLY NEVER print, stick, or overlap the text onto the character\'s face, hair, skin, body, clothing, or accessories.',
+        `- Exact Spelling: Render "${targetName}" verbatim with zero typos, no extra characters, and no distorted letters.`,
+      ].join('\n');
+    }
+
+    const mappingLines = namedEntries.map(
+      (entry) =>
+        `- Character from @image${entry.index} (NV ${entry.index}): display the exact name "${entry.name}" positioned clearly above or immediately beside the character from @image${entry.index} so it unmistakably belongs to @image${entry.index}.`
+    );
+    const pairSummary = namedEntries.map((e) => `@image${e.index}="${e.name}"`).join(', ');
+
+    return [
+      '[STRICT PER-CHARACTER NAME MAPPING & OVERLAY DIRECTIVE]',
+      'Add artistic character names into the open background space of the artwork, strictly mapped 1-to-1 to each corresponding reference character:',
+      ...mappingLines,
+      `- Strict Identity-to-Name Binding: NEVER swap, mix up, merge, or misassign names between characters (${pairSummary}). Each name must visually stay tightly anchored beside or above its exact matched character.`,
+      '- Cohesive Typography & Aesthetic: Style all names in a unified, high-aesthetic typography (harmonious font style, theme-matched color palette, subtle glow or soft shadow, and minimal decorative accents) that stands out clearly and cleanly against the background.',
+      '- Non-Overlapping Placement: Place every name strictly in clean background negative space; NEVER let any letter touch or overlap any character\'s face, hair, skin, outfit, or accessories.',
+      '- Exact Spelling: Spell every name verbatim with zero typos, omissions, or duplicated text.',
+    ].join('\n');
+  }, [charCount, characterNames, showNameOverlay]);
+
+  const activeFilledNameCount = useMemo(() => {
+    if (!showNameOverlay) return 0;
+    return characterNames.slice(0, Math.max(1, charCount)).filter((n) => n.trim().length > 0).length;
+  }, [charCount, characterNames, showNameOverlay]);
 
   const handleRender = async () => {
     if (isSubmitting) return;
@@ -1063,9 +1132,15 @@ const { notify } = useNotification();
           }
           const extractMimeType = (input: string) =>
             input.startsWith('data:') ? input.substring(input.indexOf(':') + 1, input.indexOf(';')) : undefined;
+          const nameOverlayDirective = feature.id === 'magic_editor_pro' ? buildCharacterNameOverlayPrompt() : '';
           const instructionPrompt =
             feature.id === 'magic_editor_pro'
-              ? `Act as a professional photo editor. Perform the following edit on the image: "${prompt.trim()}".\nCRITICAL RULES:\n1. KEEP ORIGINAL IMAGE QUALITY AND SIZE. DO NOT DOWNSCALE.\n2. Maintain the original identity, face, and outfit fidelity unless explicitly requested otherwise.\n3. Preserve character stylization and do not humanize or photorealize the subject.\n4. Ensure clean compositing, coherent lighting, and high-detail render quality.\n5. Output a polished high-fidelity result without inventing unrelated elements.`
+              ? [
+                  `Act as a professional photo editor. Perform the following edit on the image: "${prompt.trim()}".\nCRITICAL RULES:\n1. KEEP ORIGINAL IMAGE QUALITY AND SIZE. DO NOT DOWNSCALE.\n2. Maintain the original identity, face, and outfit fidelity unless explicitly requested otherwise.\n3. Preserve character stylization and do not humanize or photorealize the subject.\n4. Ensure clean compositing, coherent lighting, and high-detail render quality.\n5. Output a polished high-fidelity result without inventing unrelated elements.`,
+                  nameOverlayDirective,
+                ]
+                  .filter(Boolean)
+                  .join('\n\n')
               : feature.id === 'sharpen_upscale'
                 ? buildEnhancedVertexEditInstruction('sharpen_upscale', resolution as any)
                 : buildEnhancedVertexEditInstruction('remove_bg_pro', resolution as any);
@@ -1173,20 +1248,27 @@ const { notify } = useNotification();
 
         const userPromptText = prompt.trim();
         const styleDirective = buildAuditionKoreaMmoStylePrompt(feature.defaultPrompt || '');
+        const nameOverlayDirective = buildCharacterNameOverlayPrompt();
         const fullPrompt = isGptImageTier
           ? [
               GPT_IMAGE_25_REFERENCE_LOCK_PROMPT,
               styleDirective,
               userPromptText || feature.defaultPrompt || '',
+              nameOverlayDirective,
             ]
               .filter(Boolean)
               .join('\n\n')
               .trim()
-          : (userPromptText
-              ? (userPromptText.length > 3400
-                  ? userPromptText.slice(0, 4000)
-                  : `${styleDirective}\n\n${userPromptText}`.slice(0, 4000))
-              : styleDirective.slice(0, 4000));
+          : (() => {
+              const reservedLen = nameOverlayDirective ? nameOverlayDirective.length + 2 : 0;
+              const bodyLimit = Math.max(400, 4000 - reservedLen);
+              const baseBody = userPromptText
+                ? (userPromptText.length > bodyLimit - 500
+                    ? userPromptText.slice(0, bodyLimit)
+                    : `${styleDirective}\n\n${userPromptText}`.slice(0, bodyLimit))
+                : styleDirective.slice(0, bodyLimit);
+              return [baseBody, nameOverlayDirective].filter(Boolean).join('\n\n').slice(0, 4000);
+            })();
 
         const queuePayload: ImageGenerateRecipePayload = {
           recipeType: 'image_generate_recipe_v1',
@@ -1275,6 +1357,11 @@ const { notify } = useNotification();
     setPoseImage,
     showPoseSlot,
     setShowPoseSlot,
+    showNameOverlay,
+    setShowNameOverlay,
+    characterNames,
+    setCharacterNames,
+    activeFilledNameCount,
     workspaceTab,
     setWorkspaceTab,
     mobileSubTab,

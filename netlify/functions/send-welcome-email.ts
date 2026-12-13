@@ -1,5 +1,6 @@
 import type { Handler } from '@netlify/functions';
 import { getServiceRoleClient, requireAuthenticatedUser } from './_supabase';
+import { getEnvVar } from './_env-loader';
 
 const headers = {
   'Content-Type': 'application/json',
@@ -90,7 +91,7 @@ export const handler: Handler = async (event) => {
 
   try {
     const { user } = await requireAuthenticatedUser(event);
-    const resendApiKey = String(process.env.RESEND_API_KEY || '').trim();
+    const resendApiKey = getEnvVar('RESEND_API_KEY').trim();
     if (!resendApiKey) {
       return {
         statusCode: 200,
@@ -148,8 +149,8 @@ export const handler: Handler = async (event) => {
       String(meta.full_name || meta.name || meta.display_name || '').trim() ||
       recipientEmail.split('@')[0];
 
-    const fromAddress = String(
-      process.env.WELCOME_EMAIL_FROM || 'Audition AI <support@auditionai.io.vn>',
+    const fromAddress = (
+      getEnvVar('WELCOME_EMAIL_FROM') || 'Audition AI <support@auditionai.io.vn>'
     ).trim();
 
     const resendResp = await fetch('https://api.resend.com/emails', {

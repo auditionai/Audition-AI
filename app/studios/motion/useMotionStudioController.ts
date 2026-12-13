@@ -42,6 +42,7 @@ import {
   getMaxH3ModelSpec,
   isMaxH3VideoModel,
 } from '../../../shared/maxh3Models';
+import { buildAuditionVideoLockedPrompt } from '../../../shared/imagePromptDefaults';
 import { getAllowedModelsForFeature } from '../../../shared/providerRouting';
 import type { MotionGenerateRecipePayload, VideoGenerateRecipePayload } from '../../../shared/queueRecipes';
 import { Preview10AssetPickerModal, type PickerAssetItem } from '../../components/AssetPickerModal';
@@ -631,14 +632,15 @@ const { notify } = useNotification();
 
   const getMaxH3Cost = useCallback(
     (res?: string) => {
-      const optId = buildMaxH3PricingOptionId({ modelId: 'minimax-h3-motion', resolution: res });
+      const optId = buildMaxH3PricingOptionId({ modelId: 'minimax-h3-motion', resolution: res }).toLowerCase();
+      const norm = (v?: string) => String(v || '').trim().toLowerCase();
       const row =
-        auditionPricing.find((p) => p.model_id === 'minimax-h3-motion' && p.option_id === optId) ||
-        auditionPricing.find((p) => p.model_id === 'minimax-h3-max' && p.option_id === optId) ||
+        auditionPricing.find((p) => norm(p.model_id) === 'minimax-h3-motion' && norm(p.option_id) === optId) ||
+        auditionPricing.find((p) => norm(p.model_id) === 'minimax-h3-max' && norm(p.option_id) === optId) ||
         auditionPricing.find(
           (p) =>
-            (p.model_id === 'minimax-h3-motion' || p.model_id === 'minimax-h3-max') &&
-            (p.option_id === 'maxh3-default' || p.option_id === 'default'),
+            (norm(p.model_id) === 'minimax-h3-motion' || norm(p.model_id) === 'minimax-h3-max') &&
+            (norm(p.option_id) === 'maxh3-default' || norm(p.option_id) === 'default'),
         );
       return row && Number(row.audition_price_vcoin) > 0
         ? Math.ceil(Number(row.audition_price_vcoin))
@@ -962,12 +964,18 @@ const { notify } = useNotification();
           throw new Error('Không thể tải video mẫu lên R2. Vui lòng thử lại.');
         }
 
+        const lockedMotionPrompt = buildAuditionVideoLockedPrompt(finalPrompt, {
+          mode: 'motion',
+          hasReferenceImage: true,
+          maxChars: MINIMAX_H3_MAX_SPEC.promptMaxChars,
+        });
+
         const recipePayload: VideoGenerateRecipePayload = {
           recipeType: 'video_generate_recipe_v1',
           provider: 'maxh3',
           mode: 'reference',
           modelId: 'minimax-h3-motion',
-          prompt: finalPrompt.slice(0, MINIMAX_H3_MAX_SPEC.promptMaxChars),
+          prompt: lockedMotionPrompt,
           duration: String(Math.max(2, Math.min(MAX_MOTION_VIDEO_SECONDS, primaryVideoDurationSec))),
           resolution,
           promptExpansionMode,
@@ -1028,10 +1036,14 @@ const { notify } = useNotification();
           typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
             ? crypto.randomUUID()
             : `mc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const lockedTstMotionPrompt = buildAuditionVideoLockedPrompt(finalPrompt, {
+          mode: 'motion',
+          hasReferenceImage: true,
+        });
         const queuePayload: MotionGenerateRecipePayload = {
           recipeType: 'motion_generate_recipe_v1',
           modelId: motionModel,
-          prompt: finalPrompt,
+          prompt: lockedTstMotionPrompt,
           resolution: resolution.toLowerCase(),
           speed: uiSpeedToTst(speedUi),
           serverId: uiServerToTst(serverUi),

@@ -3,6 +3,7 @@ import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { isPreviewNavActive, SECONDARY_NAV } from '../../preview/shared/navItems';
 import { Preview10Logo } from '../components/Logo';
 import { UserAvatar } from '../components/UserAvatar';
+import { SeasonalSettingsInline } from '../../components/SeasonalThemeOverlay';
 import type { ShellViewProps } from './shellShared';
 
 export const ShellMobile: React.FC<ShellViewProps> = ({
@@ -98,7 +99,7 @@ export const ShellMobile: React.FC<ShellViewProps> = ({
       </div>
 
       {/* 3. Mobile Fixed Bottom Tab Bar (5 tabs with center + FAB — matching tramsangtao.com) */}
-      <nav data-tour-id="mobile.layout.bottomnav" className="fixed bottom-0 left-0 right-0 z-40 h-[61px] bg-[var(--pv-surface)] border-t border-[var(--pv-border)] px-2 grid grid-cols-5 items-center">
+      <nav data-tour-id="mobile.layout.bottomnav" className="pv-seasonal-bar fixed bottom-0 left-0 right-0 z-40 h-[61px] bg-[var(--pv-surface)] border-t border-[var(--pv-border)] px-2 grid grid-cols-5 items-center">
         <button
           type="button"
           onClick={() => { setMobileDrawerOpen(false); onNavigate('home'); }}
@@ -502,6 +503,9 @@ export const ShellMobile: React.FC<ShellViewProps> = ({
                     </svg>
                     <span>Mặc định</span>
                   </button>
+                </div>
+                <div className="rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-3">
+                  <SeasonalSettingsInline compact />
                 </div>
               </div>
 

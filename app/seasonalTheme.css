@@ -1,0 +1,541 @@
+/* ============================================================================
+ * AUDITION AI — SEAMLESS MONOLITHIC 3D SEASONAL FRAME SYSTEM
+ * - No floating strips sticking out of corners: the ENTIRE frame (border,
+ *   curved inner top crest, frosted/festive aura & 3D character emblem) is
+ *   molded seamlessly to the exact border-radius of every card & banner!
+ * - High-contrast adaptive shading for BOTH Light mode & Dark mode.
+ * ============================================================================ */
+
+@keyframes pvSeasonalFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@keyframes pvSeasonalSoundBar {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+.pv-seasonal-sound-bar {
+  transform-origin: bottom center;
+  animation: pvSeasonalSoundBar 0.85s ease-in-out infinite;
+}
+.pv-seasonal-sound-bar:nth-child(2) { animation-delay: 0.2s; }
+.pv-seasonal-sound-bar:nth-child(3) { animation-delay: 0.4s; }
+
+/* NEVER override fixed / sticky / absolute elements (like mobile bottom nav)! */
+html[data-seasonal-theme][data-seasonal-caps='on'] .tst-card:not(.fixed):not(.sticky):not(.absolute),
+html[data-seasonal-theme][data-seasonal-caps='on'] .pv-seasonal-cap:not(.fixed):not(.sticky):not(.absolute),
+html[data-seasonal-theme][data-seasonal-caps='on'] .pv-seasonal-banner:not(.fixed):not(.sticky):not(.absolute),
+html[data-seasonal-theme][data-seasonal-caps='on'] .tst-btn-teal:not(.fixed):not(.sticky):not(.absolute),
+html[data-seasonal-theme][data-seasonal-caps='on'] .tst-btn-cyan:not(.fixed):not(.sticky):not(.absolute),
+html[data-seasonal-theme][data-seasonal-caps='on'] .tst-btn-cyan-rect:not(.fixed):not(.sticky):not(.absolute),
+html[data-seasonal-theme][data-seasonal-caps='on'] .pv-seasonal-cta:not(.fixed):not(.sticky):not(.absolute),
+html[data-seasonal-theme][data-seasonal-caps='on'] .pv-seasonal-brand:not(.fixed):not(.sticky):not(.absolute) {
+  position: relative;
+}
+
+/* Shared monolithic inner overlay (matches card's EXACT border-radius 100%) */
+html[data-seasonal-theme][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme][data-seasonal-caps='on'] .pv-seasonal-cap::before,
+html[data-seasonal-theme][data-seasonal-caps='on'] .pv-seasonal-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* ============================================================================
+ * 1. CHRISTMAS / WINTER — MONOLITHIC FROSTED ICE FRAME, 3D SANTA & SANTA HATS
+ * ============================================================================ */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-cap,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-banner {
+  border-color: rgba(186, 230, 253, 0.55) !important;
+  box-shadow:
+    inset 0 3.5px 0 0 rgba(240, 249, 255, 0.92),
+    inset 0 1px 0 1px rgba(125, 211, 252, 0.25),
+    0 12px 30px -14px rgba(56, 189, 248, 0.35);
+}
+
+/* Soft frosted snow mist molded cleanly INSIDE the exact curved top edge */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-cap::before,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-banner::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(186, 230, 253, 0.1) 12px, transparent 34px);
+}
+
+/* High-contrast Light Mode glacier frame so it POPS cleanly on white backgrounds */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'][data-seasonal-mode='light'] .tst-card,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'][data-seasonal-mode='light'] .pv-seasonal-cap,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'][data-seasonal-mode='light'] .pv-seasonal-banner {
+  border-color: rgba(56, 189, 248, 0.65) !important;
+  box-shadow:
+    inset 0 3.5px 0 0 rgba(56, 189, 248, 0.85),
+    inset 0 5px 0 0 rgba(224, 242, 254, 0.9),
+    0 10px 26px -12px rgba(2, 132, 199, 0.28);
+}
+
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'][data-seasonal-mode='light'] .tst-card::before,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'][data-seasonal-mode='light'] .pv-seasonal-cap::before,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'][data-seasonal-mode='light'] .pv-seasonal-banner::before {
+  background:
+    linear-gradient(180deg, rgba(125, 211, 252, 0.34) 0%, rgba(224, 242, 254, 0.16) 14px, transparent 36px);
+}
+
+/* 3D Cute Santa & Reindeer perched on major cards */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-card::after {
+  content: '';
+  position: absolute;
+  top: -17px;
+  right: 16px;
+  width: 30px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 12;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cdefs%3E%3CradialGradient id='f' cx='45%25' cy='40%25' r='55%25'%3E%3Cstop offset='0%25' stop-color='%23ffedd5'/%3E%3Cstop offset='100%25' stop-color='%23fdba74'/%3E%3C/radialGradient%3E%3ClinearGradient id='h' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f87171'/%3E%3Cstop offset='60%25' stop-color='%23dc2626'/%3E%3Cstop offset='100%25' stop-color='%23991b1b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse cx='20' cy='29' rx='13' ry='4.5' fill='%23dc2626'/%3E%3Ccircle cx='20' cy='18' r='9' fill='url(%23f)'/%3E%3Cpath d='M11 19 C11 27 29 27 29 19 C26 23 14 23 11 19 Z' fill='%23ffffff' stroke='%23cbd5e1' stroke-width='0.6'/%3E%3Ccircle cx='16.8' cy='16.5' r='1.2' fill='%230f172a'/%3E%3Ccircle cx='23.2' cy='16.5' r='1.2' fill='%230f172a'/%3E%3Ccircle cx='20' cy='18.8' r='1.7' fill='%23ef4444'/%3E%3Cpath d='M10 13 C12 3 24 0 32 7 C28 8 27 11 29 13 Z' fill='url(%23h)'/%3E%3Crect x='9.5' y='11.5' width='21' height='3.8' rx='1.9' fill='%23ffffff' stroke='%23cbd5e1' stroke-width='0.6'/%3E%3Ccircle cx='33' cy='8' r='2.8' fill='%23ffffff' stroke='%23cbd5e1' stroke-width='0.6'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.28));
+}
+
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-card:nth-of-type(even)::after {
+  width: 30px;
+  height: 26px;
+  top: -19px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'%3E%3Cdefs%3E%3CradialGradient id='rd' cx='40%25' cy='35%25' r='60%25'%3E%3Cstop offset='0%25' stop-color='%23d97706'/%3E%3Cstop offset='100%25' stop-color='%2378350f'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M13 11 L9 3 M11 7 L7 7 M27 11 L31 3 M29 7 L33 7' stroke='%2392400e' stroke-width='2.2' stroke-linecap='round'/%3E%3Cellipse cx='11' cy='15' rx='3.2' ry='2' fill='%23b45309' transform='rotate(-25 11 15)'/%3E%3Cellipse cx='29' cy='15' rx='3.2' ry='2' fill='%23b45309' transform='rotate(25 29 15)'/%3E%3Ccircle cx='20' cy='21' r='9.5' fill='url(%23rd)'/%3E%3Cellipse cx='20' cy='24.5' rx='6' ry='4.5' fill='%23fef3c7'/%3E%3Ccircle cx='16.5' cy='18.5' r='1.3' fill='%230f172a'/%3E%3Ccircle cx='23.5' cy='18.5' r='1.3' fill='%230f172a'/%3E%3Ccircle cx='20' cy='23' r='2.8' fill='%23ef4444'/%3E%3Ccircle cx='19' cy='22' r='0.9' fill='%23fecaca'/%3E%3C/svg%3E");
+}
+
+/* 3D Santa & Pine corner crest tucked cleanly INSIDE Hero Banner top-right */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-banner::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 44px;
+  height: 40px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 44'%3E%3Cdefs%3E%3ClinearGradient id='tr' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322c55e'/%3E%3Cstop offset='100%25' stop-color='%2315803d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='24,4 11,22 37,22' fill='url(%23tr)'/%3E%3Cpolygon points='24,13 8,33 40,33' fill='url(%23tr)'/%3E%3Crect x='20.5' y='33' width='7' height='7' rx='1.5' fill='%2392400e'/%3E%3Cpolygon points='24,0 25.5,4 29.5,4 26.2,6.4 27.5,10.2 24,7.8 20.5,10.2 21.8,6.4 18.5,4 22.5,4' fill='%23facc15'/%3E%3Ccircle cx='20' cy='18' r='2.2' fill='%23ef4444'/%3E%3Ccircle cx='29' cy='21' r='2.2' fill='%2338bdf8'/%3E%3Ccircle cx='16' cy='28' r='2.3' fill='%23facc15'/%3E%3Ccircle cx='26' cy='29' r='2.3' fill='%23ef4444'/%3E%3Ccircle cx='33' cy='28' r='2' fill='%23f472b6'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 4px 8px rgba(2, 8, 23, 0.35));
+}
+
+/* 3D Glossy Santa Hat perched on ALL Primary CTA Buttons */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-btn-teal,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-btn-cyan,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-btn-cyan-rect,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-cta {
+  overflow: visible !important;
+  box-shadow:
+    inset 0 2.5px 0 rgba(255, 255, 255, 0.85),
+    0 6px 18px -5px rgba(14, 165, 233, 0.55);
+}
+
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-btn-teal::after,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-btn-cyan::after,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .tst-btn-cyan-rect::after,
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-cta::after {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: -4px;
+  width: 22px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 15;
+  transform: rotate(-16deg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Cdefs%3E%3ClinearGradient id='sh' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f87171'/%3E%3Cstop offset='55%25' stop-color='%23dc2626'/%3E%3Cstop offset='100%25' stop-color='%23991b1b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5 20 C7 7 18 1 28 8 C23 9 21 13 22 19 Z' fill='url(%23sh)'/%3E%3Crect x='3' y='18' width='22' height='5.5' rx='2.75' fill='%23ffffff' stroke='%23cbd5e1' stroke-width='0.9'/%3E%3Ccircle cx='28.5' cy='9' r='3.3' fill='%23ffffff' stroke='%23cbd5e1' stroke-width='0.9'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.3));
+}
+
+/* Seamless frosted rim on Mobile Bottom Nav */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-bar {
+  border-top-color: rgba(125, 211, 252, 0.7) !important;
+  box-shadow: inset 0 2.5px 0 0 rgba(224, 242, 254, 0.9), 0 -4px 16px -4px rgba(14, 165, 233, 0.25);
+}
+
+/* 3D Santa Hat on Brand Logo */
+html[data-seasonal-theme='christmas'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: -5px;
+  width: 25px;
+  height: 21px;
+  pointer-events: none;
+  z-index: 15;
+  transform: rotate(-16deg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Cdefs%3E%3ClinearGradient id='sh2' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f87171'/%3E%3Cstop offset='55%25' stop-color='%23dc2626'/%3E%3Cstop offset='100%25' stop-color='%23991b1b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5 20 C7 7 18 1 28 8 C23 9 21 13 22 19 Z' fill='url(%23sh2)'/%3E%3Crect x='3' y='18' width='22' height='5.5' rx='2.75' fill='%23ffffff' stroke='%23cbd5e1' stroke-width='0.9'/%3E%3Ccircle cx='28.5' cy='9' r='3.3' fill='%23ffffff' stroke='%23cbd5e1' stroke-width='0.9'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+}
+
+/* ============================================================================
+ * 2. TET / LUNAR NEW YEAR — MONOLITHIC CRIMSON-GOLD FRAME, LANTERN & LÌ XÌ
+ * ============================================================================ */
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-cap,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-banner {
+  border-color: rgba(245, 158, 11, 0.65) !important;
+  box-shadow:
+    inset 0 3.5px 0 0 rgba(251, 191, 36, 0.92),
+    inset 0 1px 0 1px rgba(220, 38, 38, 0.35),
+    0 12px 28px -12px rgba(220, 38, 38, 0.3);
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-cap::before,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-banner::before {
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.2) 0%, rgba(220, 38, 38, 0.08) 14px, transparent 36px);
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-bar {
+  border-top-color: rgba(245, 158, 11, 0.7) !important;
+  box-shadow: inset 0 2.5px 0 0 rgba(251, 191, 36, 0.9);
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-card::after,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-banner::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 26px;
+  height: 32px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 40'%3E%3Cdefs%3E%3CradialGradient id='ln' cx='38%25' cy='35%25' r='60%25'%3E%3Cstop offset='0%25' stop-color='%23f87171'/%3E%3Cstop offset='60%25' stop-color='%23dc2626'/%3E%3Cstop offset='100%25' stop-color='%237f1d1d'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect x='11' y='3' width='10' height='3' rx='1.5' fill='%23fbbf24'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='10' fill='url(%23ln)' stroke='%23fbbf24' stroke-width='1.1'/%3E%3Cellipse cx='16' cy='16' rx='5.5' ry='9.5' fill='none' stroke='%23fde047' stroke-width='0.8'/%3E%3Crect x='11' y='25' width='10' height='3' rx='1.5' fill='%23fbbf24'/%3E%3Cline x1='16' y1='28' x2='16' y2='38' stroke='%23f59e0b' stroke-width='1.8'/%3E%3Cline x1='13' y1='28' x2='12' y2='36' stroke='%23ef4444' stroke-width='1.2'/%3E%3Cline x1='19' y1='28' x2='20' y2='36' stroke='%23ef4444' stroke-width='1.2'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 3px 4px rgba(153, 27, 27, 0.35));
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-card::after {
+  top: -14px;
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-btn-teal,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-btn-cyan,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-btn-cyan-rect,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-cta {
+  overflow: visible !important;
+  box-shadow: inset 0 2px 0 rgba(253, 224, 71, 0.8), 0 6px 16px -5px rgba(220, 38, 38, 0.45);
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-btn-teal::after,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-btn-cyan::after,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .tst-btn-cyan-rect::after,
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-cta::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: -4px;
+  width: 19px;
+  height: 22px;
+  pointer-events: none;
+  z-index: 15;
+  transform: rotate(-14deg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Crect x='2' y='2' width='20' height='24' rx='3' fill='%23dc2626' stroke='%23fbbf24' stroke-width='1.4'/%3E%3Cpath d='M2 7 L12 13 L22 7' fill='none' stroke='%23fde047' stroke-width='1.3'/%3E%3Ccircle cx='12' cy='13.5' r='3.5' fill='%23fbbf24'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
+}
+
+html[data-seasonal-theme='tet'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  width: 21px;
+  height: 21px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23facc15' stroke='%23d97706' stroke-width='0.7'%3E%3Ccircle cx='12' cy='5.5' r='3.5'/%3E%3Ccircle cx='18.2' cy='10' r='3.5'/%3E%3Ccircle cx='15.8' cy='17.2' r='3.5'/%3E%3Ccircle cx='8.2' cy='17.2' r='3.5'/%3E%3Ccircle cx='5.8' cy='10' r='3.5'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23dc2626'/%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+ * 3. SPRING — MONOLITHIC SAKURA PINK FRAME & SPRING BUTTERFLY
+ * ============================================================================ */
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-cap,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-banner {
+  border-color: rgba(244, 114, 182, 0.58) !important;
+  box-shadow:
+    inset 0 3.5px 0 0 rgba(249, 168, 212, 0.92),
+    0 12px 28px -12px rgba(236, 72, 153, 0.25);
+}
+
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-cap::before,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-banner::before {
+  background: linear-gradient(180deg, rgba(244, 114, 182, 0.22) 0%, rgba(251, 207, 232, 0.08) 14px, transparent 36px);
+}
+
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-bar {
+  border-top-color: rgba(244, 114, 182, 0.65) !important;
+  box-shadow: inset 0 2.5px 0 0 rgba(249, 168, 212, 0.9);
+}
+
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-card::after,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-banner::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 28px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cellipse cx='10' cy='11' rx='8' ry='6.5' fill='%23f472b6' transform='rotate(-20 10 11)'/%3E%3Cellipse cx='22' cy='11' rx='8' ry='6.5' fill='%23ec4899' transform='rotate(20 22 11)'/%3E%3Cellipse cx='11.5' cy='19' rx='5.5' ry='4.5' fill='%23fbcfe8'/%3E%3Cellipse cx='20.5' cy='19' rx='5.5' ry='4.5' fill='%23f9a8d4'/%3E%3Crect x='14.8' y='7' width='2.4' height='15' rx='1.2' fill='%23831843'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(219, 39, 119, 0.35));
+}
+
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-card::after {
+  top: -14px;
+}
+
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-btn-teal,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-btn-cyan,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-btn-cyan-rect,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-cta {
+  overflow: visible !important;
+}
+
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-btn-teal::after,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-btn-cyan::after,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .tst-btn-cyan-rect::after,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-cta::after,
+html[data-seasonal-theme='spring'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: -4px;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23f9a8d4' stroke='%23ec4899' stroke-width='0.7'%3E%3Ccircle cx='12' cy='5.5' r='3.5'/%3E%3Ccircle cx='18.2' cy='10' r='3.5'/%3E%3Ccircle cx='15.8' cy='17.2' r='3.5'/%3E%3Ccircle cx='8.2' cy='17.2' r='3.5'/%3E%3Ccircle cx='5.8' cy='10' r='3.5'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23fde047'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(219, 39, 119, 0.3));
+}
+
+/* ============================================================================
+ * 4. SUMMER — MONOLITHIC OCEAN-SUNSHINE FRAME & COOL SUNGLASSES SUN
+ * ============================================================================ */
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-cap,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-banner {
+  border-color: rgba(6, 182, 212, 0.62) !important;
+  box-shadow:
+    inset 0 3.5px 0 0 rgba(34, 211, 238, 0.92),
+    0 12px 28px -12px rgba(6, 182, 212, 0.3);
+}
+
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-cap::before,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-banner::before {
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.2) 0%, rgba(34, 211, 238, 0.1) 14px, transparent 36px);
+}
+
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-bar {
+  border-top-color: rgba(34, 211, 238, 0.7) !important;
+  box-shadow: inset 0 2.5px 0 0 rgba(250, 204, 21, 0.85);
+}
+
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-card::after,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-banner::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='sun' cx='40%25' cy='35%25' r='60%25'%3E%3Cstop offset='0%25' stop-color='%23fef08a'/%3E%3Cstop offset='65%25' stop-color='%23facc15'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='10.5' fill='url(%23sun)' stroke='%23fbbf24' stroke-width='1.5'/%3E%3Crect x='8' y='12.5' width='7' height='4.5' rx='1.5' fill='%230f172a'/%3E%3Crect x='17' y='12.5' width='7' height='4.5' rx='1.5' fill='%230f172a'/%3E%3Cline x1='15' y1='14.5' x2='17' y2='14.5' stroke='%230f172a' stroke-width='1.4'/%3E%3Cpath d='M12.5 20.5 Q16 23 19.5 20.5' fill='none' stroke='%2392400e' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 4px rgba(245, 158, 11, 0.4));
+}
+
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-card::after {
+  top: -15px;
+}
+
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-btn-teal,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-btn-cyan,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-btn-cyan-rect,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-cta {
+  overflow: visible !important;
+}
+
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-btn-teal::after,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-btn-cyan::after,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .tst-btn-cyan-rect::after,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-cta::after,
+html[data-seasonal-theme='summer'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: -4px;
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6' fill='%23facc15' stroke='%23f59e0b' stroke-width='1.3'/%3E%3Cg stroke='%23facc15' stroke-width='1.8' stroke-linecap='round'%3E%3Cline x1='12' y1='1.5' x2='12' y2='4'/%3E%3Cline x1='12' y1='20' x2='12' y2='22.5'/%3E%3Cline x1='1.5' y1='12' x2='4' y2='12'/%3E%3Cline x1='20' y1='12' x2='22.5' y2='12'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+ * 5. VALENTINE — MONOLITHIC RUBY-ROSE FRAME & LOVE LETTER
+ * ============================================================================ */
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-cap,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-banner {
+  border-color: rgba(244, 63, 94, 0.58) !important;
+  box-shadow:
+    inset 0 3.5px 0 0 rgba(251, 113, 133, 0.92),
+    0 12px 28px -12px rgba(225, 29, 72, 0.28);
+}
+
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-cap::before,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-banner::before {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.2) 0%, rgba(251, 113, 133, 0.08) 14px, transparent 36px);
+}
+
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-bar {
+  border-top-color: rgba(244, 63, 94, 0.65) !important;
+  box-shadow: inset 0 2.5px 0 0 rgba(251, 113, 133, 0.9);
+}
+
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-card::after,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-banner::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 28px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 26'%3E%3Crect x='2' y='4' width='28' height='19' rx='3' fill='%23fff1f2' stroke='%23f43f5e' stroke-width='1.5'/%3E%3Cpath d='M3 5 L16 15 L29 5' fill='none' stroke='%23fda4af' stroke-width='1.5'/%3E%3Cpath d='M16 19 s-4-2.5-5.3-4.8 C9.6 12.2 10.8 10 13 10 c1.2 0 2.2.7 3 1.7 .8-1 1.8-1.7 3-1.7 2.2 0 3.4 2.2 2.3 4.2 C20 16.5 16 19 16 19z' fill='%23e11d48'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 4px rgba(225, 29, 72, 0.35));
+}
+
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-card::after {
+  top: -14px;
+}
+
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-btn-teal,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-btn-cyan,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-btn-cyan-rect,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-cta {
+  overflow: visible !important;
+}
+
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-btn-teal::after,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-btn-cyan::after,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .tst-btn-cyan-rect::after,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-cta::after,
+html[data-seasonal-theme='valentine'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: -4px;
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+  z-index: 15;
+  transform: rotate(-12deg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3CradialGradient id='ht' cx='35%25' cy='30%25' r='65%25'%3E%3Cstop offset='0%25' stop-color='%23fda4af'/%3E%3Cstop offset='50%25' stop-color='%23f43f5e'/%3E%3Cstop offset='100%25' stop-color='%239f1239'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M12 21s-7-4.5-9.3-8.6C.8 9 2.7 5 6.5 5c2.1 0 3.7 1.2 4.5 2.6.8-1.4 2.4-2.6 4.5-2.6 3.8 0 5.7 4 3.8 7.4C19 16.5 12 21 12 21z' fill='url(%23ht)' stroke='%23ffffff' stroke-width='1.1'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(225, 29, 72, 0.35));
+}
+
+/* ============================================================================
+ * 6. AUTUMN / MID-AUTUMN — MONOLITHIC AMBER-GOLD FRAME & FULL MOON
+ * ============================================================================ */
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-card,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-cap,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-banner {
+  border-color: rgba(249, 115, 22, 0.58) !important;
+  box-shadow:
+    inset 0 3.5px 0 0 rgba(251, 191, 36, 0.9),
+    0 12px 28px -12px rgba(234, 88, 12, 0.28);
+}
+
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-card::before,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-cap::before,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-banner::before {
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.2) 0%, rgba(249, 115, 22, 0.08) 14px, transparent 36px);
+}
+
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-bar {
+  border-top-color: rgba(249, 115, 22, 0.65) !important;
+  box-shadow: inset 0 2.5px 0 0 rgba(251, 191, 36, 0.9);
+}
+
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-card::after,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-banner::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 26px;
+  height: 26px;
+  pointer-events: none;
+  z-index: 15;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cdefs%3E%3CradialGradient id='mn' cx='35%25' cy='35%25' r='65%25'%3E%3Cstop offset='0%25' stop-color='%23fef9c3'/%3E%3Cstop offset='60%25' stop-color='%23fbbf24'/%3E%3Cstop offset='100%25' stop-color='%23d97706'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='14' cy='14' r='11' fill='url(%23mn)' stroke='%23fef08a' stroke-width='1.2'/%3E%3Ccircle cx='10' cy='11' r='2' fill='%23f59e0b' opacity='0.45'/%3E%3Ccircle cx='17.5' cy='16' r='2.6' fill='%23f59e0b' opacity='0.35'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 5px rgba(245, 158, 11, 0.45));
+}
+
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-card::after {
+  top: -15px;
+}
+
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-btn-teal,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-btn-cyan,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-btn-cyan-rect,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-cta {
+  overflow: visible !important;
+}
+
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-btn-teal::after,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-btn-cyan::after,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .tst-btn-cyan-rect::after,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-cta::after,
+html[data-seasonal-theme='autumn'][data-seasonal-caps='on'] .pv-seasonal-brand::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: -4px;
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+  z-index: 15;
+  transform: rotate(-14deg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 L14.5 7.2 L19.2 5.4 L17 10.6 L21.2 12.4 L16 14.8 L16.8 18.2 L12 16.5 L7.2 18.2 L8 14.8 L2.8 12.4 L7 10.6 L4.8 5.4 L9.5 7.2 Z' fill='%23f97316' stroke='%23fef08a' stroke-width='0.9'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 2px 3px rgba(194, 65, 12, 0.35));
+}

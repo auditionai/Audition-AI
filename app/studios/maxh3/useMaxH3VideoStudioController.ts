@@ -24,6 +24,7 @@ import {
   type MaxH3ModelSpec,
   type MaxH3VideoMode,
 } from '../../../shared/maxh3Models';
+import { buildAuditionVideoLockedPrompt } from '../../../shared/imagePromptDefaults';
 import { getAllowedModelsForFeature } from '../../../shared/providerRouting';
 import type { VideoGenerateRecipePayload } from '../../../shared/queueRecipes';
 import { Feature, GeneratedImage, GenerationDiscountConfig, ViewId } from '../../../types';
@@ -99,6 +100,7 @@ const { notify } = useNotification();
   const [prompt, setPrompt] = useState('');
   const [startFrameUrl, setStartFrameUrl] = useState<string | null>(null);
   const [endFrameUrl, setEndFrameUrl] = useState<string | null>(null);
+  const [showEndFrame, setShowEndFrame] = useState(false);
   const [referenceItems, setReferenceItems] = useState<ReferenceMediaItem[]>([]);
   const [duration, setDuration] = useState<number | 'auto'>(5);
   const [resolution, setResolution] = useState<string>('768P');
@@ -495,10 +497,13 @@ const { notify } = useNotification();
   const getCostForModel = useCallback(
     (modelId: string, res?: string) => {
       const mSpec = getMaxH3ModelSpec(modelId);
-      const optId = buildMaxH3PricingOptionId({ modelId, resolution: res });
+      const optId = buildMaxH3PricingOptionId({ modelId, resolution: res }).toLowerCase();
+      const norm = (v?: string) => String(v || '').trim().toLowerCase();
       const row =
-        auditionPricing.find((p) => p.model_id === modelId && p.option_id === optId) ||
-        auditionPricing.find((p) => p.model_id === modelId && (p.option_id === 'maxh3-default' || p.option_id === 'default'));
+        auditionPricing.find((p) => norm(p.model_id) === norm(modelId) && norm(p.option_id) === optId) ||
+        auditionPricing.find(
+          (p) => norm(p.model_id) === norm(modelId) && (norm(p.option_id) === 'maxh3-default' || norm(p.option_id) === 'default'),
+        );
       return row && Number(row.audition_price_vcoin) > 0
         ? Math.ceil(Number(row.audition_price_vcoin))
         : mSpec.defaultVcoinPerVideo;
@@ -829,13 +834,21 @@ const { notify } = useNotification();
         .replace(/@video(\d+)\b/gi, 'Video $1')
         .replace(/@audio(\d+)\b/gi, 'Audio $1')
         .slice(0, spec.promptMaxChars);
+      const hasRefImage =
+        (mode === 'image' && Boolean(startFrameUrl)) ||
+        (mode === 'reference' && refImages.length > 0);
+      const lockedMaxH3Prompt = buildAuditionVideoLockedPrompt(normalizedPrompt, {
+        mode: 'video',
+        hasReferenceImage: hasRefImage,
+        maxChars: spec.promptMaxChars,
+      });
 
       const recipePayload: VideoGenerateRecipePayload = {
         recipeType: 'video_generate_recipe_v1',
         provider: 'maxh3',
         mode,
         modelId: selectedModelId,
-        prompt: normalizedPrompt,
+        prompt: lockedMaxH3Prompt,
         duration: String(duration),
         ...(resolution ? { resolution } : {}),
         ...(spec.fpsOptions?.length ? { fps } : {}),
@@ -915,6 +928,8 @@ const { notify } = useNotification();
     setStartFrameUrl,
     endFrameUrl,
     setEndFrameUrl,
+    showEndFrame,
+    setShowEndFrame,
     referenceItems,
     setReferenceItems,
     duration,

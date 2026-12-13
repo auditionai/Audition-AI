@@ -98,16 +98,35 @@ const getDirectEditServerCost = async (
   }
 
   const overridePrice = Number(data?.audition_price_vcoin);
-  const costVcoin = Number.isFinite(overridePrice) && overridePrice > 0
+  const originalCostVcoin = Number.isFinite(overridePrice) && overridePrice > 0
     ? Math.ceil(overridePrice)
     : Math.ceil(defaultPrice);
+
+  const { data: discountSetting } = await admin
+    .from('system_settings')
+    .select('value')
+    .eq('key', 'generation_discount')
+    .maybeSingle();
+  const discount = discountSetting?.value || {};
+  const discountPercent = Math.max(0, Math.min(90, Math.floor(Number(discount.discountPercent || 0))));
+  const appliesTo = String(discount.appliesTo || 'all');
+  const activeDiscount =
+    discount.isActive === true &&
+    discountPercent > 0 &&
+    (appliesTo === 'all' || appliesTo === 'image') &&
+    Date.parse(String(discount.startTime || '')) <= Date.now() &&
+    Date.parse(String(discount.endTime || '')) > Date.now();
+  const costVcoin = activeDiscount
+    ? Math.max(1, Math.floor((originalCostVcoin * (100 - discountPercent)) / 100))
+    : originalCostVcoin;
 
   return {
     costVcoin,
     pricing: {
       model_id: normalizedToolId,
       config_key: optionId,
-      base_vcoin: costVcoin,
+      base_vcoin: originalCostVcoin,
+      discount_percent: activeDiscount ? discountPercent : 0,
       source: Number.isFinite(overridePrice) && overridePrice > 0 ? 'model_pricing_override' : 'direct_edit_default',
     },
   };

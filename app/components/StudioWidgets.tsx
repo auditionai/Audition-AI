@@ -572,7 +572,14 @@ export const Preview10UploadedAssetsGrid: React.FC<UploadedAssetsGridProps> = ({
                 className="group relative rounded-2xl overflow-hidden border border-[var(--pv-border)] bg-[#0f172a] aspect-square"
               >
                 {item.kind === 'video' ? (
-                  <video src={item.url} muted playsInline className="w-full h-full object-cover" />
+                  <video
+                    src={withVideoThumbnailFragment(item.url)}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    onLoadedMetadata={handleVideoThumbnailLoaded}
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <img src={item.url} alt={item.label || 'Uploaded'} className="w-full h-full object-cover" />
                 )}
@@ -607,6 +614,29 @@ export const getExpiredMediaPlaceholder = (isVideo?: boolean): string =>
 
 export const isMediaExpiredByAge = (timestamp?: number): boolean =>
   Boolean(timestamp && Date.now() - timestamp > R2_RETENTION_MS);
+
+/**
+ * Appends `#t=0.1` to video URLs so iOS Safari / mobile WebKit decodes and
+ * paints the first keyframe as a thumbnail instead of a black box when no
+ * explicit `poster` image exists.
+ */
+export const withVideoThumbnailFragment = (url?: string | null): string => {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (raw.startsWith('data:') || raw.includes('#')) return raw;
+  return `${raw}#t=0.1`;
+};
+
+export const handleVideoThumbnailLoaded = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+  const video = e.currentTarget;
+  if (video.paused && video.currentTime === 0 && Number.isFinite(video.duration) && video.duration > 0.1) {
+    try {
+      video.currentTime = Math.min(0.1, video.duration / 2);
+    } catch {
+      // Ignore seek errors on unready streams
+    }
+  }
+};
 
 interface ResilientMediaProps {
   url?: string | null;
@@ -654,12 +684,14 @@ export const Preview10ResilientMedia: React.FC<ResilientMediaProps> = ({
   if (isVideo) {
     return (
       <video
-        src={url}
+        src={autoPlay ? url : withVideoThumbnailFragment(url)}
         controls={controls}
-        muted={muted}
+        muted={muted ?? true}
         autoPlay={autoPlay}
-        playsInline={playsInline}
+        playsInline={playsInline ?? true}
+        preload="metadata"
         className={className}
+        onLoadedMetadata={!autoPlay ? handleVideoThumbnailLoaded : undefined}
         onError={() => setFailed(true)}
       />
     );

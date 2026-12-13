@@ -18,11 +18,14 @@ export interface CaulenhauSampleCategory {
 
 export interface CaulenhauSamplePrompt {
   id: string;
+  title?: string;
+  hashtags?: string[];
   image_url: string;
   thumbnail_url?: string;
   prompt: string;
   category: string;
   source_category_id?: number;
+  category_ids?: number[];
   created_at?: string;
   views?: number;
   external_use_count?: number;
@@ -526,6 +529,111 @@ export const fetchCaulenhauTop10 = async (client: any): Promise<CaulenhauSampleP
   return finalTop10;
 };
 
+const NEWEST10_VERIFIED_CACHE_KEY = 'auditionai:caulenhau-newest10-verified:v1';
+
+export const fetchCaulenhauNewest10 = async (client: any): Promise<CaulenhauSamplePrompt[]> => {
+  if (!client) {
+    throw new Error('Chưa kết nối được dữ liệu CauLenhAu.');
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const cachedRaw = window.sessionStorage.getItem(NEWEST10_VERIFIED_CACHE_KEY);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw) as { savedAt?: number; items?: CaulenhauSamplePrompt[] };
+        if (
+          parsed.savedAt &&
+          Date.now() - parsed.savedAt < 10 * 60 * 1000 &&
+          Array.isArray(parsed.items) &&
+          parsed.items.length > 0
+        ) {
+          return parsed.items;
+        }
+      }
+    } catch {
+      // Ignore sessionStorage errors.
+    }
+  }
+
+  const allCategory = CAULENHAU_SAMPLE_CATEGORIES[0];
+  const [cmsRes, imagesRes] = await Promise.all([
+    client.from('app_settings').select('value').eq('key', 'cms_config').maybeSingle(),
+    buildSampleQuery(
+      client,
+      allCategory,
+      'id, image_url, thumbnail_url, prompt, created_at, views, image_categories!inner(category_id)',
+    )
+      .order('created_at', { ascending: false, nullsFirst: false })
+      .order('id', { ascending: false })
+      .range(0, 59),
+  ]);
+
+  if (imagesRes.error) {
+    throw imagesRes.error;
+  }
+
+  const rawPrivateIds = Array.isArray(cmsRes?.data?.value?.privateIds)
+    ? cmsRes.data.value.privateIds.map((id: unknown) => String(id))
+    : [];
+  const privateSet = new Set<string>(rawPrivateIds);
+
+  const seen = new Set<string>();
+  const orderedCandidates: CaulenhauSamplePrompt[] = [];
+  for (const row of imagesRes.data || []) {
+    const idStr = String(row.id);
+    if (seen.has(idStr) || privateSet.has(idStr)) continue;
+    if (!isValidHttpImageUrl(row.image_url) && !isValidHttpImageUrl(row.thumbnail_url)) continue;
+    seen.add(idStr);
+    const mapped = mapCaulenhauSample(row, allCategory);
+    const views = Number(row.views || 0) || 0;
+    orderedCandidates.push({
+      ...mapped,
+      views,
+      external_use_count: views,
+      total_use_count: views,
+    });
+    if (orderedCandidates.length >= 45) break;
+  }
+
+  if (orderedCandidates.length === 0) {
+    return [];
+  }
+
+  // Probe the newest 10 images in parallel; replace any broken image from the next newest candidates.
+  const primaryBatch = orderedCandidates.slice(0, 10);
+  const primaryResults = await Promise.all(primaryBatch.map(resolveWorkingSampleImage));
+  const verified: CaulenhauSamplePrompt[] = primaryResults.filter(
+    (item): item is CaulenhauSamplePrompt => item !== null,
+  );
+
+  let cursor = primaryBatch.length;
+  while (verified.length < Math.min(10, orderedCandidates.length) && cursor < orderedCandidates.length) {
+    const needed = Math.min(10, orderedCandidates.length) - verified.length;
+    const batchSize = Math.min(Math.max(needed * 2, 4), orderedCandidates.length - cursor);
+    const batch = orderedCandidates.slice(cursor, cursor + batchSize);
+    cursor += batchSize;
+    const checked = await Promise.all(batch.map(resolveWorkingSampleImage));
+    for (const item of checked) {
+      if (item && verified.length < 10) {
+        verified.push(item);
+      }
+    }
+  }
+
+  if (typeof window !== 'undefined' && verified.length > 0) {
+    try {
+      window.sessionStorage.setItem(
+        NEWEST10_VERIFIED_CACHE_KEY,
+        JSON.stringify({ savedAt: Date.now(), items: verified }),
+      );
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }
+
+  return verified;
+};
+
 export const fetchPromptLibraryUsageStats = async (client: any, sampleIds: string[]): Promise<Map<string, number>> => {
   const uniqueIds = Array.from(new Set(sampleIds.filter(Boolean)));
   if (!client || uniqueIds.length === 0) return new Map<string, number>();
@@ -638,4 +746,206 @@ export const consumeStashedPromptForGenerator = () => {
     window.sessionStorage.removeItem(PROMPT_LIBRARY_PENDING_PROMPT_KEY);
   }
   return prompt;
+};
+
+/* -------------------------------------------------------------------------- */
+/* CAULENHAU-NATIVE FULL CATALOG SEARCH ENGINE (1-to-1 with caulenhau.io.vn)  */
+/* Loads lightweight metadata (title, hashtags, categories, views) once,      */
+/* filters across 100% of catalog in 0ms, and lazy-loads full prompt on use.  */
+/* -------------------------------------------------------------------------- */
+let caulenhauCatalogMemoryCache: { savedAt: number; items: CaulenhauSamplePrompt[] } | null = null;
+const caulenhauFullPromptCache = new Map<string, string>();
+const CAULENHAU_CATALOG_TTL_MS = 10 * 60 * 1000;
+
+const fetchAllPagedRows = async <T = any>(
+  buildQuery: (from: number, to: number) => Promise<{ data: T[] | null; error: any }>,
+): Promise<T[]> => {
+  const all: T[] = [];
+  let from = 0;
+  const pageSize = 1000;
+  while (from < 10_000) {
+    const { data, error } = await buildQuery(from, from + pageSize - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+};
+
+export const loadCaulenhauFullCatalog = async (
+  client: any,
+  force = false,
+): Promise<CaulenhauSamplePrompt[]> => {
+  if (!client) throw new Error('Chưa kết nối được dữ liệu CauLenhAu.');
+  if (
+    !force &&
+    caulenhauCatalogMemoryCache &&
+    Date.now() - caulenhauCatalogMemoryCache.savedAt < CAULENHAU_CATALOG_TTL_MS
+  ) {
+    return caulenhauCatalogMemoryCache.items;
+  }
+
+  const fetchImagesMetaSafe = async () => {
+    try {
+      return await fetchAllPagedRows((from, to) =>
+        client
+          .from('images')
+          .select('id, title, image_url, thumbnail_url, views, created_at, hashtags')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to),
+      );
+    } catch {
+      return await fetchAllPagedRows((from, to) =>
+        client
+          .from('images')
+          .select('id, title, image_url, thumbnail_url, views, created_at')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to),
+      );
+    }
+  };
+
+  const [links, imgs, cmsRes] = await Promise.all([
+    fetchAllPagedRows((from, to) =>
+      client.from('image_categories').select('image_id, category_id').order('image_id').range(from, to),
+    ),
+    fetchImagesMetaSafe(),
+    client.from('app_settings').select('value').eq('key', 'cms_config').maybeSingle(),
+  ]);
+
+  const rawPrivateIds = Array.isArray(cmsRes?.data?.value?.privateIds)
+    ? cmsRes.data.value.privateIds.map((id: unknown) => String(id))
+    : [];
+  const privateSet = new Set<string>(rawPrivateIds);
+
+  const visibleCatSet = new Set<number>(CAULENHAU_VISIBLE_CATEGORY_IDS);
+  const catLabelById = new Map<number, string>(
+    CAULENHAU_SAMPLE_CATEGORIES.filter((c) => c.categoryId !== null).map((c) => [c.categoryId as number, c.label]),
+  );
+
+  const imgCatMap = new Map<string, number[]>();
+  for (const l of links) {
+    const cid = Number(l.category_id);
+    if (!visibleCatSet.has(cid)) continue;
+    const imgId = String(l.image_id);
+    const arr = imgCatMap.get(imgId);
+    if (arr) arr.push(cid);
+    else imgCatMap.set(imgId, [cid]);
+  }
+
+  const items: CaulenhauSamplePrompt[] = [];
+  for (const row of imgs) {
+    const idStr = String(row.id);
+    if (privateSet.has(idStr)) continue;
+    if (!isValidHttpImageUrl(row.image_url) && !isValidHttpImageUrl(row.thumbnail_url)) continue;
+    const catIds = imgCatMap.get(idStr) || [];
+    if (catIds.length === 0) continue;
+    const primaryCatId = catIds[0];
+    const views = Number(row.views || 0) || 0;
+    const hashtags: string[] = Array.isArray(row.hashtags)
+      ? row.hashtags.map((t: unknown) => String(t || '').trim()).filter(Boolean)
+      : [];
+
+    items.push({
+      id: idStr,
+      title: typeof row.title === 'string' ? row.title.trim() : '',
+      hashtags,
+      image_url: row.image_url || row.thumbnail_url,
+      thumbnail_url: row.thumbnail_url || undefined,
+      prompt: caulenhauFullPromptCache.get(idStr) || '',
+      category: catLabelById.get(primaryCatId) || 'Tất cả mẫu',
+      source_category_id: primaryCatId,
+      category_ids: catIds,
+      created_at: row.created_at || undefined,
+      views,
+      external_use_count: views,
+      total_use_count: views,
+    });
+  }
+
+  caulenhauCatalogMemoryCache = { savedAt: Date.now(), items };
+  return items;
+};
+
+export const filterCaulenhauCatalog = (
+  catalog: CaulenhauSamplePrompt[],
+  options: {
+    categoryId: CaulenhauSampleCategoryId;
+    query: string;
+    sortMode: PromptLibrarySortMode;
+  },
+): CaulenhauSamplePrompt[] => {
+  const catMeta = CAULENHAU_SAMPLE_CATEGORIES.find((c) => c.id === options.categoryId);
+  const targetCatId = catMeta?.categoryId ?? null;
+
+  const rawQ = String(options.query || '').trim().toLowerCase();
+  const strippedQ = rawQ.replace(/^#/, '');
+  const normQ = normalizePromptSearchText(strippedQ);
+  const expandedTerms = normQ ? expandPromptSearchTerms(normQ) : [];
+
+  let list = catalog.filter((item) => {
+    if (targetCatId !== null) {
+      const ids = item.category_ids || (item.source_category_id ? [item.source_category_id] : []);
+      if (!ids.includes(targetCatId)) return false;
+    }
+    if (!normQ) return true;
+
+    const normTitle = normalizePromptSearchText(item.title || '');
+    const normCat = normalizePromptSearchText(item.category || '');
+    const normTags = (item.hashtags || []).map((t) => normalizePromptSearchText(t.replace(/^#/, '')));
+    const cachedPrompt = caulenhauFullPromptCache.get(item.id) || item.prompt || '';
+    const normPrompt = cachedPrompt ? normalizePromptSearchText(cachedPrompt) : '';
+
+    // 1. Direct CauLenhAu-exact match (title, category, hashtags, cached prompt)
+    if (
+      normTitle.includes(normQ) ||
+      normCat.includes(normQ) ||
+      normTags.some((t) => t.includes(normQ)) ||
+      (normPrompt && normPrompt.includes(normQ))
+    ) {
+      return true;
+    }
+
+    // 2. Semantic topic / synonym expansion (e.g. "giang sinh" -> "noel", "christmas", "santa")
+    if (expandedTerms.length > 1) {
+      const combined = `${normTitle} ${normTags.join(' ')} ${normCat} ${normPrompt}`;
+      return expandedTerms.some((term) => term && combined.includes(term));
+    }
+
+    return false;
+  });
+
+  if (options.sortMode === 'popular') {
+    list = [...list].sort((a, b) => (b.views || 0) - (a.views || 0));
+  }
+
+  return list;
+};
+
+export const ensureCaulenhauFullPrompt = async (
+  client: any,
+  sample: CaulenhauSamplePrompt,
+): Promise<string> => {
+  if (sample.prompt && sample.prompt.trim()) {
+    caulenhauFullPromptCache.set(sample.id, sample.prompt);
+    return sample.prompt;
+  }
+  const cached = caulenhauFullPromptCache.get(sample.id);
+  if (cached) return cached;
+  if (!client) return '';
+
+  const { data, error } = await client
+    .from('images')
+    .select('prompt')
+    .eq('id', sample.id)
+    .maybeSingle();
+
+  if (error || !data?.prompt) return '';
+  const resolved = String(data.prompt).trim();
+  caulenhauFullPromptCache.set(sample.id, resolved);
+  return resolved;
 };

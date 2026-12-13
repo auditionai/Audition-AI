@@ -2,6 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './tailwind.css';
+import './app/seasonalTheme.css';
+import { SeasonalThemeOverlay } from './components/SeasonalThemeOverlay';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -12,5 +14,6 @@ const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <App />
+    <SeasonalThemeOverlay />
   </React.StrictMode>
 );

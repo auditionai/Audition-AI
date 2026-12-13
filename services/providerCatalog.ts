@@ -163,6 +163,7 @@ export const buildProviderPricingOptionCandidates = (input: {
   return Array.from(new Set([
     providerMode ? [resolution, durationWithSuffix || duration, providerMode].filter(Boolean).join('-') : '',
     quality ? [resolution, quality, speed].filter(Boolean).join('-') : '',
+    quality ? [resolution, quality].filter(Boolean).join('-') : '',
     [resolution, durationWithSuffix, input.audio ? 'audio' : '', speed].filter(Boolean).join('-'),
     [resolution, duration, input.audio ? 'audio' : '', speed].filter(Boolean).join('-'),
     [resolution, durationWithSuffix, speed].filter(Boolean).join('-'),
@@ -184,25 +185,34 @@ export const buildProviderPricingOptionCandidates = (input: {
   ].filter(Boolean)));
 };
 
+const getPricingModelCandidates = (modelId: string): string[] => {
+  const normalized = normalize(modelId);
+  if (!normalized) return [];
+  if (
+    normalized === 'image-gpt-2.5-flare' ||
+    normalized === 'image-gpt-2.5-sunburst' ||
+    normalized === 'image-gpt-2.6-flare' ||
+    normalized === 'image-gpt-2.6-sunburst'
+  ) {
+    return [normalized, 'image-gpt-2'];
+  }
+  if (normalized === 'nano-banana-3') {
+    return [normalized, 'nano-banana-pro'];
+  }
+  if (normalized === 'minimax-h3-motion') {
+    return [normalized, 'minimax-h3-max'];
+  }
+  return [normalized];
+};
+
 export const getAuditionProviderPrice = (
   pricing: ModelPricing[],
   modelId: string,
   input: Parameters<typeof buildProviderPricingOptionCandidates>[0],
   options?: { allowGenericFallback?: boolean; preferredOptionId?: string | null },
 ) => {
-  const rows = pricing.filter((row) => normalize(row.model_id) === normalize(modelId));
-  const candidates = Array.from(new Set([
-    normalize(options?.preferredOptionId),
-    ...buildProviderPricingOptionCandidates(input),
-  ].filter(Boolean))).filter((candidate) =>
-    options?.allowGenericFallback === false
-      ? !['default', normalize(input.speed), `default-${normalize(input.speed)}`].includes(candidate)
-      : true,
-  );
-  const match = candidates
-    .map((candidate) => rows.find((row) => normalize(row.option_id) === candidate))
-    .find((row) => Number(row?.audition_price_vcoin) > 0);
-  return match ? Math.ceil(Number(match.audition_price_vcoin)) : null;
+  const matched = getAuditionProviderPricing(pricing, modelId, input, options);
+  return matched ? matched.vcoin : null;
 };
 
 export const getAuditionProviderPricing = (
@@ -211,7 +221,7 @@ export const getAuditionProviderPricing = (
   input: Parameters<typeof buildProviderPricingOptionCandidates>[0],
   options?: { allowGenericFallback?: boolean; preferredOptionId?: string | null },
 ) => {
-  const rows = pricing.filter((row) => normalize(row.model_id) === normalize(modelId));
+  const modelCandidates = getPricingModelCandidates(modelId);
   const candidates = Array.from(new Set([
     normalize(options?.preferredOptionId),
     ...buildProviderPricingOptionCandidates(input),
@@ -220,10 +230,17 @@ export const getAuditionProviderPricing = (
       ? !['default', normalize(input.speed), `default-${normalize(input.speed)}`].includes(candidate)
       : true,
   );
-  const match = candidates
-    .map((candidate) => rows.find((row) => normalize(row.option_id) === candidate))
-    .find((row) => Number(row?.audition_price_vcoin) > 0);
-  return match ? { optionId: match.option_id, vcoin: Math.ceil(Number(match.audition_price_vcoin)) } : null;
+  for (const candidateModelId of modelCandidates) {
+    const rows = pricing.filter((row) => normalize(row.model_id) === candidateModelId);
+    if (!rows.length) continue;
+    const match = candidates
+      .map((candidate) => rows.find((row) => normalize(row.option_id) === candidate))
+      .find((row) => Number(row?.audition_price_vcoin) > 0);
+    if (match) {
+      return { optionId: match.option_id, vcoin: Math.ceil(Number(match.audition_price_vcoin)) };
+    }
+  }
+  return null;
 };
 
 export const getGommoPricingInput = (

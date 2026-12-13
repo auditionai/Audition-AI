@@ -5,6 +5,10 @@ import { supabase } from '../../services/supabaseClient';
 import { DanceVideoJob, DanceVideoTemplate } from '../../types';
 import { useNotification } from '../../components/NotificationSystem';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
+import {
+  handleVideoThumbnailLoaded,
+  withVideoThumbnailFragment,
+} from '../components/StudioWidgets';
 
 const QUICK_NOTE_TAGS = [
   'Giữ nhạc gốc của mẫu',
@@ -699,11 +703,12 @@ export const Preview10DanceOrders: React.FC = () => {
                       <div className="px-2.5 sm:px-3">
                         <div className="rounded-xl overflow-hidden bg-black border border-[var(--pv-border)]">
                           <video
-                            src={tpl.preview_video_url}
+                            src={withVideoThumbnailFragment(tpl.preview_video_url)}
                             controls
                             muted
                             playsInline
                             preload="metadata"
+                            onLoadedMetadata={handleVideoThumbnailLoaded}
                             onClick={(e) => e.stopPropagation()}
                             className="w-full aspect-video sm:aspect-auto sm:h-40 object-contain sm:object-cover bg-black"
                           />
@@ -924,10 +929,11 @@ export const Preview10DanceOrders: React.FC = () => {
                         </div>
                         <div className="rounded-xl overflow-hidden bg-black border border-[#cfd9e2]">
                           <video
-                            src={outputUrl}
+                            src={withVideoThumbnailFragment(outputUrl)}
                             controls
                             playsInline
                             preload="metadata"
+                            onLoadedMetadata={handleVideoThumbnailLoaded}
                             className="w-full aspect-video max-h-[220px] object-contain bg-black"
                           />
                         </div>

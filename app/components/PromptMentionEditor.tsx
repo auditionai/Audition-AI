@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { withVideoThumbnailFragment } from './StudioWidgets';
 
 export interface PromptMentionItem {
   token: string; // e.g. '@image1', '@video1', '@audio1'
@@ -29,7 +30,7 @@ const buildChipHtml = (item: PromptMentionItem) => {
     item.kind === 'image' && item.url
       ? `<img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.label)}" class="w-4 h-4 rounded-[3px] object-cover shrink-0 pointer-events-none" />`
       : item.kind === 'video' && item.url
-        ? `<video src="${escapeHtml(item.url)}" muted playsinline preload="metadata" class="w-4 h-4 rounded-[3px] object-cover shrink-0 pointer-events-none"></video>`
+        ? `<video src="${escapeHtml(withVideoThumbnailFragment(item.url))}" muted playsinline preload="metadata" class="w-4 h-4 rounded-[3px] object-cover shrink-0 pointer-events-none"></video>`
         : `<span class="w-4 h-4 rounded-[3px] bg-[#0ea5ad]/20 text-[#076f77] inline-flex items-center justify-center text-[10px] font-bold shrink-0 pointer-events-none">${item.kind === 'audio' ? '♪' : '▶'}</span>`;
 
   return `<span contenteditable="false" data-mention-token="${escapeHtml(item.token)}" class="inline-flex items-center gap-1.5 px-1.5 py-0.5 mx-0.5 my-0.5 rounded-md border border-[#0ea5ad]/45 bg-[#0ea5ad]/12 text-[#076f77] text-xs font-bold align-middle select-none cursor-default">${thumbHtml}<span>${escapeHtml(item.label)}</span></span>`;
@@ -382,7 +383,7 @@ export const PromptMentionEditor: React.FC<PromptMentionEditorProps> = ({
                   {m.kind === 'image' && m.url ? (
                     <img src={m.url} alt={m.label} className="w-3.5 h-3.5 rounded-[2px] object-cover" />
                   ) : m.kind === 'video' && m.url ? (
-                    <video src={m.url} muted playsInline preload="metadata" className="w-3.5 h-3.5 rounded-[2px] object-cover" />
+                    <video src={withVideoThumbnailFragment(m.url)} muted playsInline preload="metadata" className="w-3.5 h-3.5 rounded-[2px] object-cover" />
                   ) : (
                     <span>{m.kind === 'audio' ? '♪' : '▶'}</span>
                   )}
@@ -421,7 +422,7 @@ export const PromptMentionEditor: React.FC<PromptMentionEditorProps> = ({
                   {m.kind === 'image' && m.url ? (
                     <img src={m.url} alt={m.label} className="w-4 h-4 rounded-[3px] object-cover" />
                   ) : m.kind === 'video' && m.url ? (
-                    <video src={m.url} muted playsInline preload="metadata" className="w-4 h-4 rounded-[3px] object-cover" />
+                    <video src={withVideoThumbnailFragment(m.url)} muted playsInline preload="metadata" className="w-4 h-4 rounded-[3px] object-cover" />
                   ) : (
                     <span>{m.kind === 'audio' ? '♪' : '▶'}</span>
                   )}

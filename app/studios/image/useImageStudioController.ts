@@ -231,7 +231,6 @@ const { notify } = useNotification();
   const [characterNames, setCharacterNames] = useState<string[]>(() =>
     Array.from({ length: charCount }, () => '')
   );
-  const [groupTitleName, setGroupTitleName] = useState('');
   const [workspaceTab, setWorkspaceTab] = useState<'templates' | 'results' | 'uploads'>('results');
   const [mobileSubTab, setMobileSubTab] = useState<'config' | 'results'>('config');
   const [panelCollapsed, setPanelCollapsed] = useState(false);
@@ -1013,9 +1012,8 @@ const { notify } = useNotification();
       .slice(0, Math.max(1, charCount))
       .map((raw, idx) => ({ index: idx + 1, name: raw.trim() }))
       .filter((entry) => entry.name.length > 0);
-    const sharedTitle = charCount >= 2 ? groupTitleName.trim() : '';
 
-    if (namedEntries.length === 0 && !sharedTitle) return '';
+    if (namedEntries.length === 0) return '';
 
     if (charCount === 1 && namedEntries.length === 1) {
       const targetName = namedEntries[0].name;
@@ -1032,29 +1030,23 @@ const { notify } = useNotification();
       (entry) =>
         `- Character from @image${entry.index} (NV ${entry.index}): display the exact name "${entry.name}" positioned clearly above or immediately beside the character from @image${entry.index} so it unmistakably belongs to @image${entry.index}.`
     );
-    if (sharedTitle) {
-      mappingLines.push(
-        `- Shared ${charCount === 2 ? 'couple' : 'group'} title: display the exact title "${sharedTitle}" as a cohesive, prominent decorative headline in open background space.`
-      );
-    }
     const pairSummary = namedEntries.map((e) => `@image${e.index}="${e.name}"`).join(', ');
 
     return [
       '[STRICT PER-CHARACTER NAME MAPPING & OVERLAY DIRECTIVE]',
       'Add artistic character names into the open background space of the artwork, strictly mapped 1-to-1 to each corresponding reference character:',
       ...mappingLines,
-      `- Strict Identity-to-Name Binding: NEVER swap, mix up, merge, or misassign names between characters (${pairSummary || sharedTitle}). Each name must visually stay tightly anchored beside or above its exact matched character.`,
+      `- Strict Identity-to-Name Binding: NEVER swap, mix up, merge, or misassign names between characters (${pairSummary}). Each name must visually stay tightly anchored beside or above its exact matched character.`,
       '- Cohesive Typography & Aesthetic: Style all names in a unified, high-aesthetic typography (harmonious font style, theme-matched color palette, subtle glow or soft shadow, and minimal decorative accents) that stands out clearly and cleanly against the background.',
       '- Non-Overlapping Placement: Place every name strictly in clean background negative space; NEVER let any letter touch or overlap any character\'s face, hair, skin, outfit, or accessories.',
       '- Exact Spelling: Spell every name verbatim with zero typos, omissions, or duplicated text.',
     ].join('\n');
-  }, [charCount, characterNames, groupTitleName, showNameOverlay]);
+  }, [charCount, characterNames, showNameOverlay]);
 
   const activeFilledNameCount = useMemo(() => {
     if (!showNameOverlay) return 0;
-    const count = characterNames.slice(0, Math.max(1, charCount)).filter((n) => n.trim().length > 0).length;
-    return count + (charCount >= 2 && groupTitleName.trim().length > 0 ? 1 : 0);
-  }, [charCount, characterNames, groupTitleName, showNameOverlay]);
+    return characterNames.slice(0, Math.max(1, charCount)).filter((n) => n.trim().length > 0).length;
+  }, [charCount, characterNames, showNameOverlay]);
 
   const handleRender = async () => {
     if (isSubmitting) return;
@@ -1369,8 +1361,6 @@ const { notify } = useNotification();
     setShowNameOverlay,
     characterNames,
     setCharacterNames,
-    groupTitleName,
-    setGroupTitleName,
     activeFilledNameCount,
     workspaceTab,
     setWorkspaceTab,

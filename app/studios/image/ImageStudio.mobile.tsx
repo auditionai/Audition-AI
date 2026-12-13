@@ -131,8 +131,6 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
     setShowNameOverlay,
     characterNames,
     setCharacterNames,
-    groupTitleName,
-    setGroupTitleName,
     activeFilledNameCount,
     workspaceTab,
     setWorkspaceTab,
@@ -329,7 +327,6 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
                       setPoseImage(null);
                       setShowNameOverlay(false);
                       setCharacterNames(Array.from({ length: isEditMode ? 1 : charCount }, () => ''));
-                      setGroupTitleName('');
                       setCharacters(Array.from({ length: isEditMode ? 1 : charCount }, () => ({ gender: 'female', image: null })));
                     }}
                     className="text-xs text-[#4e687b] hover:text-[#263043] flex items-center gap-1 shrink-0"
@@ -687,22 +684,6 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
                           );
                         })}
                       </div>
-
-                      {charCount >= 2 && (
-                        <div className="flex items-center gap-1.5 h-9 px-2.5 rounded-xl border border-dashed border-[#cfd9e2] dark:border-white/15 bg-white/80 dark:bg-[#0f172a]/60 focus-within:border-[#0ea5ad] transition-colors">
-                          <span className="text-[10px] font-bold text-[#64748b] dark:text-slate-400 shrink-0">
-                            {charCount === 2 ? 'Tên Couple:' : 'Tên Nhóm:'}
-                          </span>
-                          <input
-                            type="text"
-                            value={groupTitleName}
-                            maxLength={50}
-                            onChange={(e) => setGroupTitleName(e.target.value)}
-                            placeholder="Tùy chọn (VD: Toby × Lya, ANCOKO...)"
-                            className="w-full min-w-0 bg-transparent text-xs text-[#0f172a] dark:text-white placeholder:text-[#94a3b8] outline-none"
-                          />
-                        </div>
-                      )}
 
                       <p className="text-[10.5px] text-[#64748b] dark:text-slate-400 leading-snug">
                         {charCount === 1

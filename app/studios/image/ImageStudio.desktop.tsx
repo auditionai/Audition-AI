@@ -580,7 +580,7 @@ export const ImageStudioDesktop: React.FC<{ ctx: ImageStudioController }> = ({ c
                 value={prompt}
                 onChange={setPrompt}
                 mentions={promptMentions}
-                maxLength={isGptImageTier ? 50000 : 4000}
+                maxLength={isEditMode ? 1000 : isGptImageTier ? 50000 : 4000}
                 placeholder={
                   feature.toolType === 'editing'
                     ? feature.id === 'magic_editor_pro'

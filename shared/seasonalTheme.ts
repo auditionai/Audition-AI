@@ -15,7 +15,8 @@ export interface SeasonalThemeConfig {
   decorationsEnabledByDefault: boolean;
   musicEnabledByDefault: boolean;
   intensity: SeasonalEffectIntensity;
-  showTopGarland: boolean;
+  /** Fall / float speed multiplier (0.4 = very slow, 1.0 = normal, 2.0 = brisk) */
+  speed: number;
   showCardCaps: boolean;
   musicByTheme: Partial<Record<SeasonalThemeId, string>>;
   updatedAt?: string;
@@ -26,6 +27,8 @@ export interface SeasonalUserPrefs {
   decorationsEnabled?: boolean;
   musicEnabled?: boolean;
   musicVolume?: number;
+  /** Optional user override for effect speed (0.4 - 2.0) */
+  speed?: number;
 }
 
 export interface SeasonalThemeMeta {
@@ -42,6 +45,7 @@ export interface SeasonalThemeMeta {
 }
 
 export const SEASONAL_THEME_EVENT = 'auditionai:seasonal-theme-updated';
+export const SEASONAL_USER_PREFS_EVENT = 'auditionai:seasonal-user-prefs-updated';
 export const SEASONAL_CONFIG_CACHE_KEY = 'auditionai:seasonal-theme-config-v1';
 export const SEASONAL_USER_PREFS_KEY = 'auditionai:seasonal-user-prefs-v1';
 
@@ -62,11 +66,11 @@ export const SEASONAL_THEMES: SeasonalThemeMeta[] = [
     id: 'christmas',
     name: 'Giáng Sinh & Mùa Đông',
     shortLabel: 'Noel',
-    tagline: 'Tuyết rơi · Dải tuyết trắng · Đèn Noel',
-    description: 'Hiệu ứng tuyết rơi lấp lánh 60fps, dải tuyết trắng đọng trên khung & nút bấm (phong cách Antigravity), dây đèn Noel & mũ ông già Noel.',
-    accentHex: '#38bdf8',
+    tagline: 'Tuyết rơi 3D · Dải tuyết bo góc · Ông già Noel & Mũ Noel',
+    description: 'Tuyết rơi đa lớp sắc nét cả trên nền sáng & tối, dải tuyết 3D ôm sát viền bo góc khung, Ông già Noel & Tuần lộc trên thẻ lớn, Mũ Noel 3D trên nút bấm.',
+    accentHex: '#0ea5e9',
     secondaryHex: '#ef4444',
-    previewGradient: 'linear-gradient(135deg, #0b192c 0%, #163a5f 55%, #b91c1c 100%)',
+    previewGradient: 'linear-gradient(135deg, #0c2340 0%, #0284c7 55%, #dc2626 100%)',
     effectLabel: 'Tuyết rơi mùa đông',
     musicHint: 'Nhạc Giáng Sinh (Jingle Bells / Silent Night)',
   },
@@ -74,11 +78,11 @@ export const SEASONAL_THEMES: SeasonalThemeMeta[] = [
     id: 'tet',
     name: 'Tết Nguyên Đán & Năm Mới',
     shortLabel: 'Tết',
-    tagline: 'Hoa mai đào · Pháo hoa · Đèn lồng đỏ',
-    description: 'Cánh hoa mai vàng & hoa đào hồng bay nhẹ kèm pháo hoa rực rỡ, viền vàng son lễ hội và đèn lồng đỏ chúc mừng năm mới.',
+    tagline: 'Hoa mai đào 3D · Pháo hoa · Lồng đèn & Bao lì xì',
+    description: 'Hoa mai vàng & hoa đào hồng 5 cánh kết hợp pháo hoa bung sáng, viền vàng son 3D, Đèn lồng đỏ trên thẻ lớn và Bao lì xì 3D trên nút bấm.',
     accentHex: '#f59e0b',
     secondaryHex: '#dc2626',
-    previewGradient: 'linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #f59e0b 100%)',
+    previewGradient: 'linear-gradient(135deg, #7f1d1d 0%, #dc2626 55%, #f59e0b 100%)',
     effectLabel: 'Hoa mai đào & Pháo hoa',
     musicHint: 'Nhạc Xuân / Tết rộn ràng',
   },
@@ -86,11 +90,11 @@ export const SEASONAL_THEMES: SeasonalThemeMeta[] = [
     id: 'spring',
     name: 'Mùa Xuân Hoa Anh Đào',
     shortLabel: 'Mùa Xuân',
-    tagline: 'Cánh hoa Sakura · Nắng xuân dịu nhẹ',
-    description: 'Cánh hoa anh đào hồng phấn bay theo làn gió xuân, viền cánh hoa mềm mại trên khung thẻ và cành hoa xuân góc màn hình.',
-    accentHex: '#f472b6',
+    tagline: 'Hoa Sakura 3D · Bướm xuân · Viền cánh hoa hồng',
+    description: 'Cánh hoa anh đào 3D bay theo gió xuân, bướm xuân hồng tím đậu trên khung lớn và bông Sakura 3D trên các nút bấm chính.',
+    accentHex: '#ec4899',
     secondaryHex: '#fbcfe8',
-    previewGradient: 'linear-gradient(135deg, #4c1d3d 0%, #be185d 55%, #fbcfe8 100%)',
+    previewGradient: 'linear-gradient(135deg, #831843 0%, #ec4899 58%, #fbcfe8 100%)',
     effectLabel: 'Hoa anh đào bay',
     musicHint: 'Nhạc Acoustic mùa xuân nhẹ nhàng',
   },
@@ -98,11 +102,11 @@ export const SEASONAL_THEMES: SeasonalThemeMeta[] = [
     id: 'summer',
     name: 'Mùa Hè Summer Vibes',
     shortLabel: 'Mùa Hè',
-    tagline: 'Nắng biển lấp lánh · Sóng xanh ngọc',
-    description: 'Hiệu ứng nắng bokeh & bong bóng biển xanh ngọc bay nhẹ, viền sóng biển rực rỡ và ánh nắng mùa hè tươi mát.',
+    tagline: 'Bong bóng biển 3D · Mặt trời kính mát · Sóng ngọc',
+    description: 'Bong bóng biển lấp lánh & ánh nắng hè, viền sóng biển xanh ngọc 3D, Mặt trời đeo kính mát trên thẻ lớn và icon nắng vàng trên nút bấm.',
     accentHex: '#06b6d4',
     secondaryHex: '#facc15',
-    previewGradient: 'linear-gradient(135deg, #0c4a6e 0%, #06b6d4 58%, #facc15 100%)',
+    previewGradient: 'linear-gradient(135deg, #0369a1 0%, #06b6d4 56%, #facc15 100%)',
     effectLabel: 'Bong bóng & Nắng hè',
     musicHint: 'Nhạc Tropical / Chill mùa hè',
   },
@@ -110,27 +114,33 @@ export const SEASONAL_THEMES: SeasonalThemeMeta[] = [
     id: 'valentine',
     name: 'Valentine Tình Yêu',
     shortLabel: 'Valentine',
-    tagline: 'Trái tim bay · Ánh kim lãng mạn',
-    description: 'Trái tim pha lê hồng đỏ & ánh kim lấp lánh bay bổng, viền hồng phấn ngọt ngào dành cho mùa lễ tình nhân.',
-    accentHex: '#ec4899',
-    secondaryHex: '#fb7185',
-    previewGradient: 'linear-gradient(135deg, #500724 0%, #be185d 55%, #fb7185 100%)',
-    effectLabel: 'Trái tim & Ánh kim',
+    tagline: 'Trái tim pha lê 3D · Thư tình · Ánh kim lãng mạn',
+    description: 'Trái tim pha lê 3D hồng đỏ & ánh kim bay bổng, viền hồng ngọc trên khung, phong thư tình trên thẻ lớn và trái tim 3D trên nút bấm.',
+    accentHex: '#e11d48',
+    secondaryHex: '#f472b6',
+    previewGradient: 'linear-gradient(135deg, #881337 0%, #e11d48 56%, #f9a8d4 100%)',
+    effectLabel: 'Trái tim 3D & Ánh kim',
     musicHint: 'Nhạc Piano / Lo-fi lãng mạn',
   },
   {
     id: 'autumn',
     name: 'Mùa Thu & Trung Thu',
     shortLabel: 'Mùa Thu',
-    tagline: 'Lá phong rơi · Đom đóm · Trăng rằm',
-    description: 'Lá phong vàng cam rơi xoay nhẹ cùng đom đóm ấm áp, viền vàng thu dịu mắt và đèn lồng Trung Thu.',
+    tagline: 'Lá phong 3D · Đom đóm · Trăng rằm & Đèn lồng',
+    description: 'Lá phong vàng cam 3D xoay nhẹ cùng đom đóm ấm áp, trăng rằm & đèn lồng Trung Thu trên thẻ lớn và lá phong 3D trên nút bấm.',
     accentHex: '#ea580c',
     secondaryHex: '#fbbf24',
-    previewGradient: 'linear-gradient(135deg, #431407 0%, #c2410c 55%, #fbbf24 100%)',
+    previewGradient: 'linear-gradient(135deg, #7c2d12 0%, #ea580c 55%, #fbbf24 100%)',
     effectLabel: 'Lá phong & Đom đóm',
     musicHint: 'Nhạc Thu dịu êm / Trung Thu',
   },
 ];
+
+export const clampSeasonalSpeed = (raw: unknown): number => {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 1;
+  return Math.max(0.4, Math.min(2.0, Math.round(n * 10) / 10));
+};
 
 export const DEFAULT_SEASONAL_THEME_CONFIG: SeasonalThemeConfig = {
   activeTheme: 'christmas',
@@ -138,7 +148,7 @@ export const DEFAULT_SEASONAL_THEME_CONFIG: SeasonalThemeConfig = {
   decorationsEnabledByDefault: true,
   musicEnabledByDefault: false,
   intensity: 'medium',
-  showTopGarland: true,
+  speed: 1.0,
   showCardCaps: true,
   musicByTheme: {},
 };
@@ -183,10 +193,7 @@ export const normalizeSeasonalThemeConfig = (raw: unknown): SeasonalThemeConfig 
         ? obj.musicEnabledByDefault
         : DEFAULT_SEASONAL_THEME_CONFIG.musicEnabledByDefault,
     intensity,
-    showTopGarland:
-      typeof obj.showTopGarland === 'boolean'
-        ? obj.showTopGarland
-        : DEFAULT_SEASONAL_THEME_CONFIG.showTopGarland,
+    speed: clampSeasonalSpeed(obj.speed ?? DEFAULT_SEASONAL_THEME_CONFIG.speed),
     showCardCaps:
       typeof obj.showCardCaps === 'boolean'
         ? obj.showCardCaps
@@ -235,6 +242,7 @@ export const saveSeasonalUserPrefs = (prefs: SeasonalUserPrefs) => {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(SEASONAL_USER_PREFS_KEY, JSON.stringify(prefs));
+    window.dispatchEvent(new CustomEvent(SEASONAL_USER_PREFS_EVENT, { detail: prefs }));
   } catch {
     // ignore
   }

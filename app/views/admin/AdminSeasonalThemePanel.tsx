@@ -182,17 +182,12 @@ export const AdminSeasonalThemePanel: React.FC = () => {
             {
               key: 'effectsEnabledByDefault' as const,
               title: 'Bật mặc định hiệu ứng nền động',
-              desc: 'Tuyết rơi, cánh hoa mai đào, pháo hoa, trái tim bay... (người dùng vẫn tự bật/tắt được).',
+              desc: 'Tuyết rơi 3D, hoa mai đào, pháo hoa, trái tim bay... (tự tăng tương phản trên nền sáng).',
             },
             {
               key: 'showCardCaps' as const,
-              title: 'Dải tuyết trắng / Viền trang trí trên khung & nút',
-              desc: 'Phủ dải tuyết mềm giống Antigravity và mũ Noel / hoa mai trên logo, thẻ và nút bấm.',
-            },
-            {
-              key: 'showTopGarland' as const,
-              title: 'Dây đèn / Trang trí mép trên màn hình',
-              desc: 'Hiện dây đèn Noel nhấp nháy, đèn lồng Tết hoặc viền sáng lễ hội ở mép trên.',
+              title: 'Trang trí 3D: Dải tuyết bo góc, Ông già Noel & Mũ Noel',
+              desc: 'Phủ dải tuyết 3D ôm sát viền bo góc thẻ, nhân vật 3D trên thẻ lớn & icon 3D trên mọi nút bấm chức năng.',
             },
             {
               key: 'musicEnabledByDefault' as const,
@@ -230,34 +225,59 @@ export const AdminSeasonalThemePanel: React.FC = () => {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div>
-            <div className="text-xs font-extrabold text-[var(--pv-text)]">Mật độ hiệu ứng nền động</div>
-            <div className="text-[11px] text-[var(--pv-muted)]">
-              Tự động tối ưu nhẹ hơn trên điện thoại để luôn mượt 60fps.
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-3.5">
+            <div>
+              <div className="text-xs font-extrabold text-[var(--pv-text)]">Mật độ hiệu ứng</div>
+              <div className="text-[11px] text-[var(--pv-muted)]">
+                Tự giảm nhẹ trên mobile để luôn mượt 60fps.
+              </div>
+            </div>
+            <div className="inline-flex p-1 gap-1 rounded-full bg-[var(--pv-surface)] border border-[var(--pv-border)]">
+              {(
+                [
+                  { id: 'light', label: 'Nhẹ' },
+                  { id: 'medium', label: 'Vừa' },
+                  { id: 'festive', label: 'Rực rỡ' },
+                ] as Array<{ id: SeasonalEffectIntensity; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => updateDraft((prev) => ({ ...prev, intensity: opt.id }))}
+                  className={`h-7 px-3 rounded-full text-xs font-bold transition cursor-pointer ${
+                    config.intensity === opt.id
+                      ? 'bg-[#0ea5ad] text-white shadow-sm'
+                      : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           </div>
-          <div className="inline-flex p-1 gap-1 rounded-full bg-[var(--pv-panel)] border border-[var(--pv-border)]">
-            {(
-              [
-                { id: 'light', label: 'Nhẹ nhàng' },
-                { id: 'medium', label: 'Vừa phải' },
-                { id: 'festive', label: 'Rực rỡ' },
-              ] as Array<{ id: SeasonalEffectIntensity; label: string }>
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => updateDraft((prev) => ({ ...prev, intensity: opt.id }))}
-                className={`h-8 px-4 rounded-full text-xs font-bold transition cursor-pointer ${
-                  config.intensity === opt.id
-                    ? 'bg-[#0ea5ad] text-white shadow-sm'
-                    : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+
+          <div className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-extrabold text-[var(--pv-text)]">Tốc độ rơi / bay hiệu ứng</div>
+                <div className="text-[11px] text-[var(--pv-muted)]">
+                  Chỉnh chậm dịu (0.4x) đến sôi động (2.0x) cho mọi chủ đề.
+                </div>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#0ea5ad]/15 text-[#076f77] dark:text-[#67e8f9] text-xs font-extrabold pv-mono">
+                {config.speed.toFixed(1)}x
+              </span>
+            </div>
+            <input
+              type="range"
+              min={4}
+              max={20}
+              step={1}
+              value={Math.round(config.speed * 10)}
+              onChange={(e) => updateDraft((prev) => ({ ...prev, speed: Number(e.target.value) / 10 }))}
+              className="w-full accent-[#0ea5ad] cursor-pointer"
+            />
           </div>
         </div>
       </div>

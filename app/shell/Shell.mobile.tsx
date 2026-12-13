@@ -3,6 +3,7 @@ import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { isPreviewNavActive, SECONDARY_NAV } from '../../preview/shared/navItems';
 import { Preview10Logo } from '../components/Logo';
 import { UserAvatar } from '../components/UserAvatar';
+import { SeasonalSettingsInline } from '../../components/SeasonalThemeOverlay';
 import type { ShellViewProps } from './shellShared';
 
 export const ShellMobile: React.FC<ShellViewProps> = ({
@@ -502,6 +503,9 @@ export const ShellMobile: React.FC<ShellViewProps> = ({
                     </svg>
                     <span>Mặc định</span>
                   </button>
+                </div>
+                <div className="rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-3">
+                  <SeasonalSettingsInline compact />
                 </div>
               </div>
 

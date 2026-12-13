@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getSeasonalThemeConfig } from '../services/economyService';
 import {
+  clampSeasonalSpeed,
   getSeasonalThemeMeta,
   loadCachedSeasonalConfig,
   loadSeasonalUserPrefs,
@@ -8,6 +9,7 @@ import {
   saveCachedSeasonalConfig,
   saveSeasonalUserPrefs,
   SEASONAL_THEME_EVENT,
+  SEASONAL_USER_PREFS_EVENT,
   type SeasonalEffectIntensity,
   type SeasonalThemeConfig,
   type SeasonalThemeId,
@@ -18,9 +20,7 @@ import {
 /* 1. PROCEDURAL MUSIC-BOX FALLBACK (when Admin hasn't uploaded MP3 yet)      */
 /* -------------------------------------------------------------------------- */
 const MELODIES: Record<Exclude<SeasonalThemeId, 'none'>, number[]> = {
-  // Jingle Bells / soft Christmas celesta motif (Hz)
   christmas: [659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0, 659.25, 783.99, 523.25, 587.33, 659.25, 0, 698.46, 698.46, 698.46, 698.46, 698.46, 659.25, 659.25, 659.25, 587.33, 587.33, 659.25, 587.33, 783.99, 0],
-  // Joyful pentatonic Spring / Tet motif
   tet: [523.25, 587.33, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33, 523.25, 659.25, 783.99, 0, 880.0, 783.99, 659.25, 523.25],
   spring: [523.25, 659.25, 783.99, 987.77, 880.0, 783.99, 659.25, 0, 587.33, 698.46, 880.0, 783.99, 659.25, 523.25, 0],
   summer: [523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33, 523.25, 783.99, 659.25, 0],
@@ -93,15 +93,72 @@ class GentleMusicBoxSynth {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. THEME ICON SVG (crisp vector icons for floating button & badges)        */
+/* 2. SHARED STATE HOOK (used by Overlay + merged Light/Dark Theme Controls)  */
+/* -------------------------------------------------------------------------- */
+export const useSeasonalThemeState = () => {
+  const [config, setConfig] = useState<SeasonalThemeConfig>(() => loadCachedSeasonalConfig());
+  const [prefs, setPrefs] = useState<SeasonalUserPrefs>(() => loadSeasonalUserPrefs());
+
+  useEffect(() => {
+    const onThemeUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<SeasonalThemeConfig>).detail;
+      if (detail) setConfig(normalizeSeasonalThemeConfig(detail));
+    };
+    const onPrefsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<SeasonalUserPrefs>).detail;
+      if (detail) setPrefs(detail);
+    };
+    window.addEventListener(SEASONAL_THEME_EVENT, onThemeUpdated);
+    window.addEventListener(SEASONAL_USER_PREFS_EVENT, onPrefsUpdated);
+    return () => {
+      window.removeEventListener(SEASONAL_THEME_EVENT, onThemeUpdated);
+      window.removeEventListener(SEASONAL_USER_PREFS_EVENT, onPrefsUpdated);
+    };
+  }, []);
+
+  const updatePrefs = (patch: Partial<SeasonalUserPrefs>) => {
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveSeasonalUserPrefs(next);
+      return next;
+    });
+  };
+
+  const activeTheme = config.activeTheme;
+  const isEnabled = activeTheme !== 'none';
+  const effectsOn = prefs.effectsEnabled ?? config.effectsEnabledByDefault;
+  const decorOn = prefs.decorationsEnabled ?? config.decorationsEnabledByDefault;
+  const musicOn = prefs.musicEnabled ?? config.musicEnabledByDefault;
+  const musicVolume = typeof prefs.musicVolume === 'number' ? prefs.musicVolume : 0.35;
+  const effectSpeed = clampSeasonalSpeed(prefs.speed ?? config.speed ?? 1.0);
+  const activeMusicUrl = isEnabled ? config.musicByTheme?.[activeTheme] || '' : '';
+
+  return {
+    config,
+    setConfig,
+    prefs,
+    updatePrefs,
+    activeTheme,
+    isEnabled,
+    effectsOn,
+    decorOn,
+    musicOn,
+    musicVolume,
+    effectSpeed,
+    activeMusicUrl,
+  };
+};
+
+/* -------------------------------------------------------------------------- */
+/* 3. THEME ICON SVG (crisp 3D-feel icons for badges & theme switcher)        */
 /* -------------------------------------------------------------------------- */
 export const SeasonalThemeIcon: React.FC<{ theme: SeasonalThemeId; size?: number }> = ({
   theme,
-  size = 18,
+  size = 16,
 }) => {
   if (theme === 'christmas') {
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <line x1="12" y1="2" x2="12" y2="22" />
         <line x1="2" y1="12" x2="22" y2="12" />
         <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
@@ -171,119 +228,205 @@ export const SeasonalThemeIcon: React.FC<{ theme: SeasonalThemeId; size?: number
 };
 
 /* -------------------------------------------------------------------------- */
-/* 3. TOP FESTIVE GARLAND (non-blocking subtle lights / lanterns / blossoms)  */
+/* 4. MERGED SEASONAL SETTINGS CONTROLS (Embedded inside Light/Dark settings) */
 /* -------------------------------------------------------------------------- */
-const SeasonalTopGarland: React.FC<{ theme: Exclude<SeasonalThemeId, 'none'> }> = ({ theme }) => {
-  if (theme === 'christmas') {
-    const bulbs = [
-      { x: 4, color: '#ef4444' },
-      { x: 11, color: '#facc15' },
-      { x: 18, color: '#38bdf8' },
-      { x: 25, color: '#22c55e' },
-      { x: 32, color: '#f472b6' },
-      { x: 39, color: '#facc15' },
-      { x: 46, color: '#ef4444' },
-      { x: 54, color: '#38bdf8' },
-      { x: 61, color: '#22c55e' },
-      { x: 68, color: '#facc15' },
-      { x: 75, color: '#ef4444' },
-      { x: 82, color: '#38bdf8' },
-      { x: 89, color: '#f472b6' },
-      { x: 96, color: '#22c55e' },
-    ];
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed top-0 inset-x-0 z-[9985] h-7 overflow-hidden select-none opacity-85"
-      >
-        <svg viewBox="0 0 1000 32" preserveAspectRatio="none" className="w-full h-full">
-          <path
-            d="M0,2 Q125,18 250,4 T500,6 T750,5 T1000,2"
-            fill="none"
-            stroke="rgba(148,163,184,0.45)"
-            strokeWidth="1.4"
-          />
-          {bulbs.map((b, i) => {
-            const cx = b.x * 10;
-            const cy = i % 2 === 0 ? 11 : 15;
-            return (
-              <g key={b.x}>
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r="6"
-                  fill={b.color}
-                  opacity="0.24"
-                  style={{
-                    animation: `pvSeasonalTwinkle ${2.2 + (i % 4) * 0.45}s ease-in-out infinite`,
-                    animationDelay: `${i * 0.18}s`,
-                  }}
-                />
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r="2.8"
-                  fill={b.color}
-                  style={{
-                    animation: `pvSeasonalTwinkle ${2.2 + (i % 4) * 0.45}s ease-in-out infinite`,
-                    animationDelay: `${i * 0.18}s`,
-                  }}
-                />
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-    );
-  }
+export const SeasonalSettingsInline: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+  const {
+    activeTheme,
+    isEnabled,
+    effectsOn,
+    decorOn,
+    musicOn,
+    musicVolume,
+    effectSpeed,
+    activeMusicUrl,
+    updatePrefs,
+  } = useSeasonalThemeState();
 
-  if (theme === 'tet') {
-    return (
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed top-0 inset-x-0 z-[9985] flex items-start justify-between px-3 sm:px-8 select-none opacity-85"
-      >
-        {[0, 1].map((side) => (
-          <svg
-            key={side}
-            width="44"
-            height="58"
-            viewBox="0 0 44 58"
-            className="drop-shadow-[0_4px_10px_rgba(220,38,38,0.45)]"
-            style={{ animation: 'pvSeasonalFloat 3.4s ease-in-out infinite', animationDelay: `${side * 0.7}s` }}
-          >
-            <line x1="22" y1="0" x2="22" y2="10" stroke="#f59e0b" strokeWidth="1.8" />
-            <rect x="16" y="9" width="12" height="3.5" rx="1.5" fill="#f59e0b" />
-            <ellipse cx="22" cy="25" rx="14" ry="13" fill="#dc2626" stroke="#fbbf24" strokeWidth="1.3" />
-            <ellipse cx="22" cy="25" rx="7" ry="12.5" fill="none" stroke="#fbbf24" strokeWidth="0.9" opacity="0.8" />
-            <rect x="16" y="37" width="12" height="3.5" rx="1.5" fill="#f59e0b" />
-            <line x1="22" y1="41" x2="22" y2="54" stroke="#f59e0b" strokeWidth="1.6" />
-            <line x1="18" y1="41" x2="17" y2="51" stroke="#ef4444" strokeWidth="1.2" />
-            <line x1="26" y1="41" x2="27" y2="51" stroke="#ef4444" strokeWidth="1.2" />
-          </svg>
-        ))}
-      </div>
-    );
-  }
+  if (!isEnabled) return null;
+  const meta = getSeasonalThemeMeta(activeTheme);
 
-  // Subtle top festive shimmer bar for spring / summer / valentine / autumn
-  const gradientMap: Record<string, string> = {
-    spring: 'linear-gradient(90deg, rgba(244,114,182,0.55), rgba(251,207,232,0.7), rgba(244,114,182,0.55))',
-    summer: 'linear-gradient(90deg, rgba(6,182,212,0.6), rgba(250,204,21,0.65), rgba(6,182,212,0.6))',
-    valentine: 'linear-gradient(90deg, rgba(236,72,153,0.55), rgba(251,113,133,0.7), rgba(236,72,153,0.55))',
-    autumn: 'linear-gradient(90deg, rgba(234,88,12,0.55), rgba(251,191,36,0.7), rgba(234,88,12,0.55))',
-  };
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed top-0 inset-x-0 z-[9985] h-[3px] select-none"
-      style={{ background: gradientMap[theme] || gradientMap.spring }}
-    />
+    <div className={compact ? 'space-y-2.5 text-xs' : 'space-y-3 text-xs'}>
+      <div className="flex items-center gap-2 pb-2 border-b border-[var(--pv-border)]">
+        <span
+          className="w-6 h-6 rounded-lg text-white flex items-center justify-center shrink-0 shadow-xs"
+          style={{ background: meta.previewGradient }}
+        >
+          <SeasonalThemeIcon theme={activeTheme} size={13} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[11.5px] font-extrabold text-[var(--pv-text)] truncate">{meta.name}</div>
+          <div className="text-[10px] text-[var(--pv-muted)] truncate">{meta.tagline}</div>
+        </div>
+      </div>
+
+      {/* Toggle: Falling effects */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold text-[var(--pv-text)]">{meta.effectLabel}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={effectsOn}
+          onClick={() => updatePrefs({ effectsEnabled: !effectsOn })}
+          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+            effectsOn ? 'bg-[#0ea5ad]' : 'bg-slate-400/55'
+          }`}
+        >
+          <span
+            className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+              effectsOn ? 'translate-x-[18px]' : 'translate-x-[3px]'
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Speed slider */}
+      {effectsOn && (
+        <div className="flex items-center gap-2">
+          <span className="text-[10.5px] text-[var(--pv-muted)] shrink-0">Tốc độ rơi</span>
+          <input
+            type="range"
+            min={4}
+            max={20}
+            step={1}
+            value={Math.round(effectSpeed * 10)}
+            onChange={(e) => updatePrefs({ speed: Number(e.target.value) / 10 })}
+            className="flex-1 h-1 accent-[#0ea5ad] cursor-pointer"
+          />
+          <span className="text-[10.5px] pv-mono font-bold text-[#0ea5ad] w-8 text-right">
+            {effectSpeed.toFixed(1)}x
+          </span>
+        </div>
+      )}
+
+      {/* Toggle: 3D Caps & Icons */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold text-[var(--pv-text)]">Trang trí 3D &amp; dải tuyết</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={decorOn}
+          onClick={() => updatePrefs({ decorationsEnabled: !decorOn })}
+          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+            decorOn ? 'bg-[#0ea5ad]' : 'bg-slate-400/55'
+          }`}
+        >
+          <span
+            className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+              decorOn ? 'translate-x-[18px]' : 'translate-x-[3px]'
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Toggle: Background Music */}
+      <div className="space-y-2 pt-1.5 border-t border-[var(--pv-border)]">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-semibold text-[var(--pv-text)]">Nhạc nền lễ hội</div>
+            <div className="text-[10px] text-[var(--pv-muted)] truncate">
+              {activeMusicUrl ? 'Nhạc nền tùy chỉnh' : 'Hộp nhạc dịu nhẹ'}
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={musicOn}
+            onClick={() => updatePrefs({ musicEnabled: !musicOn })}
+            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+              musicOn ? 'bg-emerald-500' : 'bg-slate-400/55'
+            }`}
+          >
+            <span
+              className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+                musicOn ? 'translate-x-[18px]' : 'translate-x-[3px]'
+              }`}
+            />
+          </button>
+        </div>
+
+        {musicOn && (
+          <div className="flex items-center gap-2">
+            <span className="text-[10.5px] text-[var(--pv-muted)] shrink-0">Âm lượng</span>
+            <input
+              type="range"
+              min={5}
+              max={100}
+              value={Math.round(musicVolume * 100)}
+              onChange={(e) => updatePrefs({ musicVolume: Number(e.target.value) / 100 })}
+              className="flex-1 h-1 accent-emerald-500 cursor-pointer"
+            />
+            <span className="text-[10.5px] pv-mono font-bold text-[var(--pv-muted)] w-8 text-right">
+              {Math.round(musicVolume * 100)}%
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const SeasonalThemeTriggerButton: React.FC<{
+  sizeClass?: string;
+  align?: 'right' | 'left';
+}> = ({ sizeClass = 'w-7 h-7', align = 'right' }) => {
+  const { activeTheme, isEnabled, musicOn } = useSeasonalThemeState();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [open]);
+
+  if (!isEnabled) return null;
+  const meta = getSeasonalThemeMeta(activeTheme);
+
+  return (
+    <div ref={wrapRef} className="relative inline-flex items-center">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        title={`Cài đặt chủ đề: ${meta.name}`}
+        className={`${sizeClass} rounded-full flex items-center justify-center transition-all cursor-pointer relative ${
+          open
+            ? 'text-white shadow-sm'
+            : 'text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
+        }`}
+        style={open ? { background: meta.previewGradient } : undefined}
+      >
+        <SeasonalThemeIcon theme={activeTheme} size={14} />
+        {musicOn && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[var(--pv-surface)]"
+          />
+        )}
+      </button>
+
+      {open && (
+        <div
+          className={`absolute top-full mt-2.5 ${
+            align === 'right' ? 'right-0' : 'left-0'
+          } z-[9996] w-[264px] rounded-2xl border border-[var(--pv-border)] bg-[var(--pv-surface)] text-[var(--pv-text)] shadow-[0_20px_50px_rgba(2,8,23,0.35)] p-3.5 animate-fade-in`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <SeasonalSettingsInline compact />
+        </div>
+      )}
+    </div>
   );
 };
 
 /* -------------------------------------------------------------------------- */
-/* 4. HIGH-FPS CANVAS ENGINE (Snow, Tet Fireworks/Blossoms, Sakura, etc.)     */
+/* 5. HIGH-FPS 3D CANVAS ENGINE (Adaptive Light/Dark Contrast + Speed)        */
 /* -------------------------------------------------------------------------- */
 interface Particle {
   x: number;
@@ -314,8 +457,20 @@ interface FireworkSpark {
 const SeasonalCanvasLayer: React.FC<{
   theme: Exclude<SeasonalThemeId, 'none'>;
   intensity: SeasonalEffectIntensity;
-}> = ({ theme, intensity }) => {
+  speed: number;
+  surfaceMode: 'light' | 'dark';
+}> = ({ theme, intensity, speed, surfaceMode }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const speedRef = useRef(speed);
+  const modeRef = useRef(surfaceMode);
+
+  useEffect(() => {
+    speedRef.current = speed;
+  }, [speed]);
+
+  useEffect(() => {
+    modeRef.current = surfaceMode;
+  }, [surfaceMode]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -347,48 +502,52 @@ const SeasonalCanvasLayer: React.FC<{
     const isMobile = width < 768;
     const baseCount =
       intensity === 'light'
-        ? isMobile ? 22 : 42
+        ? isMobile ? 22 : 44
         : intensity === 'festive'
-          ? isMobile ? 54 : 110
-          : isMobile ? 36 : 72;
+          ? isMobile ? 56 : 112
+          : isMobile ? 38 : 74;
 
-    const paletteByTheme: Record<Exclude<SeasonalThemeId, 'none'>, string[]> = {
-      christmas: ['#ffffff', '#e0f2fe', '#bae6fd', '#f8fafc'],
-      tet: ['#facc15', '#fbbf24', '#f472b6', '#fda4af', '#fef08a'],
-      spring: ['#fbcfe8', '#f9a8d4', '#f472b6', '#fce7f3'],
-      summer: ['#38bdf8', '#22d3ee', '#fef08a', '#bae6fd', '#ffffff'],
-      valentine: ['#fb7185', '#f472b6', '#f43f5e', '#fda4af', '#fde68a'],
-      autumn: ['#f97316', '#ea580c', '#fbbf24', '#dc2626', '#fde047'],
+    const getPalette = (m: 'light' | 'dark'): string[] => {
+      if (theme === 'christmas') {
+        return m === 'light'
+          ? ['#0284c7', '#0ea5e9', '#38bdf8', '#0369a1'] // crisp icy blue on white bg!
+          : ['#ffffff', '#e0f2fe', '#bae6fd', '#f8fafc'];
+      }
+      if (theme === 'tet') return ['#f59e0b', '#fbbf24', '#ec4899', '#f43f5e', '#fde047'];
+      if (theme === 'spring') return ['#ec4899', '#f472b6', '#f9a8d4', '#db2777'];
+      if (theme === 'summer') return ['#0284c7', '#06b6d4', '#f59e0b', '#38bdf8', '#eab308'];
+      if (theme === 'valentine') return ['#e11d48', '#f43f5e', '#ec4899', '#fb7185', '#f59e0b'];
+      return ['#ea580c', '#dc2626', '#d97706', '#f59e0b', '#b45309'];
     };
 
-    const colors = paletteByTheme[theme];
     const upward = theme === 'summer' || theme === 'valentine';
 
     const spawnParticle = (randomY = false): Particle => {
+      const colors = getPalette(modeRef.current);
       const kind = Math.random();
       const size =
         theme === 'christmas'
-          ? kind > 0.85
-            ? 4.2 + Math.random() * 4.5 // crystal snowflake
-            : 1.2 + Math.random() * 2.8 // Antigravity crisp snow dot
+          ? kind > 0.78
+            ? 5.0 + Math.random() * 5.2 // 3D crystal snowflake
+            : 1.6 + Math.random() * 3.0 // crisp glowing snow orb
           : theme === 'summer'
-            ? 3.5 + Math.random() * 7.5
-            : 4.5 + Math.random() * 5.5;
+            ? 4.2 + Math.random() * 8.0
+            : 5.5 + Math.random() * 6.0;
 
       return {
         x: Math.random() * width,
-        y: randomY ? Math.random() * height : upward ? height + 16 : -16,
+        y: randomY ? Math.random() * height : upward ? height + 18 : -18,
         vx: (Math.random() - 0.5) * (theme === 'christmas' ? 0.35 : 0.65),
         vy: upward
-          ? -(0.35 + Math.random() * 0.85)
+          ? -(0.38 + Math.random() * 0.85)
           : theme === 'christmas'
             ? 0.45 + Math.random() * 1.15
             : 0.55 + Math.random() * 1.05,
         size,
-        alpha: 0.35 + Math.random() * 0.58,
+        alpha: 0.48 + Math.random() * 0.48,
         rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.03,
-        swayAmp: 0.25 + Math.random() * 0.75,
+        vRot: (Math.random() - 0.5) * 0.032,
+        swayAmp: 0.25 + Math.random() * 0.8,
         swayPhase: Math.random() * Math.PI * 2,
         kind,
         color: colors[Math.floor(Math.random() * colors.length)],
@@ -402,61 +561,124 @@ const SeasonalCanvasLayer: React.FC<{
     const spawnFireworkBurst = () => {
       const cx = width * (0.15 + Math.random() * 0.7);
       const cy = height * (0.1 + Math.random() * 0.28);
-      const burstColors = ['#fbbf24', '#ef4444', '#f472b6', '#38bdf8', '#fde047'];
+      const burstColors = ['#f59e0b', '#ef4444', '#ec4899', '#0ea5e9', '#eab308'];
       const color = burstColors[Math.floor(Math.random() * burstColors.length)];
-      const count = isMobile ? 16 : 26;
+      const count = isMobile ? 18 : 28;
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-        const speed = 1.2 + Math.random() * 2.6;
+        const spd = 1.3 + Math.random() * 2.8;
         fireworks.push({
           x: cx,
           y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd,
           life: 0,
-          maxLife: 45 + Math.random() * 28,
+          maxLife: 45 + Math.random() * 26,
           color,
-          size: 1.8 + Math.random() * 1.6,
+          size: 2.0 + Math.random() * 1.8,
         });
       }
     };
 
-    const drawCrystalSnowflake = (p: Particle) => {
+    const draw3DCrystalSnowflake = (p: Particle, isLight: boolean) => {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rotation);
-      ctx.strokeStyle = p.color;
-      ctx.globalAlpha = p.alpha;
-      ctx.lineWidth = 1;
+      ctx.globalAlpha = isLight ? Math.min(0.88, p.alpha + 0.15) : p.alpha;
+      ctx.strokeStyle = isLight ? '#0284c7' : '#e0f2fe';
+      ctx.shadowColor = isLight ? 'rgba(2, 132, 199, 0.35)' : 'rgba(186, 230, 253, 0.85)';
+      ctx.shadowBlur = isLight ? 4 : 6;
+      ctx.lineWidth = 1.25;
       for (let i = 0; i < 6; i++) {
         ctx.rotate(Math.PI / 3);
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.lineTo(0, -p.size);
+        // mini crystal branches
+        ctx.moveTo(0, -p.size * 0.58);
+        ctx.lineTo(-p.size * 0.28, -p.size * 0.82);
+        ctx.moveTo(0, -p.size * 0.58);
+        ctx.lineTo(p.size * 0.28, -p.size * 0.82);
         ctx.stroke();
       }
-      ctx.restore();
-    };
-
-    const drawPetal = (p: Particle) => {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rotation);
-      ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = p.color;
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.ellipse(0, 0, p.size * 0.75, p.size * 0.42, 0, 0, Math.PI * 2);
+      ctx.arc(0, 0, Math.max(1.2, p.size * 0.22), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     };
 
-    const drawHeart = (p: Particle) => {
+    const draw3DSnowOrb = (p: Particle, isLight: boolean) => {
+      ctx.save();
+      ctx.globalAlpha = isLight ? Math.min(0.85, p.alpha + 0.12) : p.alpha;
+      const grad = ctx.createRadialGradient(
+        p.x - p.size * 0.3,
+        p.y - p.size * 0.3,
+        p.size * 0.1,
+        p.x,
+        p.y,
+        p.size,
+      );
+      if (isLight) {
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.55, '#7dd3fc');
+        grad.addColorStop(1, '#0284c7');
+      } else {
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.65, '#e0f2fe');
+        grad.addColorStop(1, 'rgba(125, 211, 252, 0.35)');
+      }
+      ctx.fillStyle = grad;
+      ctx.shadowColor = isLight ? 'rgba(2, 132, 199, 0.35)' : 'rgba(186, 230, 253, 0.75)';
+      ctx.shadowBlur = p.size * 1.8;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const draw3DBlossom = (p: Particle, isFivePetal: boolean) => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.globalAlpha = p.alpha;
+      if (isFivePetal) {
+        ctx.fillStyle = p.color;
+        const r = p.size * 0.36;
+        for (let i = 0; i < 5; i++) {
+          ctx.rotate((Math.PI * 2) / 5);
+          ctx.beginPath();
+          ctx.ellipse(0, -r * 1.15, r * 0.78, r, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = theme === 'tet' ? '#dc2626' : '#fef08a';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const grad = ctx.createLinearGradient(-p.size, -p.size * 0.5, p.size, p.size * 0.5);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.35, p.color);
+        grad.addColorStop(1, p.color);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size * 0.78, p.size * 0.44, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    const draw3DHeart = (p: Particle) => {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(Math.sin(p.swayPhase) * 0.25);
-      ctx.globalAlpha = p.alpha * 0.85;
-      ctx.fillStyle = p.color;
-      const s = p.size * 0.55;
+      ctx.globalAlpha = p.alpha * 0.92;
+      const s = p.size * 0.6;
+      const grad = ctx.createRadialGradient(-s * 0.25, s * 0.2, s * 0.1, 0, s * 0.7, s * 1.5);
+      grad.addColorStop(0, '#ffe4e6');
+      grad.addColorStop(0.45, p.color);
+      grad.addColorStop(1, '#9f1239');
+      ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(0, s * 0.4);
       ctx.bezierCurveTo(-s, -s * 0.5, -s * 1.4, s * 0.9, 0, s * 1.8);
@@ -465,13 +687,17 @@ const SeasonalCanvasLayer: React.FC<{
       ctx.restore();
     };
 
-    const drawMapleLeaf = (p: Particle) => {
+    const draw3DMapleLeaf = (p: Particle) => {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rotation);
       ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = p.color;
-      const s = p.size * 0.65;
+      const s = p.size * 0.7;
+      const grad = ctx.createLinearGradient(-s, -s, s, s);
+      grad.addColorStop(0, '#fef08a');
+      grad.addColorStop(0.5, p.color);
+      grad.addColorStop(1, '#9a3412');
+      ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(0, -s);
       ctx.lineTo(s * 0.45, -s * 0.2);
@@ -491,94 +717,97 @@ const SeasonalCanvasLayer: React.FC<{
       rafId = window.requestAnimationFrame(tick);
       if (document.hidden) return;
 
+      const spd = speedRef.current;
+      const isLight = modeRef.current === 'light';
       ctx.clearRect(0, 0, width, height);
 
       for (const p of particles) {
-        p.swayPhase += 0.015;
-        p.x += p.vx + Math.sin(p.swayPhase) * p.swayAmp * 0.35;
-        p.y += p.vy;
-        p.rotation += p.vRot;
+        p.swayPhase += 0.015 * spd;
+        p.x += (p.vx + Math.sin(p.swayPhase) * p.swayAmp * 0.35) * spd;
+        p.y += p.vy * spd;
+        p.rotation += p.vRot * spd;
 
-        if (!upward && p.y > height + 20) {
+        if (!upward && p.y > height + 22) {
           Object.assign(p, spawnParticle(false));
-        } else if (upward && p.y < -20) {
+        } else if (upward && p.y < -22) {
           Object.assign(p, spawnParticle(false));
         }
-        if (p.x < -24) p.x = width + 20;
-        if (p.x > width + 24) p.x = -20;
+        if (p.x < -26) p.x = width + 22;
+        if (p.x > width + 26) p.x = -22;
 
         if (theme === 'christmas') {
-          if (p.kind > 0.85) {
-            drawCrystalSnowflake(p);
+          if (p.kind > 0.78) {
+            draw3DCrystalSnowflake(p, isLight);
           } else {
-            ctx.save();
-            ctx.globalAlpha = p.alpha;
-            ctx.fillStyle = p.color;
-            ctx.shadowColor = 'rgba(186, 230, 253, 0.75)';
-            ctx.shadowBlur = p.size * 2.2;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
+            draw3DSnowOrb(p, isLight);
           }
-        } else if (theme === 'tet' || theme === 'spring') {
-          drawPetal(p);
+        } else if (theme === 'tet') {
+          draw3DBlossom(p, p.kind > 0.45);
+        } else if (theme === 'spring') {
+          draw3DBlossom(p, p.kind > 0.65);
         } else if (theme === 'summer') {
           ctx.save();
-          ctx.globalAlpha = p.alpha * 0.55;
+          ctx.globalAlpha = p.alpha * 0.65;
+          const grad = ctx.createRadialGradient(
+            p.x - p.size * 0.3,
+            p.y - p.size * 0.3,
+            p.size * 0.1,
+            p.x,
+            p.y,
+            p.size,
+          );
+          grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+          grad.addColorStop(0.65, 'rgba(56,189,248,0.22)');
+          grad.addColorStop(1, p.color);
+          ctx.fillStyle = grad;
           ctx.strokeStyle = p.color;
           ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = p.alpha * 0.45;
-          ctx.beginPath();
-          ctx.arc(p.x - p.size * 0.3, p.y - p.size * 0.3, p.size * 0.24, 0, Math.PI * 2);
           ctx.fill();
+          ctx.stroke();
           ctx.restore();
         } else if (theme === 'valentine') {
-          if (p.kind > 0.32) {
-            drawHeart(p);
+          if (p.kind > 0.25) {
+            draw3DHeart(p);
           } else {
             ctx.save();
             ctx.globalAlpha = p.alpha;
-            ctx.fillStyle = '#fde68a';
+            ctx.fillStyle = '#f59e0b';
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size * 0.32, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
           }
         } else if (theme === 'autumn') {
-          if (p.kind > 0.28) {
-            drawMapleLeaf(p);
+          if (p.kind > 0.25) {
+            draw3DMapleLeaf(p);
           } else {
             ctx.save();
-            ctx.globalAlpha = 0.4 + Math.sin(p.swayPhase * 3) * 0.4;
-            ctx.fillStyle = '#fef08a';
+            ctx.globalAlpha = 0.45 + Math.sin(p.swayPhase * 3) * 0.4;
+            ctx.fillStyle = '#f59e0b';
             ctx.shadowColor = '#fbbf24';
-            ctx.shadowBlur = 8;
+            ctx.shadowBlur = 9;
             ctx.beginPath();
-            ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+            ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
           }
         }
       }
 
-      // Gentle festive fireworks for Tet
       if (theme === 'tet') {
-        const intervalMs = intensity === 'festive' ? 2400 : intensity === 'light' ? 5200 : 3600;
-        if (now - lastFireworkAt > intervalMs) {
+        const baseInterval = intensity === 'festive' ? 2200 : intensity === 'light' ? 4800 : 3400;
+        if (now - lastFireworkAt > baseInterval / Math.max(0.5, spd)) {
           lastFireworkAt = now;
           spawnFireworkBurst();
         }
         for (let i = fireworks.length - 1; i >= 0; i--) {
           const f = fireworks[i];
-          f.life += 1;
-          f.x += f.vx;
-          f.y += f.vy;
-          f.vy += 0.035; // gentle gravity
+          f.life += Math.max(0.6, spd);
+          f.x += f.vx * spd;
+          f.y += f.vy * spd;
+          f.vy += 0.035 * spd;
           f.vx *= 0.985;
           const progress = f.life / f.maxLife;
           if (progress >= 1) {
@@ -586,10 +815,10 @@ const SeasonalCanvasLayer: React.FC<{
             continue;
           }
           ctx.save();
-          ctx.globalAlpha = (1 - progress) * 0.9;
+          ctx.globalAlpha = (1 - progress) * 0.92;
           ctx.fillStyle = f.color;
           ctx.shadowColor = f.color;
-          ctx.shadowBlur = 8;
+          ctx.shadowBlur = 9;
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.size * (1 - progress * 0.4), 0, Math.PI * 2);
           ctx.fill();
@@ -617,17 +846,36 @@ const SeasonalCanvasLayer: React.FC<{
 };
 
 /* -------------------------------------------------------------------------- */
-/* 5. MAIN GLOBAL OVERLAY + MUSIC PLAYER + FLOATING USER CONTROLS             */
+/* 6. GLOBAL HEADLESS OVERLAY (Canvas + Audio + HTML Theme Attributes)        */
 /* -------------------------------------------------------------------------- */
-export const SeasonalThemeOverlay: React.FC = () => {
-  const [config, setConfig] = useState<SeasonalThemeConfig>(() => loadCachedSeasonalConfig());
-  const [prefs, setPrefs] = useState<SeasonalUserPrefs>(() => loadSeasonalUserPrefs());
-  const [panelOpen, setPanelOpen] = useState(false);
+const detectCurrentSurfaceMode = (): 'light' | 'dark' => {
+  if (typeof document === 'undefined') return 'dark';
+  const pvEl = document.querySelector('[data-pv-mode]');
+  if (pvEl) {
+    return pvEl.getAttribute('data-pv-mode') === 'light' ? 'light' : 'dark';
+  }
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+};
 
+export const SeasonalThemeOverlay: React.FC = () => {
+  const {
+    config,
+    setConfig,
+    activeTheme,
+    isEnabled,
+    effectsOn,
+    decorOn,
+    musicOn,
+    musicVolume,
+    effectSpeed,
+    activeMusicUrl,
+  } = useSeasonalThemeState();
+
+  const [surfaceMode, setSurfaceMode] = useState<'light' | 'dark'>(() => detectCurrentSurfaceMode());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const synthRef = useRef<GentleMusicBoxSynth | null>(null);
 
-  // Sync from Supabase system_settings & live Admin updates
+  // Sync remote Supabase config on boot
   useEffect(() => {
     let active = true;
     void getSeasonalThemeConfig().then((remote) => {
@@ -636,59 +884,45 @@ export const SeasonalThemeOverlay: React.FC = () => {
       saveCachedSeasonalConfig(normalized);
       setConfig(normalized);
     });
-
-    const onUpdated = (e: Event) => {
-      const detail = (e as CustomEvent<SeasonalThemeConfig>).detail;
-      if (detail) {
-        setConfig(normalizeSeasonalThemeConfig(detail));
-      } else {
-        void getSeasonalThemeConfig(true).then((remote) => {
-          if (remote) {
-            const normalized = normalizeSeasonalThemeConfig(remote);
-            saveCachedSeasonalConfig(normalized);
-            setConfig(normalized);
-          }
-        });
-      }
-    };
-
-    window.addEventListener(SEASONAL_THEME_EVENT, onUpdated);
     return () => {
       active = false;
-      window.removeEventListener(SEASONAL_THEME_EVENT, onUpdated);
     };
+  }, [setConfig]);
+
+  // Observe Light / Dark mode switches dynamically for high-contrast snow & caps!
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const syncMode = () => setSurfaceMode(detectCurrentSurfaceMode());
+    syncMode();
+    const obs = new MutationObserver(syncMode);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['data-pv-mode', 'class'],
+    });
+    return () => obs.disconnect();
   }, []);
 
-  const activeTheme = config.activeTheme;
-  const isEnabled = activeTheme !== 'none';
-
-  const effectsOn = prefs.effectsEnabled ?? config.effectsEnabledByDefault;
-  const decorOn = prefs.decorationsEnabled ?? config.decorationsEnabledByDefault;
-  const musicOn = prefs.musicEnabled ?? config.musicEnabledByDefault;
-  const musicVolume = typeof prefs.musicVolume === 'number' ? prefs.musicVolume : 0.35;
-
-  const activeMusicUrl = useMemo(
-    () => (isEnabled ? config.musicByTheme?.[activeTheme] || '' : ''),
-    [activeTheme, config.musicByTheme, isEnabled],
-  );
-
-  // Apply data attributes on <html> so CSS snowdrift caps & icons work globally
+  // Apply global HTML attributes
   useEffect(() => {
     const html = document.documentElement;
     if (!isEnabled) {
       html.removeAttribute('data-seasonal-theme');
       html.removeAttribute('data-seasonal-caps');
+      html.removeAttribute('data-seasonal-mode');
       return;
     }
     html.setAttribute('data-seasonal-theme', activeTheme);
     html.setAttribute('data-seasonal-caps', decorOn && config.showCardCaps ? 'on' : 'off');
+    html.setAttribute('data-seasonal-mode', surfaceMode);
     return () => {
       html.removeAttribute('data-seasonal-theme');
       html.removeAttribute('data-seasonal-caps');
+      html.removeAttribute('data-seasonal-mode');
     };
-  }, [activeTheme, config.showCardCaps, decorOn, isEnabled]);
+  }, [activeTheme, config.showCardCaps, decorOn, isEnabled, surfaceMode]);
 
-  // Manage audio playback (uploaded MP3 from Admin or gentle Web Audio fallback)
+  // Background Music Playback
   useEffect(() => {
     const stopAllAudio = () => {
       if (audioRef.current) {
@@ -702,22 +936,17 @@ export const SeasonalThemeOverlay: React.FC = () => {
       }
     };
 
-    if (!isEnabled || !musicOn) {
+    if (activeTheme === 'none' || !musicOn) {
       stopAllAudio();
       return;
     }
 
     if (activeMusicUrl) {
-      if (synthRef.current) {
-        synthRef.current.stop();
-        synthRef.current = null;
-      }
       const audio = new Audio(activeMusicUrl);
       audio.loop = true;
       audio.volume = musicVolume;
       audioRef.current = audio;
       void audio.play().catch(() => {
-        // Browser autoplay blocked until first user interaction; resume on next pointerdown
         const resumeOnce = () => {
           void audio.play().catch(() => {});
           window.removeEventListener('pointerdown', resumeOnce);
@@ -733,169 +962,19 @@ export const SeasonalThemeOverlay: React.FC = () => {
     return stopAllAudio;
   }, [activeMusicUrl, activeTheme, isEnabled, musicOn]);
 
-  // Live volume adjustment without restarting track
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = musicVolume;
-    }
-    if (synthRef.current) {
-      synthRef.current.setVolume(musicVolume);
-    }
+    if (audioRef.current) audioRef.current.volume = musicVolume;
+    if (synthRef.current) synthRef.current.setVolume(musicVolume);
   }, [musicVolume]);
 
-  const updatePrefs = (patch: Partial<SeasonalUserPrefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      saveSeasonalUserPrefs(next);
-      return next;
-    });
-  };
-
-  if (!isEnabled) return null;
-
-  const meta = getSeasonalThemeMeta(activeTheme);
+  if (activeTheme === 'none' || !effectsOn) return null;
 
   return (
-    <>
-      {decorOn && config.showTopGarland && <SeasonalTopGarland theme={activeTheme} />}
-      {effectsOn && <SeasonalCanvasLayer theme={activeTheme} intensity={config.intensity} />}
-
-      {/* Compact Floating Seasonal Settings Trigger & Popover */}
-      <div className="fixed bottom-[82px] right-3 lg:bottom-5 lg:right-5 z-[9995] flex flex-col items-end gap-2">
-        {panelOpen && (
-          <div
-            className="w-[268px] rounded-2xl border border-white/20 bg-[#0f172a]/92 text-white backdrop-blur-xl shadow-[0_20px_50px_rgba(2,8,23,0.65)] p-3.5 space-y-3 animate-fade-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm"
-                  style={{ background: meta.previewGradient }}
-                >
-                  <SeasonalThemeIcon theme={activeTheme} size={14} />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-xs font-extrabold truncate">{meta.name}</div>
-                  <div className="text-[10px] text-slate-300 truncate">{meta.tagline}</div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPanelOpen(false)}
-                className="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold flex items-center justify-center cursor-pointer shrink-0"
-                aria-label="Đóng"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="space-y-2.5 text-xs">
-              {/* Toggle: Falling effects */}
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-100">{meta.effectLabel}</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={effectsOn}
-                  onClick={() => updatePrefs({ effectsEnabled: !effectsOn })}
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
-                    effectsOn ? 'bg-[#22d3ee]' : 'bg-slate-600'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
-                      effectsOn ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Toggle: Decorative snow caps & icons */}
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-100">Trang trí khung &amp; viền</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={decorOn}
-                  onClick={() => updatePrefs({ decorationsEnabled: !decorOn })}
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
-                    decorOn ? 'bg-[#22d3ee]' : 'bg-slate-600'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
-                      decorOn ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Toggle: Background Music */}
-              <div className="space-y-2 pt-1 border-t border-white/10">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-semibold text-slate-100">Nhạc nền lễ hội</div>
-                    <div className="text-[10px] text-slate-400 truncate">
-                      {activeMusicUrl ? 'Nhạc nền tùy chỉnh' : 'Hộp nhạc dịu nhẹ'}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={musicOn}
-                    onClick={() => updatePrefs({ musicEnabled: !musicOn })}
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
-                      musicOn ? 'bg-emerald-400' : 'bg-slate-600'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
-                        musicOn ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {musicOn && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-slate-300 shrink-0">Âm lượng</span>
-                    <input
-                      type="range"
-                      min={5}
-                      max={100}
-                      value={Math.round(musicVolume * 100)}
-                      onChange={(e) => updatePrefs({ musicVolume: Number(e.target.value) / 100 })}
-                      className="flex-1 h-1 accent-[#22d3ee] cursor-pointer"
-                    />
-                    <span className="text-[10px] font-mono text-slate-300 w-7 text-right">
-                      {Math.round(musicVolume * 100)}%
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setPanelOpen((v) => !v)}
-          title={`Cài đặt chủ đề: ${meta.name}`}
-          className="group relative h-10 px-3 rounded-full border border-white/25 text-white shadow-[0_10px_28px_-6px_rgba(2,8,23,0.65)] backdrop-blur-md flex items-center gap-2 transition hover:scale-105 active:scale-95 cursor-pointer"
-          style={{ background: meta.previewGradient }}
-        >
-          <SeasonalThemeIcon theme={activeTheme} size={16} />
-          <span className="hidden sm:inline text-[11.5px] font-extrabold tracking-tight">{meta.shortLabel}</span>
-          {musicOn && (
-            <span className="inline-flex items-end gap-[2px] h-3" aria-hidden="true">
-              <span className="pv-seasonal-sound-bar w-[2px] h-3 rounded-full bg-white" />
-              <span className="pv-seasonal-sound-bar w-[2px] h-3 rounded-full bg-white" />
-              <span className="pv-seasonal-sound-bar w-[2px] h-3 rounded-full bg-white" />
-            </span>
-          )}
-        </button>
-      </div>
-    </>
+    <SeasonalCanvasLayer
+      theme={activeTheme}
+      intensity={config.intensity}
+      speed={effectSpeed}
+      surfaceMode={surfaceMode}
+    />
   );
 };

@@ -2,6 +2,7 @@ import React from 'react';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { getLandingMediaFrame } from '../landingMediaConfig';
 import { Preview10Logo } from '../components/Logo';
+import { SeasonalThemeTriggerButton } from '../../components/SeasonalThemeOverlay';
 import { BrandMark, PARTNER_LOGOS, TST_FAQ, type LandingViewProps } from './landingShared';
 
 export const LandingDesktop: React.FC<LandingViewProps> = ({
@@ -53,14 +54,17 @@ export const LandingDesktop: React.FC<LandingViewProps> = ({
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => toggleTheme(isDark ? 'light' : 'dark')}
-              title="Chuyển Sáng / Tối"
-              className="w-10 h-10 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/60 text-[var(--pv-muted)] hover:text-[var(--pv-text)] hover:border-[#22d3ee]/50 backdrop-blur-sm flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <PvIcon name={isDark ? 'sun' : 'moon'} previewId="preview10" size={16} />
-            </button>
+            <div className="inline-flex items-center p-1 gap-0.5 rounded-full border border-[var(--pv-border-strong)] bg-[var(--pv-surface)]/65 backdrop-blur-sm">
+              <button
+                type="button"
+                onClick={() => toggleTheme(isDark ? 'light' : 'dark')}
+                title="Chuyển Sáng / Tối"
+                className="w-8 h-8 rounded-full text-[var(--pv-muted)] hover:text-[var(--pv-text)] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <PvIcon name={isDark ? 'sun' : 'moon'} previewId="preview10" size={15} />
+              </button>
+              <SeasonalThemeTriggerButton sizeClass="w-8 h-8" align="right" />
+            </div>
 
             {!isAuthenticated && (
               <button

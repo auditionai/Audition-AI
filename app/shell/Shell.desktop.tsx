@@ -3,6 +3,7 @@ import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { Preview10Logo } from '../components/Logo';
 import { Preview10StudioQueueBar } from '../components/StudioWidgets';
 import { UserAvatar } from '../components/UserAvatar';
+import { SeasonalThemeTriggerButton } from '../../components/SeasonalThemeOverlay';
 import type { ShellViewProps } from './shellShared';
 
 export const ShellDesktop: React.FC<ShellViewProps> = ({
@@ -297,6 +298,7 @@ export const ShellDesktop: React.FC<ShellViewProps> = ({
                   <line x1="12" y1="17" x2="12" y2="21" />
                 </svg>
               </button>
+              <SeasonalThemeTriggerButton sizeClass="w-7 h-7" align="right" />
             </div>
 
             {/* Nạp Vcoin */}

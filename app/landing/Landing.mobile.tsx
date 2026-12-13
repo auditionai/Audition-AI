@@ -2,6 +2,7 @@ import React from 'react';
 import { PvIcon } from '../../preview/shared/PreviewIcons';
 import { getLandingMediaFrame } from '../landingMediaConfig';
 import { Preview10Logo } from '../components/Logo';
+import { SeasonalThemeTriggerButton } from '../../components/SeasonalThemeOverlay';
 import { BrandMark, PARTNER_LOGOS, TST_FAQ, type LandingViewProps } from './landingShared';
 
 export const LandingMobile: React.FC<LandingViewProps> = ({
@@ -32,13 +33,16 @@ export const LandingMobile: React.FC<LandingViewProps> = ({
           <span className="pv-display text-base font-extrabold text-[var(--pv-text)]">Audition AI</span>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => toggleTheme(isDark ? 'light' : 'dark')}
-            className="w-9 h-9 rounded-full border border-[var(--pv-border)] bg-[var(--pv-panel)] text-[var(--pv-text)] flex items-center justify-center"
-          >
-            <PvIcon name={isDark ? 'sun' : 'moon'} previewId="preview10" size={15} />
-          </button>
+          <div className="inline-flex items-center p-0.5 gap-0.5 rounded-full border border-[var(--pv-border)] bg-[var(--pv-panel)]">
+            <button
+              type="button"
+              onClick={() => toggleTheme(isDark ? 'light' : 'dark')}
+              className="w-8 h-8 rounded-full text-[var(--pv-text)] flex items-center justify-center cursor-pointer"
+            >
+              <PvIcon name={isDark ? 'sun' : 'moon'} previewId="preview10" size={15} />
+            </button>
+            <SeasonalThemeTriggerButton sizeClass="w-8 h-8" align="right" />
+          </div>
           <button type="button" onClick={goStudio} className="tst-btn-teal px-4 py-2 text-xs">
             {isAuthenticated ? 'Vào App' : 'Đăng nhập'}
           </button>

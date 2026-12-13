@@ -24,6 +24,7 @@ import {
   type MaxH3ModelSpec,
   type MaxH3VideoMode,
 } from '../../../shared/maxh3Models';
+import { buildAuditionVideoLockedPrompt } from '../../../shared/imagePromptDefaults';
 import { getAllowedModelsForFeature } from '../../../shared/providerRouting';
 import type { VideoGenerateRecipePayload } from '../../../shared/queueRecipes';
 import { Feature, GeneratedImage, GenerationDiscountConfig, ViewId } from '../../../types';
@@ -832,13 +833,21 @@ const { notify } = useNotification();
         .replace(/@video(\d+)\b/gi, 'Video $1')
         .replace(/@audio(\d+)\b/gi, 'Audio $1')
         .slice(0, spec.promptMaxChars);
+      const hasRefImage =
+        (mode === 'image' && Boolean(startFrameUrl)) ||
+        (mode === 'reference' && refImages.length > 0);
+      const lockedMaxH3Prompt = buildAuditionVideoLockedPrompt(normalizedPrompt, {
+        mode: 'video',
+        hasReferenceImage: hasRefImage,
+        maxChars: spec.promptMaxChars,
+      });
 
       const recipePayload: VideoGenerateRecipePayload = {
         recipeType: 'video_generate_recipe_v1',
         provider: 'maxh3',
         mode,
         modelId: selectedModelId,
-        prompt: normalizedPrompt,
+        prompt: lockedMaxH3Prompt,
         duration: String(duration),
         ...(resolution ? { resolution } : {}),
         ...(spec.fpsOptions?.length ? { fps } : {}),

@@ -24,6 +24,7 @@ import {
   uploadFileToR2,
 } from '../../../services/storageService';
 import { compressDataImageForDirector, generateVideoScriptWithClaude } from '../../../services/videoScriptDirectorService';
+import { buildAuditionVideoLockedPrompt } from '../../../shared/imagePromptDefaults';
 import { compileVideoScriptForDuration } from '../../../shared/videoScriptCompiler';
 import {
   applyServerAvailabilityToRuntimeModels,
@@ -700,6 +701,10 @@ const { notify } = useNotification();
       }
 
       const compiledPrompt = !isMotion ? compileVideoScriptForDuration(prompt, duration) : prompt;
+      const lockedVideoPrompt = buildAuditionVideoLockedPrompt(
+        compiledPrompt || (isMotion ? 'Character performs the reference dance smoothly' : 'Cinematic 3D character performance on stage'),
+        { mode: isMotion ? 'motion' : 'video', hasReferenceImage: Boolean(stagedImg) },
+      );
       const jobId =
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
           ? crypto.randomUUID()
@@ -708,7 +713,7 @@ const { notify } = useNotification();
         ? {
             recipeType: 'motion_generate_recipe_v1',
             modelId: motionModel,
-            prompt: compiledPrompt || 'Character performs the reference dance smoothly',
+            prompt: lockedVideoPrompt,
             resolution: resolution.toLowerCase(),
             speed: uiSpeedToTst(speedUi),
             serverId: uiServerToTst(serverUi),
@@ -720,7 +725,7 @@ const { notify } = useNotification();
         : {
             recipeType: 'video_generate_recipe_v1',
             modelId: videoModel,
-            prompt: compiledPrompt || 'Cinematic 3D character performance on stage',
+            prompt: lockedVideoPrompt,
             duration: duration.toLowerCase(),
             resolution: resolution.toLowerCase(),
             aspectRatio,

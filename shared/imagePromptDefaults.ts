@@ -32,3 +32,40 @@ export const buildAuditionKoreaMmoStylePrompt = (stylePresetText?: string | null
   [AUDITION_KOREA_MMO_STYLE_PROMPT, sanitizeStylePresetText(stylePresetText)]
     .filter(Boolean)
     .join(' ');
+
+/** High-priority 3D game-avatar lock prepended to Video Generation prompts when reference images are used. */
+export const AUDITION_VIDEO_CHARACTER_LOCK_PROMPT = [
+  'STRICT 3D GAME CHARACTER IDENTITY & STYLE LOCK:',
+  'Preserve the exact Audition Korea MMO 3D stylized game-avatar character from the reference image across every single frame.',
+  'Keep the exact face structure, eyes, makeup, hair, stylized 3D game body proportions, outfit, footwear, and every accessory unchanged.',
+  'DO NOT convert the character into a real human, photorealistic person, live-action actor, or 2D anime/cartoon; maintain the original stylized 3D game-avatar shader, smooth 3D skin, and proportions throughout all camera moves and expressions.',
+].join(' ');
+
+/** High-priority 3D game-avatar lock prepended to Motion Control prompts so motion transfers without humanizing the avatar. */
+export const AUDITION_MOTION_CHARACTER_LOCK_PROMPT = [
+  'STRICT 3D GAME CHARACTER REPLACEMENT & STYLE LOCK:',
+  'Replace the subject using the exact Audition Korea MMO 3D stylized game-avatar character from the reference image, transferring ONLY the body motion, dance choreography, timing, and expressions from the reference video.',
+  'Lock the exact face, eyes, hair, stylized 3D game proportions, outfit, footwear, and accessories across every frame.',
+  'DO NOT humanize, photorealize, or turn the 3D game character into a real human or different person; preserve the original 3D game-avatar art style 100%.',
+].join(' ');
+
+export const buildAuditionVideoLockedPrompt = (
+  userPrompt: string,
+  options?: { mode?: 'video' | 'motion'; hasReferenceImage?: boolean; maxChars?: number },
+): string => {
+  const cleanUser = String(userPrompt || '').trim();
+  const mode = options?.mode || 'video';
+  const hasRef = options?.hasReferenceImage !== false;
+  const prefix =
+    mode === 'motion'
+      ? AUDITION_MOTION_CHARACTER_LOCK_PROMPT
+      : hasRef
+        ? AUDITION_VIDEO_CHARACTER_LOCK_PROMPT
+        : AUDITION_KOREA_MMO_STYLE_PROMPT;
+
+  const combined = cleanUser ? `${prefix}\n\n${cleanUser}` : prefix;
+  if (options?.maxChars && options.maxChars > 0 && combined.length > options.maxChars) {
+    return combined.slice(0, options.maxChars).trim();
+  }
+  return combined;
+};

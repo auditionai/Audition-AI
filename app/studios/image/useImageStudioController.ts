@@ -227,6 +227,11 @@ const { notify } = useNotification();
   );
   const [poseImage, setPoseImage] = useState<string | null>(null);
   const [showPoseSlot, setShowPoseSlot] = useState(false);
+  const [showNameOverlay, setShowNameOverlay] = useState(false);
+  const [characterNames, setCharacterNames] = useState<string[]>(() =>
+    Array.from({ length: charCount }, () => '')
+  );
+  const [groupTitleName, setGroupTitleName] = useState('');
   const [workspaceTab, setWorkspaceTab] = useState<'templates' | 'results' | 'uploads'>('results');
   const [mobileSubTab, setMobileSubTab] = useState<'config' | 'results'>('config');
   const [panelCollapsed, setPanelCollapsed] = useState(false);
@@ -461,6 +466,9 @@ const { notify } = useNotification();
   useEffect(() => {
     setCharacters((prev) =>
       Array.from({ length: charCount }, (_, idx) => prev[idx] || { gender: 'female', image: null })
+    );
+    setCharacterNames((prev) =>
+      Array.from({ length: charCount }, (_, idx) => prev[idx] || '')
     );
   }, [charCount]);
 
@@ -999,6 +1007,55 @@ const { notify } = useNotification();
     reader.readAsDataURL(file);
   };
 
+  const buildCharacterNameOverlayPrompt = useCallback(() => {
+    if (!showNameOverlay) return '';
+    const namedEntries = characterNames
+      .slice(0, Math.max(1, charCount))
+      .map((raw, idx) => ({ index: idx + 1, name: raw.trim() }))
+      .filter((entry) => entry.name.length > 0);
+    const sharedTitle = charCount >= 2 ? groupTitleName.trim() : '';
+
+    if (namedEntries.length === 0 && !sharedTitle) return '';
+
+    if (charCount === 1 && namedEntries.length === 1) {
+      const targetName = namedEntries[0].name;
+      return [
+        '[CHARACTER NAME OVERLAY DIRECTIVE]',
+        `Add the exact character name "${targetName}" for the character from @image1 into an open, prominent area of the background near the character.`,
+        '- Visual & Typography Harmony: Design the lettering in a polished, artistic display style (such as glowing script, neon calligraphy, brushed signature, or stylized emblem) whose typography, color palette, lighting, and subtle decorative accents harmonize naturally with the scene theme and tone while remaining crisp, high-contrast, and effortlessly legible.',
+        '- Non-Overlapping Placement: Position the name cleanly in open background negative space adjacent to or slightly above the character. STRICTLY NEVER print, stick, or overlap the text onto the character\'s face, hair, skin, body, clothing, or accessories.',
+        `- Exact Spelling: Render "${targetName}" verbatim with zero typos, no extra characters, and no distorted letters.`,
+      ].join('\n');
+    }
+
+    const mappingLines = namedEntries.map(
+      (entry) =>
+        `- Character from @image${entry.index} (NV ${entry.index}): display the exact name "${entry.name}" positioned clearly above or immediately beside the character from @image${entry.index} so it unmistakably belongs to @image${entry.index}.`
+    );
+    if (sharedTitle) {
+      mappingLines.push(
+        `- Shared ${charCount === 2 ? 'couple' : 'group'} title: display the exact title "${sharedTitle}" as a cohesive, prominent decorative headline in open background space.`
+      );
+    }
+    const pairSummary = namedEntries.map((e) => `@image${e.index}="${e.name}"`).join(', ');
+
+    return [
+      '[STRICT PER-CHARACTER NAME MAPPING & OVERLAY DIRECTIVE]',
+      'Add artistic character names into the open background space of the artwork, strictly mapped 1-to-1 to each corresponding reference character:',
+      ...mappingLines,
+      `- Strict Identity-to-Name Binding: NEVER swap, mix up, merge, or misassign names between characters (${pairSummary || sharedTitle}). Each name must visually stay tightly anchored beside or above its exact matched character.`,
+      '- Cohesive Typography & Aesthetic: Style all names in a unified, high-aesthetic typography (harmonious font style, theme-matched color palette, subtle glow or soft shadow, and minimal decorative accents) that stands out clearly and cleanly against the background.',
+      '- Non-Overlapping Placement: Place every name strictly in clean background negative space; NEVER let any letter touch or overlap any character\'s face, hair, skin, outfit, or accessories.',
+      '- Exact Spelling: Spell every name verbatim with zero typos, omissions, or duplicated text.',
+    ].join('\n');
+  }, [charCount, characterNames, groupTitleName, showNameOverlay]);
+
+  const activeFilledNameCount = useMemo(() => {
+    if (!showNameOverlay) return 0;
+    const count = characterNames.slice(0, Math.max(1, charCount)).filter((n) => n.trim().length > 0).length;
+    return count + (charCount >= 2 && groupTitleName.trim().length > 0 ? 1 : 0);
+  }, [charCount, characterNames, groupTitleName, showNameOverlay]);
+
   const handleRender = async () => {
     if (isSubmitting) return;
     if (characters.some((c) => !c.image)) {
@@ -1083,9 +1140,15 @@ const { notify } = useNotification();
           }
           const extractMimeType = (input: string) =>
             input.startsWith('data:') ? input.substring(input.indexOf(':') + 1, input.indexOf(';')) : undefined;
+          const nameOverlayDirective = feature.id === 'magic_editor_pro' ? buildCharacterNameOverlayPrompt() : '';
           const instructionPrompt =
             feature.id === 'magic_editor_pro'
-              ? `Act as a professional photo editor. Perform the following edit on the image: "${prompt.trim()}".\nCRITICAL RULES:\n1. KEEP ORIGINAL IMAGE QUALITY AND SIZE. DO NOT DOWNSCALE.\n2. Maintain the original identity, face, and outfit fidelity unless explicitly requested otherwise.\n3. Preserve character stylization and do not humanize or photorealize the subject.\n4. Ensure clean compositing, coherent lighting, and high-detail render quality.\n5. Output a polished high-fidelity result without inventing unrelated elements.`
+              ? [
+                  `Act as a professional photo editor. Perform the following edit on the image: "${prompt.trim()}".\nCRITICAL RULES:\n1. KEEP ORIGINAL IMAGE QUALITY AND SIZE. DO NOT DOWNSCALE.\n2. Maintain the original identity, face, and outfit fidelity unless explicitly requested otherwise.\n3. Preserve character stylization and do not humanize or photorealize the subject.\n4. Ensure clean compositing, coherent lighting, and high-detail render quality.\n5. Output a polished high-fidelity result without inventing unrelated elements.`,
+                  nameOverlayDirective,
+                ]
+                  .filter(Boolean)
+                  .join('\n\n')
               : feature.id === 'sharpen_upscale'
                 ? buildEnhancedVertexEditInstruction('sharpen_upscale', resolution as any)
                 : buildEnhancedVertexEditInstruction('remove_bg_pro', resolution as any);
@@ -1193,20 +1256,27 @@ const { notify } = useNotification();
 
         const userPromptText = prompt.trim();
         const styleDirective = buildAuditionKoreaMmoStylePrompt(feature.defaultPrompt || '');
+        const nameOverlayDirective = buildCharacterNameOverlayPrompt();
         const fullPrompt = isGptImageTier
           ? [
               GPT_IMAGE_25_REFERENCE_LOCK_PROMPT,
               styleDirective,
               userPromptText || feature.defaultPrompt || '',
+              nameOverlayDirective,
             ]
               .filter(Boolean)
               .join('\n\n')
               .trim()
-          : (userPromptText
-              ? (userPromptText.length > 3400
-                  ? userPromptText.slice(0, 4000)
-                  : `${styleDirective}\n\n${userPromptText}`.slice(0, 4000))
-              : styleDirective.slice(0, 4000));
+          : (() => {
+              const reservedLen = nameOverlayDirective ? nameOverlayDirective.length + 2 : 0;
+              const bodyLimit = Math.max(400, 4000 - reservedLen);
+              const baseBody = userPromptText
+                ? (userPromptText.length > bodyLimit - 500
+                    ? userPromptText.slice(0, bodyLimit)
+                    : `${styleDirective}\n\n${userPromptText}`.slice(0, bodyLimit))
+                : styleDirective.slice(0, bodyLimit);
+              return [baseBody, nameOverlayDirective].filter(Boolean).join('\n\n').slice(0, 4000);
+            })();
 
         const queuePayload: ImageGenerateRecipePayload = {
           recipeType: 'image_generate_recipe_v1',
@@ -1295,6 +1365,13 @@ const { notify } = useNotification();
     setPoseImage,
     showPoseSlot,
     setShowPoseSlot,
+    showNameOverlay,
+    setShowNameOverlay,
+    characterNames,
+    setCharacterNames,
+    groupTitleName,
+    setGroupTitleName,
+    activeFilledNameCount,
     workspaceTab,
     setWorkspaceTab,
     mobileSubTab,

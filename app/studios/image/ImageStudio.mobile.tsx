@@ -127,6 +127,13 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
     setPoseImage,
     showPoseSlot,
     setShowPoseSlot,
+    showNameOverlay,
+    setShowNameOverlay,
+    characterNames,
+    setCharacterNames,
+    groupTitleName,
+    setGroupTitleName,
+    activeFilledNameCount,
     workspaceTab,
     setWorkspaceTab,
     mobileSubTab,
@@ -320,6 +327,9 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
                     onClick={() => {
                       setPrompt('');
                       setPoseImage(null);
+                      setShowNameOverlay(false);
+                      setCharacterNames(Array.from({ length: isEditMode ? 1 : charCount }, () => ''));
+                      setGroupTitleName('');
                       setCharacters(Array.from({ length: isEditMode ? 1 : charCount }, () => ({ gender: 'female', image: null })));
                     }}
                     className="text-xs text-[#4e687b] hover:text-[#263043] flex items-center gap-1 shrink-0"
@@ -598,6 +608,111 @@ export const ImageStudioMobile: React.FC<{ ctx: ImageStudioController }> = ({ ct
                   ) : undefined
                 }
               />
+
+              {/* Optional Toggleable "Chèn Tên Vào Ảnh" (hidden by default like Pose mẫu) */}
+              {(!isEditMode || feature.id === 'magic_editor_pro') && (
+                <div className="rounded-2xl border border-[#cfd9e2] dark:border-white/12 bg-[#f8fbfd] dark:bg-white/[0.03] px-3 py-2.5 space-y-2.5 transition-all">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xs font-bold text-[#263043] dark:text-slate-200 truncate">
+                        Chèn tên vào ảnh
+                      </span>
+                      {showNameOverlay && activeFilledNameCount > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full bg-[#0ea5ad]/15 border border-[#0ea5ad]/35 text-[#076f77] dark:text-[#67e8f9] text-[10px] font-extrabold pv-mono shrink-0">
+                          {activeFilledNameCount} tên
+                        </span>
+                      ) : (
+                        <span className="text-[10.5px] text-[#64748b] dark:text-slate-400 shrink-0">
+                          Tùy chọn
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={showNameOverlay}
+                      onClick={() => setShowNameOverlay((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4e687b] hover:text-[#076f77] cursor-pointer shrink-0"
+                    >
+                      <span
+                        className={`relative inline-flex h-[18px] w-8 shrink-0 items-center rounded-full transition-colors ${
+                          showNameOverlay ? 'bg-[#0ea5ad]' : 'bg-[#cbd5e1] dark:bg-slate-600'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                            showNameOverlay ? 'translate-x-[15px]' : 'translate-x-[2px]'
+                          }`}
+                        />
+                      </span>
+                    </button>
+                  </div>
+
+                  {showNameOverlay && (
+                    <div className="space-y-2 pt-0.5">
+                      <div className={`grid gap-2 ${charCount >= 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                        {Array.from({ length: Math.max(1, charCount) }).map((_, idx) => {
+                          const thumb = characters[idx]?.image;
+                          return (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-1.5 h-9 px-2 rounded-xl border border-[#cfd9e2] dark:border-white/15 bg-white dark:bg-[#0f172a]/80 focus-within:border-[#0ea5ad] transition-colors"
+                            >
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#0ea5ad]/12 border border-[#0ea5ad]/30 text-[#076f77] dark:text-[#67e8f9] text-[10px] font-extrabold pv-mono shrink-0">
+                                {thumb && (
+                                  <img
+                                    src={thumb}
+                                    alt={`Image ${idx + 1}`}
+                                    className="w-3.5 h-3.5 rounded-[3px] object-cover"
+                                  />
+                                )}
+                                <span>Image {idx + 1}</span>
+                              </span>
+                              <input
+                                type="text"
+                                value={characterNames[idx] || ''}
+                                maxLength={40}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setCharacterNames((prev) =>
+                                    Array.from({ length: Math.max(1, charCount) }, (__, i) =>
+                                      i === idx ? val : prev[i] || ''
+                                    )
+                                  );
+                                }}
+                                placeholder={charCount === 1 ? 'VD: Vitur, Audition AI...' : `Tên NV ${idx + 1}...`}
+                                className="w-full min-w-0 bg-transparent text-xs text-[#0f172a] dark:text-white placeholder:text-[#94a3b8] outline-none"
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {charCount >= 2 && (
+                        <div className="flex items-center gap-1.5 h-9 px-2.5 rounded-xl border border-dashed border-[#cfd9e2] dark:border-white/15 bg-white/80 dark:bg-[#0f172a]/60 focus-within:border-[#0ea5ad] transition-colors">
+                          <span className="text-[10px] font-bold text-[#64748b] dark:text-slate-400 shrink-0">
+                            {charCount === 2 ? 'Tên Couple:' : 'Tên Nhóm:'}
+                          </span>
+                          <input
+                            type="text"
+                            value={groupTitleName}
+                            maxLength={50}
+                            onChange={(e) => setGroupTitleName(e.target.value)}
+                            placeholder="Tùy chọn (VD: Toby × Lya, ANCOKO...)"
+                            className="w-full min-w-0 bg-transparent text-xs text-[#0f172a] dark:text-white placeholder:text-[#94a3b8] outline-none"
+                          />
+                        </div>
+                      )}
+
+                      <p className="text-[10.5px] text-[#64748b] dark:text-slate-400 leading-snug">
+                        {charCount === 1
+                          ? 'AI tự động thiết kế tên nghệ thuật hợp tông màu bức ảnh, đặt ở khoảng trống đẹp và không đè lên mặt hay trang phục.'
+                          : 'Tên ở mỗi ô sẽ gắn chính xác cạnh nhân vật Image tương ứng, tự động phối màu chữ hợp bối cảnh và không che mặt hay trang phục.'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {isEditMode ? (

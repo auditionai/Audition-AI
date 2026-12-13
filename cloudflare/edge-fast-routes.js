@@ -652,6 +652,15 @@ export async function handleEdgeAellmVideoScript(request, env, { requireUser, db
     .filter((u) => typeof u === 'string' && (u.startsWith('https://') || u.startsWith('data:image/')))
     .slice(0, 4);
 
+  if (referenceImages.length === 0) {
+    return json(
+      {
+        error: 'Thiếu ảnh tham chiếu! Vui lòng tải lên ít nhất 1 ảnh nhân vật trước khi tạo kịch bản video AI.',
+      },
+      400,
+    );
+  }
+
   const durationSeconds = Math.max(3, Math.min(15, Math.round(Number(body?.durationSeconds || 10))));
   const sceneMode = body?.sceneMode === 'new_scene' ? 'new_scene' : 'animate_existing';
   const voiceLanguage = String(body?.voiceLanguage || 'none').trim();
@@ -821,7 +830,7 @@ export async function handleEdgeAellmVideoScript(request, env, { requireUser, db
           { role: 'user', content: userContent },
         ],
       }),
-      signal: AbortSignal.timeout(110000),
+      signal: AbortSignal.timeout(300000),
     });
 
     const aellmData = await aellmResp.json().catch(() => ({}));

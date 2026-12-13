@@ -57,6 +57,8 @@ import {
   Preview10ResilientMedia,
   Preview10UploadedAssetsGrid,
   groupItemsByDate,
+  handleVideoThumbnailLoaded,
+  withVideoThumbnailFragment,
 } from '../../components/StudioWidgets';
 import { MINIMAX_H3_MAX_SPEC, ASPECT_RATIO_META, PROMPT_EXPANSION_LABELS, MOTION_TEMPLATES, MAX_MOTION_IMAGES, MAX_MOTION_VIDEOS, MAX_MOTION_FILES, MAX_MOTION_VIDEO_SECONDS, type MotionStudioController } from './useMotionStudioController';
 
@@ -315,7 +317,7 @@ export const MotionStudioDesktop: React.FC<{ ctx: MotionStudioController }> = ({
                           {item.kind === 'image' ? (
                             <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
                           ) : item.kind === 'video' ? (
-                            <video src={item.url} className="w-full h-full object-cover" muted playsInline preload="metadata" />
+                            <video src={withVideoThumbnailFragment(item.url)} className="w-full h-full object-cover" muted playsInline preload="metadata" onLoadedMetadata={handleVideoThumbnailLoaded} />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#076f77]">
                               Audio

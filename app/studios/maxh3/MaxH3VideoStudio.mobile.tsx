@@ -47,6 +47,8 @@ import {
   Preview10ResilientMedia,
   Preview10UploadedAssetsGrid,
   groupItemsByDate,
+  handleVideoThumbnailLoaded,
+  withVideoThumbnailFragment,
 } from '../../components/StudioWidgets';
 import { ASPECT_RATIO_META, PROMPT_EXPANSION_LABELS, MODE_LABELS, type MaxH3VideoStudioController } from './useMaxH3VideoStudioController';
 
@@ -467,7 +469,7 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
                               {item.kind === 'image' ? (
                                 <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
                               ) : item.kind === 'video' ? (
-                                <video src={item.url} className="w-full h-full object-cover" muted playsInline preload="metadata" />
+                                <video src={withVideoThumbnailFragment(item.url)} className="w-full h-full object-cover" muted playsInline preload="metadata" onLoadedMetadata={handleVideoThumbnailLoaded} />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-[#076f77]">
                                   Audio
@@ -529,17 +531,6 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
                     >
                       <PvIcon name="sparkles" previewId="preview10" size={12} />
                       <span>Sử dụng kịch bản AI</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWorkspaceTab('templates');
-                        setMobileSubTab('results');
-                      }}
-                      className="lg:hidden px-2.5 py-1 rounded-full bg-[var(--pv-accent-soft)] border border-[#0ea5ad]/40 text-[#076f77] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <PvIcon name="sparkles" previewId="preview10" size={12} />
-                      <span>Chọn video mẫu</span>
                     </button>
                     <span className="text-[11px] pv-mono text-[#8a98a9]">
                       {prompt.length.toLocaleString('vi-VN')} / {spec.promptMaxChars.toLocaleString('vi-VN')}
@@ -968,25 +959,9 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
             return (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  {workspaceTab === 'templates' && (
-                    <div className="lg:hidden w-full flex items-center justify-between gap-2 pb-1">
-                      <span className="text-sm font-extrabold text-[var(--pv-text)]">Chọn video mẫu</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setWorkspaceTab('results');
-                          setMobileSubTab('config');
-                        }}
-                        className="px-3 py-1 rounded-full border border-[var(--pv-border)] bg-[var(--pv-surface)] text-xs font-bold text-[var(--pv-text)] cursor-pointer"
-                      >
-                        ← Quay lại Cấu hình
-                      </button>
-                    </div>
-                  )}
-                  <div className={`${workspaceTab === 'templates' ? 'hidden lg:flex' : 'flex'} flex-wrap items-center gap-2.5`}>
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <div className="inline-flex p-0.5 gap-0.5 rounded-full bg-[#fcfdfe] border border-[#cfd9e2] shrink-0">
                       {[
-                        { id: 'templates' as const, label: 'Xem mẫu' },
                         { id: 'results' as const, label: 'Kết quả' },
                         { id: 'uploads' as const, label: 'Tải lên' },
                       ].map((tab) => (
@@ -994,9 +969,7 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
                           key={tab.id}
                           type="button"
                           onClick={() => setWorkspaceTab(tab.id)}
-                          className={`${
-                            tab.id === 'templates' ? 'hidden lg:inline-flex' : 'inline-flex'
-                          } px-3.5 py-[3px] rounded-full text-[13px] font-semibold transition-colors items-center gap-2 whitespace-nowrap cursor-pointer ${
+                          className={`inline-flex px-3.5 py-[3px] rounded-full text-[13px] font-semibold transition-colors items-center gap-2 whitespace-nowrap cursor-pointer ${
                             workspaceTab === tab.id
                               ? 'tst-selected-soft'
                               : 'text-[#4e687b] hover:text-[#263043] border border-transparent'
@@ -1036,198 +1009,54 @@ export const MaxH3VideoStudioMobile: React.FC<{ ctx: MaxH3VideoStudioController 
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 ml-auto">
-                    {workspaceTab === 'templates' ? (
-                      <>
-                        <input
-                          type="text"
-                          value={tplSearch}
-                          onChange={(e) => setTplSearch(e.target.value)}
-                          placeholder="Tìm prompt..."
-                          className="h-[30px] w-40 sm:w-48 px-3 rounded-full border border-[#cfd9e2] bg-[#fcfdfe] text-xs text-[#263043] outline-none focus:border-[#0ea5ad]"
-                        />
-                        <Preview10Select
-                          value={tplModel}
-                          onChange={setTplModel}
-                          className="min-w-[125px]"
-                          options={[
-                            { value: 'all', label: 'Tất cả Model' },
-                            { value: 'seedance-2.0', label: 'Seedance 2.0' },
-                            { value: 'kling-3.0-omni', label: 'Kling 3.0 Omni' },
-                            { value: 'kling-2.6', label: 'Kling 2.6' },
-                            { value: 'grok-i2v', label: 'Grok Video' },
-                          ]}
-                        />
-                        <Preview10Select
-                          value={tplSort}
-                          onChange={(v) => setTplSort(v as 'random' | 'newest')}
-                          className="min-w-[105px]"
-                          options={[
-                            { value: 'random', label: 'Ngẫu nhiên' },
-                            { value: 'newest', label: 'Mới nhất' },
-                          ]}
-                        />
-                        <span className="text-xs font-bold pv-mono text-[#4e687b] px-1">
-                          {videoTemplatesTotal.toLocaleString('vi-VN')} mẫu
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        {workspaceTab === 'results' && selectMode && selectedIds.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => void handleBulkDelete()}
-                            className="h-[30px] px-3 rounded-full bg-[#fef2f2] border border-[#fecaca] text-xs font-semibold text-[#dc2626] hover:bg-[#fee2e2]"
-                          >
-                            Xóa ({selectedIds.length})
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setWorkspaceTab('results');
-                            setSelectMode((p) => !p);
-                            setSelectedIds([]);
-                          }}
-                          className={`h-[30px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                            selectMode
-                              ? 'tst-selected-soft'
-                              : 'bg-[#f3f6f9] border-[#cfd9e2] text-[#4e687b] hover:text-[#263043]'
-                          }`}
-                        >
-                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-                            <path d="M14 4.1 12 6" />
-                            <path d="m5.1 8-2.9-.8" />
-                            <path d="m6 12-1.9 2" />
-                            <path d="M7.2 2.2 8 5.1" />
-                            <path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z" />
-                          </svg>
-                          <span>{selectMode ? 'Hủy chọn' : 'Chọn'}</span>
-                        </button>
-                        <div className="hidden md:flex items-center gap-2 h-[30px] px-3 rounded-full bg-[#f3f6f9] border border-[#cfd9e2]">
-                          <PvIcon name="grid" previewId="preview10" size={14} className="text-[#4e687b]" />
-                          <input
-                            type="range"
-                            min={2}
-                            max={6}
-                            value={gridCols}
-                            onChange={(e) => setGridCols(Number(e.target.value))}
-                            aria-label="Kích thước lưới"
-                            className="w-20 h-1 accent-[#22D3EE] cursor-pointer"
-                          />
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#4e687b]"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                        </div>
-                      </>
+                    {workspaceTab === 'results' && selectMode && selectedIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void handleBulkDelete()}
+                        className="h-[30px] px-3 rounded-full bg-[#fef2f2] border border-[#fecaca] text-xs font-semibold text-[#dc2626] hover:bg-[#fee2e2]"
+                      >
+                        Xóa ({selectedIds.length})
+                      </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWorkspaceTab('results');
+                        setSelectMode((p) => !p);
+                        setSelectedIds([]);
+                      }}
+                      className={`h-[30px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                        selectMode
+                          ? 'tst-selected-soft'
+                          : 'bg-[#f3f6f9] border-[#cfd9e2] text-[#4e687b] hover:text-[#263043]'
+                      }`}
+                    >
+                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                        <path d="M14 4.1 12 6" />
+                        <path d="m5.1 8-2.9-.8" />
+                        <path d="m6 12-1.9 2" />
+                        <path d="M7.2 2.2 8 5.1" />
+                        <path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z" />
+                      </svg>
+                      <span>{selectMode ? 'Hủy chọn' : 'Chọn'}</span>
+                    </button>
+                    <div className="hidden md:flex items-center gap-2 h-[30px] px-3 rounded-full bg-[#f3f6f9] border border-[#cfd9e2]">
+                      <PvIcon name="grid" previewId="preview10" size={14} className="text-[#4e687b]" />
+                      <input
+                        type="range"
+                        min={2}
+                        max={6}
+                        value={gridCols}
+                        onChange={(e) => setGridCols(Number(e.target.value))}
+                        aria-label="Kích thước lưới"
+                        className="w-20 h-1 accent-[#22D3EE] cursor-pointer"
+                      />
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[#4e687b]"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                    </div>
                   </div>
                 </div>
 
-                {workspaceTab === 'templates' ? (
-                  videoTemplatesLoading ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                      {Array.from({ length: 10 }).map((_, i) => (
-                        <div key={i} className="aspect-[3/4] rounded-2xl bg-[#e2e8f0]/60 animate-pulse" />
-                      ))}
-                    </div>
-                  ) : videoTemplates.length === 0 ? (
-                    <div className="rounded-2xl border border-[#cfd9e2] bg-[#fcfdfe] p-10 text-center space-y-2">
-                      <div className="text-sm font-bold text-[#263043]">Không tìm thấy mẫu video phù hợp</div>
-                      <p className="text-xs text-[#4e687b]">Thử từ khóa khác hoặc chọn Tất cả Model.</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-5">
-                      <div className="columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
-                        {videoTemplates.map((tpl) => {
-                          const aspectCls =
-                            tpl.ratio === '9:16'
-                              ? 'aspect-[9/16]'
-                              : tpl.ratio === '16:9'
-                                ? 'aspect-video'
-                                : tpl.ratio === '1:1'
-                                  ? 'aspect-square'
-                                  : 'aspect-[3/4]';
-                          return (
-                            <div
-                              key={tpl.id}
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => setActiveTemplateModal(tpl)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  setActiveTemplateModal(tpl);
-                                }
-                              }}
-                              className={`group relative w-full break-inside-avoid rounded-2xl overflow-hidden bg-[#0f172a] border border-[#cfd9e2] hover:border-[#22d3ee] transition-all cursor-pointer block ${aspectCls}`}
-                            >
-                              <video
-                                src={tpl.output_url}
-                                muted
-                                loop
-                                playsInline
-                                preload="metadata"
-                                onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.pause();
-                                  e.currentTarget.currentTime = 0;
-                                }}
-                                className="w-full h-full object-cover"
-                              />
-                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/55" />
-                              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#22d3ee] text-[#04212a] text-[10px] font-extrabold uppercase tracking-wide shadow">
-                                {tpl.model_label || tpl.model || 'Video AI'}
-                              </span>
-                              <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/55 backdrop-blur-md text-white flex items-center justify-center text-[10px]">
-                                ▶
-                              </span>
-                              <div className="absolute inset-x-2.5 bottom-2.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button
-                                  type="button"
-                                  onClick={async (e) => {
-                                    e.stopPropagation();
-                                    let resolvedPrompt = tpl.prompt_text || tpl.description || tpl.title || '';
-                                    let resolvedRatio = tpl.ratio || '';
-                                    try {
-                                      const res = await fetch(`/api/video-templates?id=${encodeURIComponent(String(tpl.id))}`);
-                                      if (res.ok) {
-                                        const detail = await res.json();
-                                        resolvedPrompt = detail?.prompt_text || detail?.description || resolvedPrompt;
-                                        resolvedRatio = detail?.ratio || resolvedRatio;
-                                      }
-                                    } catch {
-                                      // fallback to list item text
-                                    }
-                                    if (resolvedPrompt) setPrompt(resolvedPrompt);
-                                    if (resolvedRatio && ['9:16', '16:9', '1:1'].includes(resolvedRatio)) {
-                                      setAspectRatio(resolvedRatio);
-                                    }
-                                    setMobileSubTab('config');
-                                    notify('Đã áp dụng kịch bản mẫu vào studio!', 'success');
-                                  }}
-                                  className="w-full h-9 rounded-full bg-[#22d3ee] hover:bg-[#06b6d4] text-[#04212a] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow-lg cursor-pointer"
-                                >
-                                  <span>✓</span>
-                                  <span>Sử dụng</span>
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                      {videoTemplates.length < videoTemplatesTotal && (
-                        <div className="flex justify-center pt-1">
-                          <button
-                            type="button"
-                            disabled={videoTemplatesLoadingMore}
-                            onClick={() => void handleLoadMoreTemplates()}
-                            className="px-6 py-2.5 rounded-full bg-[#d6f0f3] hover:bg-[#bae6fd] text-[#076f77] text-xs font-extrabold transition cursor-pointer disabled:opacity-50"
-                          >
-                            {videoTemplatesLoadingMore ? 'Đang tải...' : 'Tải thêm 20 mẫu'}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )
-                ) : workspaceTab === 'uploads' ? (
+                {workspaceTab === 'uploads' ? (
                   <Preview10UploadedAssetsGrid
                     gridCols={effectiveGridCols}
                     onUploadClick={() => startInputRef.current?.click()}

@@ -1768,7 +1768,9 @@ export const DanceVideoPanel: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [editingTpl, setEditingTpl] = useState<any | null>(null);
   const [uploadingTplVideo, setUploadingTplVideo] = useState(false);
+  const [uploadingTplPct, setUploadingTplPct] = useState<number>(0);
   const [uploadingJobId, setUploadingJobId] = useState<string | null>(null);
+  const [uploadingJobPct, setUploadingJobPct] = useState<number>(0);
   const [savingTpl, setSavingTpl] = useState(false);
   const [resultDrafts, setResultDrafts] = useState<Record<string, string>>({});
   const [zoomImg, setZoomImg] = useState<string | null>(null);
@@ -2056,7 +2058,7 @@ export const DanceVideoPanel: React.FC = () => {
                               )}
                             </div>
                             <label className="w-full h-8 px-3 rounded-lg bg-[var(--pv-panel)] border border-[var(--pv-border)] hover:border-[#22d3ee] text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5">
-                              <span>{uploadingJobId === j.id ? 'Đang tải lên R2...' : '⬆ Tải Video Kết Quả Lên R2'}</span>
+                              <span>{uploadingJobId === j.id ? `Đang tải lên R2 (${uploadingJobPct}%)...` : '⬆ Tải Video Kết Quả Lên R2'}</span>
                               <input
                                 type="file"
                                 accept="video/*"
@@ -2064,10 +2066,14 @@ export const DanceVideoPanel: React.FC = () => {
                                 disabled={uploadingJobId === j.id}
                                 onChange={async (e) => {
                                   const f = e.target.files?.[0];
+                                  e.target.value = '';
                                   if (!f) return;
                                   setUploadingJobId(j.id);
+                                  setUploadingJobPct(5);
                                   try {
-                                    const url = await uploadFileToR2(f, 'dance-results');
+                                    const url = await uploadFileToR2(f, 'dance-results', (pct) =>
+                                      setUploadingJobPct(Math.max(5, Math.min(100, Math.round(pct)))),
+                                    );
                                     setResultDrafts((prev) => ({ ...prev, [j.id]: url }));
                                     await adminDanceVideoAction({
                                       action: 'update-job',
@@ -2081,6 +2087,7 @@ export const DanceVideoPanel: React.FC = () => {
                                     notify(err?.message || 'Lỗi tải video lên R2.', 'error');
                                   } finally {
                                     setUploadingJobId(null);
+                                    setUploadingJobPct(0);
                                   }
                                 }}
                               />
@@ -2388,7 +2395,7 @@ export const DanceVideoPanel: React.FC = () => {
                   className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] pv-mono"
                 />
                 <label className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] hover:border-[#22d3ee] font-bold cursor-pointer flex items-center justify-center gap-2">
-                  <span>{uploadingTplVideo ? 'Đang tải video lên R2...' : '⬇ Bấm vào đây để tải tệp video MP4/MOV lên Cloudflare R2'}</span>
+                  <span>{uploadingTplVideo ? `Đang tải video lên R2 (${uploadingTplPct}%)...` : '⬇ Bấm vào đây để tải tệp video MP4/MOV lên Cloudflare R2'}</span>
                   <input
                     type="file"
                     accept="video/*"
@@ -2396,16 +2403,21 @@ export const DanceVideoPanel: React.FC = () => {
                     disabled={uploadingTplVideo}
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
+                      e.target.value = '';
                       if (!f) return;
                       setUploadingTplVideo(true);
+                      setUploadingTplPct(5);
                       try {
-                        const url = await uploadFileToR2(f, 'dance-templates');
+                        const url = await uploadFileToR2(f, 'dance-templates', (pct) =>
+                          setUploadingTplPct(Math.max(5, Math.min(100, Math.round(pct)))),
+                        );
                         setEditingTpl((prev: any) => (prev ? { ...prev, preview_video_url: url } : prev));
                         notify('Đã tải video mẫu lên R2!', 'success');
                       } catch (err: any) {
                         notify(err?.message || 'Lỗi tải video lên R2.', 'error');
                       } finally {
                         setUploadingTplVideo(false);
+                        setUploadingTplPct(0);
                       }
                     }}
                   />

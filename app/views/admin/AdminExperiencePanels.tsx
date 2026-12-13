@@ -290,9 +290,15 @@ export const StylesPanel: React.FC = () => {
                     className="hidden"
                     onChange={async (e) => {
                       const f = e.target.files?.[0];
+                      e.target.value = '';
                       if (!f) return;
-                      const url = await uploadFileToR2(f, 'styles');
-                      setEditing({ ...editing, image_url: url });
+                      try {
+                        const url = await uploadFileToR2(f, 'styles');
+                        setEditing((prev) => (prev ? { ...prev, image_url: url } : prev));
+                        notify('Đã tải ảnh mẫu lên R2!', 'success');
+                      } catch (err: any) {
+                        notify(`Lỗi tải ảnh: ${err?.message || err}`, 'error');
+                      }
                     }}
                   />
                 </label>
@@ -690,6 +696,7 @@ export const SystemPanel: React.FC = () => {
     ctaTarget: '',
   });
   const [announceImageUploading, setAnnounceImageUploading] = useState(false);
+  const [announceUploadPct, setAnnounceUploadPct] = useState(0);
   const [tutorial, setTutorial] = useState({ url: '', isActive: true });
   const [guides, setGuides] = useState({ characterUrl: '', sampleUrl: '' });
   const [paymentGateway, setPaymentGateway] = useState<any>({ isActive: true, bankName: '', accountNumber: '' });
@@ -708,7 +715,7 @@ export const SystemPanel: React.FC = () => {
     const [m, fm, an, tut, g, pg, k, ck, tmCfg, refCfg] = await Promise.all([
       getMaintenanceMode().catch(() => null),
       getFeatureMaintenanceConfig().catch(() => null),
-      getSystemAnnouncementConfig().catch(() => null),
+      getSystemAnnouncementConfig({ force: true }).catch(() => null),
       getTutorialVideo().catch(() => null),
       getGenerationGuideImages().catch(() => null),
       getPaymentGatewayConfig().catch(() => null),
@@ -719,7 +726,17 @@ export const SystemPanel: React.FC = () => {
     ]);
     if (m) setMaint(m as any);
     if (fm) setFeatMaint({ disabledFeatureIds: fm.disabledFeatureIds || [], message: fm.message || '' });
-    if (an) setAnnounce({ isActive: an.isActive, title: an.title, message: an.message, variant: (an.variant as any) || 'info' });
+    if (an) {
+      setAnnounce({
+        isActive: an.isActive,
+        title: an.title,
+        message: an.message,
+        variant: (an.variant as any) || 'info',
+        imageUrl: an.imageUrl || '',
+        ctaTarget: an.ctaTarget || '',
+        ctaLabel: an.ctaLabel || '',
+      });
+    }
     if (tut) setTutorial({ url: tut.url || '', isActive: tut.isActive !== false });
     if (g) setGuides({ characterUrl: g.characterUrl || '', sampleUrl: g.sampleUrl || '' });
     if (pg) setPaymentGateway(pg);
@@ -815,7 +832,7 @@ export const SystemPanel: React.FC = () => {
                 className="flex-1 min-w-[180px] h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
               />
               <label className="h-9 px-3 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-surface)] hover:border-[var(--pv-accent)] text-xs font-bold inline-flex items-center cursor-pointer">
-                {announceImageUploading ? 'Đang tải...' : '+ Tải ảnh'}
+                {announceImageUploading ? `Đang tải ${announceUploadPct}%` : '+ Tải ảnh'}
                 <input
                   type="file"
                   accept="image/*"
@@ -825,14 +842,18 @@ export const SystemPanel: React.FC = () => {
                     e.target.value = '';
                     if (!f) return;
                     setAnnounceImageUploading(true);
+                    setAnnounceUploadPct(5);
                     try {
-                      const url = await uploadFileToR2(f, 'announcements');
+                      const url = await uploadFileToR2(f, 'announcements', (pct) =>
+                        setAnnounceUploadPct(Math.max(5, Math.min(100, Math.round(pct)))),
+                      );
                       setAnnounce((prev) => ({ ...prev, imageUrl: url }));
-                      notify('Đã tải ảnh thông báo lên.', 'success');
+                      notify('Đã tải ảnh thông báo lên R2! Hãy bấm "Lưu Thông báo" để áp dụng.', 'success');
                     } catch (err: any) {
                       notify(`Lỗi tải ảnh: ${err?.message || err}`, 'error');
                     } finally {
                       setAnnounceImageUploading(false);
+                      setAnnounceUploadPct(0);
                     }
                   }}
                 />

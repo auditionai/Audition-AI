@@ -3857,44 +3857,83 @@ export const saveAppToursConfig = async (config: AppToursConfig) => {
 
 // --- GIFTCODES ---
 
-export const getTutorialVideo = async () => {
-    if (!supabase) return { url: "https://www.youtube.com/watch?v=ba2WR8txe_c", isActive: true };
+export type TutorialVideoFeatureKey = 'image' | 'video' | 'motion' | 'edit';
+
+export interface TutorialVideoSlot {
+    desktopUrl?: string;
+    mobileUrl?: string;
+}
+
+export interface TutorialVideoConfig {
+    url: string;
+    isActive: boolean;
+    byFeature?: Partial<Record<TutorialVideoFeatureKey, TutorialVideoSlot>>;
+}
+
+const normalizeTutorialByFeature = (
+    raw: unknown,
+): Partial<Record<TutorialVideoFeatureKey, TutorialVideoSlot>> => {
+    const out: Partial<Record<TutorialVideoFeatureKey, TutorialVideoSlot>> = {};
+    if (!raw || typeof raw !== 'object') return out;
+    const keys: TutorialVideoFeatureKey[] = ['image', 'video', 'motion', 'edit'];
+    for (const k of keys) {
+        const entry = (raw as Record<string, any>)[k];
+        if (entry && typeof entry === 'object') {
+            out[k] = {
+                desktopUrl: typeof entry.desktopUrl === 'string' ? entry.desktopUrl.trim() : '',
+                mobileUrl: typeof entry.mobileUrl === 'string' ? entry.mobileUrl.trim() : '',
+            };
+        }
+    }
+    return out;
+};
+
+export const getTutorialVideo = async (): Promise<TutorialVideoConfig> => {
+    const fallback: TutorialVideoConfig = {
+        url: "https://www.youtube.com/watch?v=ba2WR8txe_c",
+        isActive: true,
+        byFeature: {},
+    };
+    if (!supabase) return fallback;
     try {
         const { data, error } = await supabase.from('system_settings').select('value').eq('key', 'tutorial_video').maybeSingle();
         if (error) throw error;
 
         if (data?.value) {
-            const parsedValue = parseSettingValue(data.value, {
-                url: "https://www.youtube.com/watch?v=ba2WR8txe_c",
-                isActive: true
-            });
+            const parsedValue = parseSettingValue(data.value, fallback);
             return {
-                url: parsedValue.url || "https://www.youtube.com/watch?v=ba2WR8txe_c",
-                isActive: parsedValue.isActive !== undefined ? parsedValue.isActive : true
+                url: parsedValue.url || fallback.url,
+                isActive: parsedValue.isActive !== undefined ? parsedValue.isActive : true,
+                byFeature: normalizeTutorialByFeature(parsedValue.byFeature),
             };
         }
 
-        return { url: "https://www.youtube.com/watch?v=ba2WR8txe_c", isActive: true };
+        return fallback;
     } catch (e) {
-        return { url: "https://www.youtube.com/watch?v=ba2WR8txe_c", isActive: true };
+        return fallback;
     }
 };
 
-export const saveTutorialVideo = async (url: string, isActive: boolean) => {
+export const saveTutorialVideo = async (
+    url: string,
+    isActive: boolean,
+    byFeature?: Partial<Record<TutorialVideoFeatureKey, TutorialVideoSlot>>,
+) => {
     if (!supabase) return { success: false, error: "No Database" };
     try {
-        const { data: existing } = await supabase.from('system_settings').select('key').eq('key', 'tutorial_video').maybeSingle();
-        
-        let error;
-        if (existing) {
-            const res = await supabase.from('system_settings').update({ value: { url, isActive } }).eq('key', 'tutorial_video');
-            error = res.error;
-        } else {
-            const res = await supabase.from('system_settings').insert({ key: 'tutorial_video', value: { url, isActive } });
-            error = res.error;
-        }
-        
+        const value: TutorialVideoConfig = {
+            url: String(url || '').trim(),
+            isActive: Boolean(isActive),
+            byFeature: normalizeTutorialByFeature(byFeature),
+        };
+        const { error } = await supabase
+            .from('system_settings')
+            .upsert({ key: 'tutorial_video', value }, { onConflict: 'key' });
+
         if (error) throw error;
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('auditionai:tutorial-video-updated', { detail: value }));
+        }
         return { success: true };
     } catch (e: any) {
         return { success: false, error: e.message };

@@ -28,6 +28,8 @@ import {
   saveSystemAnnouncementConfig,
   saveSystemApiKey,
   saveTutorialVideo,
+  type TutorialVideoFeatureKey,
+  type TutorialVideoSlot,
 } from '../../../services/economyService';
 import { analyzeStyleImage } from '../../../services/geminiService';
 import {
@@ -697,7 +699,15 @@ export const SystemPanel: React.FC = () => {
   });
   const [announceImageUploading, setAnnounceImageUploading] = useState(false);
   const [announceUploadPct, setAnnounceUploadPct] = useState(0);
-  const [tutorial, setTutorial] = useState({ url: '', isActive: true });
+  const [tutorial, setTutorial] = useState<{
+    url: string;
+    isActive: boolean;
+    byFeature: Partial<Record<TutorialVideoFeatureKey, TutorialVideoSlot>>;
+  }>({ url: '', isActive: true, byFeature: {} });
+  const [tutorialActiveTab, setTutorialActiveTab] = useState<TutorialVideoFeatureKey>('image');
+  const [tutorialUploadingSlot, setTutorialUploadingSlot] = useState<string | null>(null);
+  const [tutorialUploadPct, setTutorialUploadPct] = useState<number>(0);
+  const [tutorialSaveMsg, setTutorialSaveMsg] = useState<string>('');
   const [guides, setGuides] = useState({ characterUrl: '', sampleUrl: '' });
   const [paymentGateway, setPaymentGateway] = useState<any>({ isActive: true, bankName: '', accountNumber: '' });
   const [checkinCfg, setCheckinCfg] = useState<CheckinStreakConfig>(DEFAULT_CHECKIN_STREAK_CONFIG);
@@ -737,7 +747,13 @@ export const SystemPanel: React.FC = () => {
         ctaLabel: an.ctaLabel || '',
       });
     }
-    if (tut) setTutorial({ url: tut.url || '', isActive: tut.isActive !== false });
+    if (tut) {
+      setTutorial({
+        url: tut.url || '',
+        isActive: tut.isActive !== false,
+        byFeature: tut.byFeature || {},
+      });
+    }
     if (g) setGuides({ characterUrl: g.characterUrl || '', sampleUrl: g.sampleUrl || '' });
     if (pg) setPaymentGateway(pg);
     if (ck) setCheckinCfg(ck);
@@ -1437,10 +1453,15 @@ export const SystemPanel: React.FC = () => {
 
       {/* Tutorial, Guide Images & Payment Gateway */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="tst-card rounded-2xl p-5 space-y-3">
-          <div className="flex justify-between items-center">
-            <h4 className="text-sm font-extrabold text-[var(--pv-text)]">Video & Ảnh Hướng Dẫn</h4>
-            <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+        <div className="tst-card rounded-2xl p-5 space-y-3.5">
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <h4 className="text-sm font-extrabold text-[var(--pv-text)]">Video &amp; Ảnh Hướng Dẫn (R2 Video)</h4>
+              <p className="text-[11px] text-[var(--pv-muted)] mt-0.5">
+                Tự động nhận diện thiết bị: phát <strong>16:9</strong> trên Máy tính và <strong>9:16</strong> trên Điện thoại theo từng tính năng.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-bold cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={tutorial.isActive}
@@ -1449,37 +1470,236 @@ export const SystemPanel: React.FC = () => {
               Bật Video
             </label>
           </div>
-          <input
-            value={tutorial.url}
-            onChange={(e) => setTutorial({ ...tutorial, url: e.target.value })}
-            placeholder="YouTube Tutorial URL"
-            className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              value={guides.characterUrl}
-              onChange={(e) => setGuides({ ...guides, characterUrl: e.target.value })}
-              placeholder="Ảnh mẫu nhân vật"
-              className="h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
-            />
-            <input
-              value={guides.sampleUrl}
-              onChange={(e) => setGuides({ ...guides, sampleUrl: e.target.value })}
-              placeholder="Ảnh mẫu Pose"
-              className="h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
-            />
+
+          {/* 4 Feature Tabs */}
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: 'image', label: 'Tạo Ảnh AI' },
+                { id: 'video', label: 'Tạo Video AI' },
+                { id: 'motion', label: 'Motion Control' },
+                { id: 'edit', label: 'Chỉnh Sửa Ảnh' },
+              ] as Array<{ id: TutorialVideoFeatureKey; label: string }>
+            ).map((tab) => {
+              const slot = tutorial.byFeature?.[tab.id];
+              const count = (slot?.desktopUrl ? 1 : 0) + (slot?.mobileUrl ? 1 : 0);
+              const active = tutorialActiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setTutorialActiveTab(tab.id)}
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+                    active
+                      ? 'bg-[var(--pv-accent-soft)] border-[var(--pv-accent)] text-[var(--pv-accent-deep)]'
+                      : 'bg-[var(--pv-panel)] border-[var(--pv-border)] text-[var(--pv-muted)] hover:text-[var(--pv-text)]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className="px-1.5 py-0.2 rounded-full bg-black/15 text-[9.5px] pv-mono">{count}/2</span>
+                </button>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            onClick={async () => {
-              await saveTutorialVideo(tutorial.url, tutorial.isActive);
-              await saveGenerationGuideImages(guides.characterUrl, guides.sampleUrl);
-              notify('Đã lưu media hướng dẫn!', 'success');
-            }}
-            className="px-4 py-2 rounded-xl bg-[var(--pv-accent)] text-[#08121b] text-xs font-bold cursor-pointer"
-          >
-            Lưu Media Hướng Dẫn
-          </button>
+
+          {/* Desktop 16:9 & Mobile 9:16 Upload Slots for Active Feature */}
+          {(() => {
+            const slot = tutorial.byFeature?.[tutorialActiveTab] || {};
+            const updateSlot = (device: 'desktopUrl' | 'mobileUrl', nextUrl: string) => {
+              setTutorial((prev) => ({
+                ...prev,
+                byFeature: {
+                  ...prev.byFeature,
+                  [tutorialActiveTab]: {
+                    ...(prev.byFeature?.[tutorialActiveTab] || {}),
+                    [device]: nextUrl,
+                  },
+                },
+              }));
+            };
+
+            const handleUploadGuideVideo = async (device: 'desktop' | 'mobile', file: File) => {
+              if (!file.type.startsWith('video/') && !/\.(mp4|mov|webm)$/i.test(file.name)) {
+                notify('Vui lòng chọn tệp video (.mp4, .mov, .webm).', 'warning');
+                return;
+              }
+              if (file.size > 50 * 1024 * 1024) {
+                notify('Video hướng dẫn tối đa 50MB để phát mượt trên điện thoại.', 'warning');
+                return;
+              }
+              const slotId = `${tutorialActiveTab}:${device}`;
+              setTutorialUploadingSlot(slotId);
+              setTutorialUploadPct(5);
+              try {
+                const url = await uploadFileToR2(file, `video-guides/${tutorialActiveTab}/${device}`, (pct) =>
+                  setTutorialUploadPct(Math.max(5, Math.min(100, Math.round(pct)))),
+                );
+                const field: 'desktopUrl' | 'mobileUrl' = device === 'desktop' ? 'desktopUrl' : 'mobileUrl';
+                const nextByFeature: Partial<Record<TutorialVideoFeatureKey, TutorialVideoSlot>> = {
+                  ...tutorial.byFeature,
+                  [tutorialActiveTab]: {
+                    ...(tutorial.byFeature?.[tutorialActiveTab] || {}),
+                    [field]: url,
+                  },
+                };
+                setTutorial((prev) => ({ ...prev, byFeature: nextByFeature }));
+                const saved = await saveTutorialVideo(tutorial.url, tutorial.isActive, nextByFeature);
+                if (saved.success) {
+                  setTutorialSaveMsg(`✓ Đã tải & lưu video ${device === 'desktop' ? 'Máy tính 16:9' : 'Điện thoại 9:16'}!`);
+                  notify(`Đã tải lên R2 Video & lưu tự động thành công!`, 'success');
+                } else {
+                  notify(`Đã tải lên R2, bấm "Lưu Media Hướng Dẫn" để lưu.`, 'info');
+                }
+              } catch (err: any) {
+                notify(`Lỗi tải video lên R2: ${err?.message || err}`, 'error');
+              } finally {
+                setTutorialUploadingSlot(null);
+                setTutorialUploadPct(0);
+              }
+            };
+
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(
+                  [
+                    {
+                      device: 'desktop' as const,
+                      field: 'desktopUrl' as const,
+                      title: 'Giao diện Máy tính (16:9)',
+                      badge: '16:9',
+                      aspectCls: 'aspect-video',
+                    },
+                    {
+                      device: 'mobile' as const,
+                      field: 'mobileUrl' as const,
+                      title: 'Giao diện Điện thoại (9:16)',
+                      badge: '9:16',
+                      aspectCls: 'aspect-[9/16] max-h-44 mx-auto',
+                    },
+                  ]
+                ).map((item) => {
+                  const val = slot[item.field] || '';
+                  const slotId = `${tutorialActiveTab}:${item.device}`;
+                  const isUploading = tutorialUploadingSlot === slotId;
+                  return (
+                    <div
+                      key={item.device}
+                      className="rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11.5px] font-extrabold text-[var(--pv-text)]">{item.title}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#0ea5ad]/15 text-[#0ea5ad] text-[10px] font-extrabold pv-mono">
+                          {item.badge}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          value={val}
+                          onChange={(e) => updateSlot(item.field, e.target.value)}
+                          placeholder="Link R2 MP4 hoặc YouTube..."
+                          className="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[var(--pv-surface)] border border-[var(--pv-border)] text-[11px] pv-mono"
+                        />
+                        {val && (
+                          <button
+                            type="button"
+                            onClick={() => updateSlot(item.field, '')}
+                            className="h-8 px-2 rounded-lg border border-rose-500/30 text-rose-500 text-[10.5px] font-bold cursor-pointer shrink-0"
+                          >
+                            Xóa
+                          </button>
+                        )}
+                      </div>
+
+                      <label className="w-full h-8 px-3 rounded-lg bg-[#0ea5ad]/15 hover:bg-[#0ea5ad]/25 border border-[#0ea5ad]/40 text-[#076f77] dark:text-[#67e8f9] text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <span>{isUploading ? `Đang tải lên R2 (${tutorialUploadPct}%)...` : `↑ Tải video MP4 (${item.badge}) lên R2`}</span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
+                          disabled={isUploading}
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.currentTarget.value = '';
+                            if (f) void handleUploadGuideVideo(item.device, f);
+                          }}
+                        />
+                      </label>
+
+                      {isUploading && (
+                        <div className="w-full h-1.5 rounded-full bg-[var(--pv-surface)] overflow-hidden border border-[var(--pv-border)]">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-[#0ea5ad] to-[#22d3ee] transition-all duration-200"
+                            style={{ width: `${tutorialUploadPct}%` }}
+                          />
+                        </div>
+                      )}
+
+                      {val && !/youtu\.?be/i.test(val) && (
+                        <div className="rounded-lg overflow-hidden bg-black border border-[var(--pv-border)]">
+                          <video
+                            src={`${val}#t=0.1`}
+                            controls
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className={`w-full object-contain bg-black ${item.aspectCls}`}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+
+          {/* Fallback URL & Guide Images */}
+          <div className="space-y-2 pt-2 border-t border-[var(--pv-border)]">
+            <input
+              value={tutorial.url}
+              onChange={(e) => setTutorial({ ...tutorial, url: e.target.value })}
+              placeholder="Video hướng dẫn dự phòng chung (YouTube hoặc R2 MP4)..."
+              className="w-full h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                value={guides.characterUrl}
+                onChange={(e) => setGuides({ ...guides, characterUrl: e.target.value })}
+                placeholder="Ảnh mẫu nhân vật"
+                className="h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
+              />
+              <input
+                value={guides.sampleUrl}
+                onChange={(e) => setGuides({ ...guides, sampleUrl: e.target.value })}
+                placeholder="Ảnh mẫu Pose"
+                className="h-9 px-3 rounded-xl bg-[var(--pv-panel)] border border-[var(--pv-border)] text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={async () => {
+                setTutorialSaveMsg('');
+                const res = await saveTutorialVideo(tutorial.url, tutorial.isActive, tutorial.byFeature);
+                await saveGenerationGuideImages(guides.characterUrl, guides.sampleUrl);
+                if (res.success) {
+                  setTutorialSaveMsg(`✓ Đã lưu lúc ${new Date().toLocaleTimeString('vi-VN')}`);
+                  notify('Đã lưu toàn bộ video & ảnh hướng dẫn!', 'success');
+                } else {
+                  notify(res.error || 'Lỗi lưu video hướng dẫn.', 'error');
+                }
+              }}
+              className="px-4 py-2 rounded-xl bg-[var(--pv-accent)] text-[#08121b] text-xs font-extrabold cursor-pointer"
+            >
+              Lưu Media Hướng Dẫn
+            </button>
+            {tutorialSaveMsg && (
+              <span className="text-[11px] font-extrabold text-emerald-500">{tutorialSaveMsg}</span>
+            )}
+          </div>
         </div>
 
         <div className="tst-card rounded-2xl p-5 space-y-3">

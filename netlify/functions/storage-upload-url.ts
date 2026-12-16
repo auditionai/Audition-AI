@@ -33,7 +33,7 @@ const SUPABASE_STORAGE_BUCKET = 'images';
 const isR2Configured = () =>
   Boolean(R2_ENDPOINT && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET_NAME && R2_PUBLIC_URL);
 
-const isVideoLibraryFolder = (folder: string) => /^(video-templates|video-results)(?:\/|$)/.test(folder);
+const isVideoLibraryFolder = (folder: string) => /^(video-templates|video-results|video-guides)(?:\/|$)/.test(folder);
 const isSeasonalAudioFolder = (folder: string) => /^seasonal-audio(?:\/|$)/.test(folder);
 const isLadipageFolder = (folder: string) => /^landing-media(?:\/|$)/.test(folder);
 

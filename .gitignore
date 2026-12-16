@@ -41,6 +41,7 @@ dist-ssr
 
 # Local video production sources (kept under E:\Tools Video)
 /video_rebuild/
+/videos/
 /tools/
 
 # Generated database dumps/backups; keep real migrations tracked

@@ -14,6 +14,8 @@ export interface SeasonalThemeConfig {
   effectsEnabledByDefault: boolean;
   decorationsEnabledByDefault: boolean;
   musicEnabledByDefault: boolean;
+  /** Default background music volume (0.05 - 1.0) synced from Admin */
+  musicVolume: number;
   intensity: SeasonalEffectIntensity;
   /** Fall / float speed multiplier (0.4 = very slow, 1.0 = normal, 2.0 = brisk) */
   speed: number;
@@ -29,6 +31,8 @@ export interface SeasonalUserPrefs {
   musicVolume?: number;
   /** Optional user override for effect speed (0.4 - 2.0) */
   speed?: number;
+  /** Tracks which Admin config.updatedAt these user overrides belonged to */
+  configVersion?: string;
 }
 
 export interface SeasonalThemeMeta {
@@ -142,11 +146,18 @@ export const clampSeasonalSpeed = (raw: unknown): number => {
   return Math.max(0.4, Math.min(2.0, Math.round(n * 10) / 10));
 };
 
+export const clampSeasonalVolume = (raw: unknown): number => {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 0.35;
+  return Math.max(0.05, Math.min(1.0, Math.round(n * 100) / 100));
+};
+
 export const DEFAULT_SEASONAL_THEME_CONFIG: SeasonalThemeConfig = {
   activeTheme: 'christmas',
   effectsEnabledByDefault: true,
   decorationsEnabledByDefault: true,
   musicEnabledByDefault: false,
+  musicVolume: 0.35,
   intensity: 'medium',
   speed: 1.0,
   showCardCaps: true,
@@ -192,6 +203,7 @@ export const normalizeSeasonalThemeConfig = (raw: unknown): SeasonalThemeConfig 
       typeof obj.musicEnabledByDefault === 'boolean'
         ? obj.musicEnabledByDefault
         : DEFAULT_SEASONAL_THEME_CONFIG.musicEnabledByDefault,
+    musicVolume: clampSeasonalVolume(obj.musicVolume ?? DEFAULT_SEASONAL_THEME_CONFIG.musicVolume),
     intensity,
     speed: clampSeasonalSpeed(obj.speed ?? DEFAULT_SEASONAL_THEME_CONFIG.speed),
     showCardCaps:

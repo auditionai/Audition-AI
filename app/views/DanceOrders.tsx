@@ -9,6 +9,10 @@ import {
   handleVideoThumbnailLoaded,
   withVideoThumbnailFragment,
 } from '../components/StudioWidgets';
+import {
+  DANCE_ORDERS_OPEN_RESULTS_EVENT,
+  DANCE_ORDERS_OPEN_RESULTS_KEY,
+} from '../components/DanceOrderCompletedNotifier';
 
 const QUICK_NOTE_TAGS = [
   'Giữ nhạc gốc của mẫu',
@@ -83,6 +87,28 @@ export const Preview10DanceOrders: React.FC = () => {
       .catch(() => setTemplates([]))
       .finally(() => setLoadingTemplates(false));
     void loadMyOrders();
+  }, [loadMyOrders]);
+
+  // Auto-open "Đơn của tôi" results tab when user clicks the persistent completed-order notification
+  useEffect(() => {
+    const openOrdersTabIfFlagged = () => {
+      try {
+        if (window.sessionStorage.getItem(DANCE_ORDERS_OPEN_RESULTS_KEY) !== '1') return;
+        window.sessionStorage.removeItem(DANCE_ORDERS_OPEN_RESULTS_KEY);
+      } catch {
+        return;
+      }
+      setWorkspaceTab('orders');
+      setMobileTab('orders');
+      void loadMyOrders();
+      window.setTimeout(() => {
+        myOrdersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    };
+
+    openOrdersTabIfFlagged();
+    window.addEventListener(DANCE_ORDERS_OPEN_RESULTS_EVENT, openOrdersTabIfFlagged);
+    return () => window.removeEventListener(DANCE_ORDERS_OPEN_RESULTS_EVENT, openOrdersTabIfFlagged);
   }, [loadMyOrders]);
 
   const categories = useMemo(() => {

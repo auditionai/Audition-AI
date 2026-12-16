@@ -7,6 +7,7 @@ import {
   broadcastSeasonalThemeUpdate,
   DEFAULT_SEASONAL_THEME_CONFIG,
   normalizeSeasonalThemeConfig,
+  saveSeasonalUserPrefs,
   SEASONAL_THEMES,
   type SeasonalEffectIntensity,
   type SeasonalThemeConfig,
@@ -44,14 +45,18 @@ export const AdminSeasonalThemePanel: React.FC = () => {
   const updateDraft = (updater: (prev: SeasonalThemeConfig) => SeasonalThemeConfig) => {
     setConfig((prev) => {
       const next = updater(prev);
-      // Instant live preview for Admin while configuring
+      // Clear local user overrides so Admin sees & hears exact live synced state immediately
+      saveSeasonalUserPrefs({ configVersion: next.updatedAt });
       broadcastSeasonalThemeUpdate(next);
       return next;
     });
   };
 
   const handleSave = async (overrideConfig?: SeasonalThemeConfig) => {
-    const targetConfig = overrideConfig || config;
+    const targetConfig: SeasonalThemeConfig = {
+      ...(overrideConfig || config),
+      updatedAt: new Date().toISOString(),
+    };
     setSaving(true);
     setSaveFeedback(null);
     try {
@@ -62,6 +67,8 @@ export const AdminSeasonalThemePanel: React.FC = () => {
         notify(errText, 'error');
         return false;
       }
+      setConfig(targetConfig);
+      saveSeasonalUserPrefs({ configVersion: targetConfig.updatedAt });
       broadcastSeasonalThemeUpdate(targetConfig);
       const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       setSaveFeedback({ type: 'success', text: `Đã lưu & áp dụng toàn hệ thống lúc ${timeStr}` });
@@ -327,6 +334,29 @@ export const AdminSeasonalThemePanel: React.FC = () => {
               value={Math.round(config.speed * 10)}
               onChange={(e) => updateDraft((prev) => ({ ...prev, speed: Number(e.target.value) / 10 }))}
               className="w-full accent-[#0ea5ad] cursor-pointer"
+            />
+          </div>
+
+          <div className="md:col-span-2 rounded-xl border border-[var(--pv-border)] bg-[var(--pv-panel)] p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-extrabold text-[var(--pv-text)]">Âm lượng nhạc nền mặc định</div>
+                <div className="text-[11px] text-[var(--pv-muted)]">
+                  Đồng bộ trực tiếp với thanh âm lượng ngoài giao diện người dùng ngay khi bấm Lưu.
+                </div>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-xs font-extrabold pv-mono">
+                {Math.round((config.musicVolume ?? 0.35) * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={5}
+              max={100}
+              step={1}
+              value={Math.round((config.musicVolume ?? 0.35) * 100)}
+              onChange={(e) => updateDraft((prev) => ({ ...prev, musicVolume: Number(e.target.value) / 100 }))}
+              className="w-full accent-emerald-500 cursor-pointer"
             />
           </div>
         </div>

@@ -8,6 +8,7 @@ import { animateModuleSwitch, animatePageEntrance } from '../preview/shared/moti
 import { PRIMARY_NAV, SECONDARY_NAV } from '../preview/shared/navItems';
 import { useShellData } from '../preview/shared/usePreviewData';
 import { Preview10DailyCheckin } from './components/DailyCheckin';
+import { DanceOrderCompletedNotifier } from './components/DanceOrderCompletedNotifier';
 import { Preview10GuideVideoModal } from './components/GuideVideoModal';
 import { useIsMobileViewport } from './hooks/useViewport';
 import { ShellDesktop } from './shell/Shell.desktop';
@@ -190,7 +191,19 @@ export const Preview10Shell: React.FC<PreviewShellComponentProps> = (props) => {
     >
       {isMobileViewport ? <ShellMobile {...sharedProps} /> : <ShellDesktop {...sharedProps} />}
 
-      <Preview10GuideVideoModal isOpen={guideVideoOpen} onClose={() => setGuideVideoOpen(false)} />
+      <Preview10GuideVideoModal
+        isOpen={guideVideoOpen}
+        onClose={() => setGuideVideoOpen(false)}
+        currentView={currentView}
+        selectedFeature={selectedFeature}
+        isMobileViewport={isMobileViewport}
+      />
+
+      <DanceOrderCompletedNotifier
+        isAuthenticated={isAuthenticated}
+        resolvedThemeMode={resolvedThemeMode}
+        onNavigate={props.onNavigate}
+      />
 
       {showCheckin && (
         <Preview10DailyCheckin

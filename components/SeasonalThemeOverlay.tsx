@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getSeasonalThemeConfig } from '../services/economyService';
 import {
   clampSeasonalSpeed,
+  clampSeasonalVolume,
   getSeasonalThemeMeta,
   loadCachedSeasonalConfig,
   loadSeasonalUserPrefs,
@@ -150,9 +151,28 @@ export const useSeasonalThemeState = () => {
   const [prefs, setPrefs] = useState<SeasonalUserPrefs>(() => loadSeasonalUserPrefs());
 
   useEffect(() => {
+    const syncPrefsWithAdminVersion = (nextConfig: SeasonalThemeConfig) => {
+      const nextVersion = nextConfig.updatedAt || '';
+      if (!nextVersion) return;
+      setPrefs((prev) => {
+        if (prev.configVersion === nextVersion) return prev;
+        // Admin saved a new global theme config -> reset stale local overrides so
+        // Admin's music ON/OFF, volume, speed & effects sync immediately for everyone!
+        const reset: SeasonalUserPrefs = { configVersion: nextVersion };
+        saveSeasonalUserPrefs(reset);
+        return reset;
+      });
+    };
+
+    syncPrefsWithAdminVersion(config);
+
     const onThemeUpdated = (e: Event) => {
       const detail = (e as CustomEvent<SeasonalThemeConfig>).detail;
-      if (detail) setConfig(normalizeSeasonalThemeConfig(detail));
+      if (detail) {
+        const normalized = normalizeSeasonalThemeConfig(detail);
+        setConfig(normalized);
+        syncPrefsWithAdminVersion(normalized);
+      }
     };
     const onPrefsUpdated = (e: Event) => {
       const detail = (e as CustomEvent<SeasonalUserPrefs>).detail;
@@ -164,11 +184,15 @@ export const useSeasonalThemeState = () => {
       window.removeEventListener(SEASONAL_THEME_EVENT, onThemeUpdated);
       window.removeEventListener(SEASONAL_USER_PREFS_EVENT, onPrefsUpdated);
     };
-  }, []);
+  }, [config.updatedAt]);
 
   const updatePrefs = (patch: Partial<SeasonalUserPrefs>) => {
     setPrefs((prev) => {
-      const next = { ...prev, ...patch };
+      const next: SeasonalUserPrefs = {
+        ...prev,
+        ...patch,
+        configVersion: config.updatedAt || prev.configVersion,
+      };
       saveSeasonalUserPrefs(next);
       return next;
     });
@@ -179,7 +203,7 @@ export const useSeasonalThemeState = () => {
   const effectsOn = prefs.effectsEnabled ?? config.effectsEnabledByDefault;
   const decorOn = prefs.decorationsEnabled ?? config.decorationsEnabledByDefault;
   const musicOn = prefs.musicEnabled ?? config.musicEnabledByDefault;
-  const musicVolume = typeof prefs.musicVolume === 'number' ? prefs.musicVolume : 0.35;
+  const musicVolume = clampSeasonalVolume(prefs.musicVolume ?? config.musicVolume ?? 0.35);
   const effectSpeed = clampSeasonalSpeed(prefs.speed ?? config.speed ?? 1.0);
   const activeMusicUrl = isEnabled ? config.musicByTheme?.[activeTheme] || '' : '';
 
